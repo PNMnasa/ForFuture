@@ -4,6 +4,17 @@ A fake IDE where two local LLMs pair-program in real time while the app types th
 
 ![AI Vtuber Coding ASMR Preview](docs/preview.png)
 
+## How to clone
+```bash
+git clone --recurse-submodules https://github.com/PNMnasa/ForFuture.git
+```
+if you forget it
+```bash
+# git clone https://github.com/PNMnasa/ForFuture.git
+# run it
+git submodule update --init --recursive
+```
+
 ## Requirements
 
 - Python 3.14
