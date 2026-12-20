@@ -4,5 +4,4 @@ __pycache__
 *.png
 vts_token.txt
 
-assets/*
-!assets/README.md
+assets
