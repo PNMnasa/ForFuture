@@ -1,0 +1,134 @@
+"""Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import threading
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import llama_cpp
+from llama_cpp import Llama
+
+from ..config import CHAT_MODEL_PATH, CODE_MODEL_PATH
+
+if TYPE_CHECKING:
+    from ..ui.studio_ui import AICodingASMRStudio
+
+logger = logging.getLogger(__name__)
+
+code_llm: Llama | None = None
+chat_llm: Llama | None = None
+
+# Lock riêng cho từng model để đảm bảo thread-safe khi C++ decode
+code_llm_lock = threading.Lock()
+chat_llm_lock = threading.Lock()
+abort_generation_flag = False
+
+
+def reset_abort_flag() -> None:
+    """Đặt lại cờ ngắt trước khi bắt đầu một phiên sinh stream mới."""
+    global abort_generation_flag
+    abort_generation_flag = False
+
+
+def close_active_stream() -> None:
+    """Ngắt luồng sinh token đang chạy khi đóng ứng dụng."""
+    global abort_generation_flag
+    abort_generation_flag = True
+
+
+def get_chat_lock() -> threading.Lock:
+    """Trả về lock phù hợp (dùng chung lock nếu chat_llm và code_llm trỏ cùng 1 instance)."""
+    return code_llm_lock if chat_llm is code_llm else chat_llm_lock
+
+
+def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
+    """
+    Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp):
+    - use_mmap=False: Nạp toàn bộ model vào RAM/VRAM 1 lần, không đọc lắt nhắt từ disk.
+    - use_mlock=True: Khóa model trong RAM vật lý, hạn chế OS đẩy xuống file swap.
+    - n_gpu_layers=-1: Tự động đẩy lên GPU/iGPU nếu hỗ trợ, fallback về CPU nếu thiếu bộ nhớ.
+    """
+    cpu_threads = max(2, (os.cpu_count() or 4) // 2)
+    can_mlock = bool(getattr(llama_cpp, "llama_supports_mlock", lambda: False)())
+
+    configs = [
+        {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": can_mlock},
+        {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": False},
+        {"n_gpu_layers": 0, "use_mmap": False, "use_mlock": False},
+    ]
+
+    last_err: Exception | None = None
+    for cfg in configs:
+        try:
+            return Llama(
+                model_path=model_path,
+                n_ctx=n_ctx,
+                n_threads=cpu_threads,
+                n_batch=512,
+                verbose=False,
+                **cfg,
+            )
+        except (OSError, RuntimeError, ValueError) as e:
+            last_err = e
+
+    raise RuntimeError(f"Không thể nạp model {model_path}: {last_err}")
+
+
+def init_models_auto(studio: AICodingASMRStudio | None = None) -> None:
+    """Tải sẵn 2 model từ đường dẫn cố định vào bộ nhớ một lần duy nhất lúc khởi động."""
+    global code_llm, chat_llm
+
+    code_path = Path(CODE_MODEL_PATH).expanduser().resolve()
+    chat_path = Path(CHAT_MODEL_PATH).expanduser().resolve()
+
+    if code_llm is not None and chat_llm is not None:
+        return
+
+    if not code_path.is_file():
+        msg = f"[err] Không tìm thấy Code Model tại: {code_path}\n"
+        if studio:
+            studio.push_term_line(msg, "out")
+        raise FileNotFoundError(msg)
+
+    if not chat_path.is_file():
+        msg = f"[err] Không tìm thấy Chat Model tại: {chat_path}\n"
+        if studio:
+            studio.push_term_line(msg, "out")
+        raise FileNotFoundError(msg)
+
+    if code_llm is None:
+        if studio:
+            studio.push_term_line(f"[llama_cpp] Loading code model into RAM: {code_path.name}...\n", "out")
+        code_llm = load_llama_auto(str(code_path), n_ctx=3072)
+
+    if chat_path == code_path:
+        chat_llm = code_llm
+    elif chat_llm is None:
+        if studio:
+            studio.push_term_line(f"[llama_cpp] Loading chat model into RAM: {chat_path.name}...\n", "out")
+        chat_llm = load_llama_auto(str(chat_path), n_ctx=512)
+
+    if studio:
+        studio.push_term_line("[llama_cpp] Models locked in memory (mmap=OFF, Disk I/O minimized).\n", "out")
+
+
+# ==============================================================================
+# XỬ LÝ VĂN BẢN & JSON OUTPUT TỪ LLM
+# ==============================================================================
+def strip_think_tags(text: str) -> str:
+    """Loại bỏ toàn bộ khối <think>...</think> (kể cả khi bị cắt ngang chưa đóng thẻ)."""
+    return re.sub(r"<think>.*?(?:</think>|$)", "", text, flags=re.DOTALL).strip()
+
+
+def extract_json_safe(raw_text: str) -> dict[str, Any]:
+    """Làm sạch reasoning tokens và markdown fence trước khi parse JSON."""
+    cleaned = strip_think_tags(raw_text)
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE).strip()
+    match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    if match:
+        return json.loads(match.group(0))
+    return json.loads(cleaned)

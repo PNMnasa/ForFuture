@@ -1,0 +1,7 @@
+# Development-only tooling - not needed to run main.py.
+# Install: python -m pip install -r requirements-dev.txt
+
+# Static analysis / lint testing (see "Lint testing" in README.md).
+# Pinned so that every machine and CI job gets identical findings: rule sets
+# change between Ruff releases, and there is no ruff.toml in this repo yet.
+ruff==0.17.7

@@ -1,0 +1,2 @@
+# How to write message commit
+feat | fix | docs | style | refactor | test | chore | update : <message>

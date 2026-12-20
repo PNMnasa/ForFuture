@@ -1,0 +1,19 @@
+# Optional dependencies for the standalone experiments only.
+# These are NOT needed to run main.py.
+# Install: python -m pip install -r requirements-extras.txt
+
+# experiments/sd15_cpu.py - Stable Diffusion v1.5 on CPU
+torch==2.15.0
+diffusers==0.43.0
+transformers==5.27.0
+accelerate==1.16.0
+safetensors==0.8.0
+tokenizers==0.23.3
+
+# experiments/chess_gauntlet.py - HTTP calls to a local Ollama server
+requests==2.34.2
+python-chess  # optional: script falls back to its own mini chess rules if absent
+
+# External, non-Python requirements for experiments/chess_gauntlet.py:
+# - Ollama server at http://localhost:11434 (model qwen2.5:0.5b)
+# - stockfish binary on PATH (optional)

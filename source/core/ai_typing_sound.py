@@ -1,0 +1,162 @@
+import json
+import os
+import queue
+import random
+from typing import ClassVar
+
+import numpy as np
+import sounddevice as sd
+import soundfile as sf
+
+CHAR_MAP = {
+    ' ': "Space", '\n': "Enter", '\r': "Enter", '\t': "Tab", '\b': "Backspace",
+    '`': "Backquote", '~': "Backquote",
+    '1': "Digit1", '!': "Digit1", '2': "Digit2", '@': "Digit2", '3': "Digit3", '#': "Digit3",
+    '4': "Digit4", '$': "Digit4", '5': "Digit5", '%': "Digit5", '6': "Digit6", '^': "Digit6",
+    '7': "Digit7", '&': "Digit7", '8': "Digit8", '*': "Digit8", '9': "Digit9", '(': "Digit9",
+    '0': "Digit0", ')': "Digit0", '-': "Minus", '_': "Minus", '=': "Equal", '+': "Equal",
+    '[': "BracketLeft", '{': "BracketLeft", ']': "BracketRight", '}': "BracketRight",
+    '\\': "Backslash", '|': "Backslash", ';': "Semicolon", ':': "Semicolon",
+    "'": "Quote", '"': "Quote", ',': "Comma", '<': "Comma", '.': "Period", '>': "Period",
+    '/': "Slash", '?': "Slash"
+}
+CHAR_MAP.update({chr(c): f"Key{chr(c).upper()}" for c in range(ord('a'), ord('z') + 1)})
+
+
+class AITypingSound:
+    """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
+    def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8):
+        self.volume = volume
+        self.cmd_queue = queue.SimpleQueue()
+        self.voices = [None] * 16
+        self.positions = [0] * 16
+        self.next_slot = 0
+        self.key_slices = {}
+        self.fallback_list = []
+        self.stream = None
+        self.sample_rate = 44100
+
+        self._load(json_path, wav_path)
+
+    def _load(self, json_path: str, wav_path: str | None = None):
+        with open(json_path, "r", encoding="utf-8") as f:
+            config = json.load(f)
+
+        if wav_path is None:
+            folder = os.path.dirname(os.path.abspath(json_path))
+            sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
+            wav_path = os.path.join(folder, sound_name)
+
+        data, sr = sf.read(wav_path, dtype="float32", always_2d=True)
+        channels = data.shape[1]
+
+        # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
+        try:
+            sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
+        except (sd.PortAudioError, ValueError):
+            dev_info = sd.query_devices(kind="output")
+            target_sr = int(dev_info["default_samplerate"])
+            channels = min(channels, int(dev_info["max_output_channels"]))
+            data = data[:, :channels]
+
+            # Nội suy tuyến tính bằng numpy thuần (không cần scipy)
+            old_len = len(data)
+            new_len = int(old_len * target_sr / sr)
+            old_idx = np.linspace(0, old_len - 1, old_len)
+            new_idx = np.linspace(0, old_len - 1, new_len)
+            data = np.column_stack([np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(np.float32)
+            sr = target_sr
+
+        all_clips = []
+        for key_name, item in config.get("definitions", {}).items():
+            clips = []
+            for start_ms, end_ms in item.get("timing", []):
+                s = int((start_ms / 1000.0) * sr)
+                e = int((end_ms / 1000.0) * sr)
+                clip = np.ascontiguousarray(data[s:e])
+                if len(clip) > 0:
+                    clips.append(clip)
+                    all_clips.append(clip)
+            if clips:
+                self.key_slices[key_name] = tuple(clips)
+
+        self.fallback_list = self.key_slices.get("KeyA", tuple(all_clips))
+        self.sample_rate = sr
+
+        # Mở stream mặc định của hệ thống (an toàn nhất, không ép driver/latency)
+        self.stream = sd.OutputStream(
+            samplerate=sr,
+            channels=channels,
+            dtype="float32",
+            callback=self._callback
+        )
+        self.stream.start()
+
+    def _callback(self, outdata, frames, time_info, status):
+        outdata.fill(0)
+        while not self.cmd_queue.empty():
+            try:
+                clip, delay = self.cmd_queue.get_nowait()
+                self.voices[self.next_slot] = clip
+                # delay > 0 -> vị trí âm: tiếng này còn chờ trước khi bắt đầu.
+                self.positions[self.next_slot] = -int(delay)
+                self.next_slot = (self.next_slot + 1) % 16
+            except queue.Empty:
+                break
+
+        vol = self.volume
+        for i in range(16):
+            clip = self.voices[i]
+            if clip is None:
+                continue
+            pos = self.positions[i]
+            if pos < 0:
+                if -pos >= frames:
+                    self.positions[i] = pos + frames
+                    continue
+                skip = -pos
+                src_start = 0
+            else:
+                skip = 0
+                src_start = pos
+
+            available = len(clip) - src_start
+            if available <= 0:
+                self.voices[i] = None
+                continue
+            n = min(frames - skip, available)
+            outdata[skip:skip + n] += clip[src_start:src_start + n] * vol
+            new_pos = pos + skip + n
+            if new_pos >= len(clip):
+                self.voices[i] = None
+            else:
+                self.positions[i] = new_pos
+
+        np.clip(outdata, -1.0, 1.0, out=outdata)
+
+    SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
+
+    def play_char(self, ch: str):
+        """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
+        if not ch or self.volume <= 0.01 or not self.fallback_list:
+            return
+
+        # 1. Nếu là chữ IN HOA (A-Z) hoặc ký tự đặc biệt (~, !, @, (, ", ...) -> phát tiếng Shift trước
+        if ch.isupper() or ch in self.SHIFT_CHARS:
+            shift_clips = self.key_slices.get("ShiftLeft")
+            if shift_clips:
+                self.cmd_queue.put_nowait((random.choice(shift_clips), 0))
+
+        # 2. Phát tiếng chính sau tiếng Shift ~25ms (không chồng 2 tiếng cùng lúc)
+        code = CHAR_MAP.get(ch.lower())
+        clips = self.key_slices.get(code, self.fallback_list)
+        clip = clips[0] if len(clips) == 1 else random.choice(clips)
+        shift_lead = int(0.025 * self.sample_rate)
+        delay = shift_lead if (ch.isupper() or ch in self.SHIFT_CHARS) else 0
+        self.cmd_queue.put_nowait((clip, delay))
+
+    def close(self):
+        if self.stream:
+            self.stream.stop()
+            self.stream.close()
+            self.stream = None

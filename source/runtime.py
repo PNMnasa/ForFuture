@@ -1,0 +1,221 @@
+"""Application runtime: owns worker threads and supports a full soft restart.
+
+``reload()`` behaves like launching the app from scratch — code is re-imported
+from disk, both workers are stopped and restarted, and the UI is rebuilt — but
+the already-loaded Llama instances are preserved, so the GGUF models are never
+loaded twice.
+"""
+import importlib
+import sys
+import threading
+
+from .core.ai_engine import (
+    close_active_stream,
+    independent_lounge_chatter,
+    stream_ai_coding,
+)
+
+# Reloaded in dependency order: every application module under source/ except
+# source.runtime itself, which is deliberately excluded — it owns the live
+# restart logic and reloading it mid-call would replace the class of the
+# running instance.
+MODULE_ORDER = (
+    "source.config",
+    "source.shared.audio_player",
+    "source.shared.virtual_clock",
+    "source.core.delay",
+    "source.environment.fake_env",
+    "source.integrations.mcp_bridge",
+    "source.integrations.mcp_context7",
+    "source.integrations.vtuber_bridge",
+    "source.ui.studio_ui",
+    "source.core.ai_typing_sound",
+    "source.core.llm_engine",
+    "source.core.lounge_worker",
+    "source.core.sprint_agents",
+    "source.core.terminal_simulator",
+    "source.core.ai_engine",
+)
+
+_active_runtime = None
+_runtime_registry_lock = threading.Lock()
+
+
+class AppRuntime:
+    """Owns both workers, the Tk root, and the application shutdown signal."""
+
+    def __init__(self, studio, fake_clock, weather, sfx, vtuber, root):
+        self.studio = studio
+        self.fake_clock = fake_clock
+        self.weather = weather
+        self.sfx = sfx
+        self.vtuber = vtuber
+        self.root = root
+
+        self.shutdown_event = threading.Event()
+        self.coding_stop = threading.Event()
+        self.lounge_stop = threading.Event()
+        self.coding_thread = None
+        self.lounge_thread = None
+        self._state_lock = threading.Lock()
+        self._reload_lock = threading.Lock()
+
+    def start(self):
+        """Start both workers. Models are loaded lazily by the coding worker."""
+        with self._state_lock:
+            self._start_coding_locked()
+            self._start_lounge_locked()
+
+    def _start_coding_locked(self):
+        self.coding_stop = threading.Event()
+        self.coding_thread = threading.Thread(
+            target=stream_ai_coding,
+            args=(self.studio, self.fake_clock, self.sfx, self.vtuber, self.coding_stop),
+            daemon=True,
+            name="coding-worker",
+        )
+        self.coding_thread.start()
+
+    def _start_lounge_locked(self):
+        self.lounge_stop = threading.Event()
+        self.lounge_thread = threading.Thread(
+            target=independent_lounge_chatter,
+            args=(self.studio, self.lounge_stop),
+            daemon=True,
+            name="lounge-worker",
+        )
+        self.lounge_thread.start()
+
+    def _stop_workers(self):
+        self.coding_stop.set()
+        self.lounge_stop.set()
+        close_active_stream()
+        for thread in (self.coding_thread, self.lounge_thread):
+            if thread is not None and thread is not threading.current_thread():
+                thread.join(timeout=10.0)
+        return all(
+            t is None or not t.is_alive()
+            for t in (self.coding_thread, self.lounge_thread)
+        )
+
+    def _reload_code(self) -> bool:
+        """Re-import changed source files while keeping the loaded models."""
+        # The Llama instances live in llm_engine (ai_engine only re-exports its
+        # functions); reloading llm_engine resets its globals to None, so save
+        # them first and restore them into the reloaded module below.
+        llm = sys.modules.get("source.core.llm_engine")
+        saved_models = None
+        if llm is not None:
+            saved_models = (llm.code_llm, llm.chat_llm)
+
+        try:
+            for name in MODULE_ORDER:
+                module = sys.modules.get(name)
+                if module is not None:
+                    importlib.reload(module)
+        except Exception as e:  # noqa: BLE001 - reload runs freshly edited code; any failure keeps the running app alive
+            self.studio.push_term_line(
+                f"[runtime] code reload failed ({e}); keeping previously loaded code.\n", "out"
+            )
+            return False
+
+        engine = sys.modules.get("source.core.ai_engine")
+        if engine is None:
+            self.studio.push_term_line("[runtime] ai_engine missing; reload aborted.\n", "out")
+            return False
+        llm = sys.modules.get("source.core.llm_engine")
+        if llm is not None and saved_models is not None:
+            # Module-global models were reset to None by the reload — restore them.
+            llm.code_llm, llm.chat_llm = saved_models
+
+        # runtime imported these functions once; rebind to the fresh versions.
+        globals()["stream_ai_coding"] = engine.stream_ai_coding
+        globals()["independent_lounge_chatter"] = engine.independent_lounge_chatter
+        globals()["close_active_stream"] = engine.close_active_stream
+        return True
+
+    def _rebuild_ui(self) -> bool:
+        """Recreate the whole IDE from the freshly reloaded class."""
+        ui_module = sys.modules.get("source.ui.studio_ui")
+        if ui_module is None:
+            return False
+
+        old_studio = self.studio
+        if hasattr(old_studio, "dispose"):
+            old_studio.dispose()
+        for widget in self.root.winfo_children():
+            widget.destroy()
+
+        # Fresh clock from the reloaded class when available (VirtualClock
+        # lives in source.shared.virtual_clock, not in fake_env).
+        clock_module = sys.modules.get("source.shared.virtual_clock")
+        clock_cls = type(self.fake_clock)
+        if clock_module is not None:
+            clock_cls = clock_module.VirtualClock
+        self.fake_clock = clock_cls(start_hour=1, start_minute=15)
+        self.studio = ui_module.AICodingASMRStudio(
+            self.root, self.fake_clock, self.weather
+        )
+        return True
+
+    def reload(self) -> bool:
+        """Full soft restart: fresh code + fresh UI + fresh workers, same models."""
+        if threading.current_thread() is not threading.main_thread():
+            self.root.after(0, lambda: self.reload())
+            return True
+        if self.shutdown_event.is_set():
+            return False
+
+        with self._reload_lock:
+            with self._state_lock:
+                if self.shutdown_event.is_set():
+                    return False
+
+            if not self._stop_workers():
+                self.studio.push_term_line(
+                    "[runtime] workers did not stop in time; reload skipped.\n", "out"
+                )
+                return False
+
+            self._reload_code()
+            try:
+                self._rebuild_ui()
+            except Exception as e:  # noqa: BLE001 - UI rebuild after reload must not crash the app
+                self.studio.push_term_line(
+                    f"[runtime] UI rebuild failed ({e}); continuing with available widgets.\n", "out"
+                )
+            self.studio.push_term_line(
+                "[runtime] Reloaded from disk — models kept in memory.\n", "out"
+            )
+
+            with self._state_lock:
+                if self.shutdown_event.is_set():
+                    return False
+                self._start_coding_locked()
+                self._start_lounge_locked()
+        return True
+
+    def shutdown(self):
+        """Signal all workers to stop and cancel any active generation."""
+        self.shutdown_event.set()
+        self.coding_stop.set()
+        self.lounge_stop.set()
+        close_active_stream()
+
+
+def set_runtime(runtime):
+    """Register the active runtime so ``reload_app()`` can be called anywhere."""
+    global _active_runtime
+    with _runtime_registry_lock:
+        _active_runtime = runtime
+
+
+def get_runtime():
+    with _runtime_registry_lock:
+        return _active_runtime
+
+
+def reload_app() -> bool:
+    """Public reload entry point: full soft restart, models loaded only once."""
+    runtime = get_runtime()
+    return runtime.reload() if runtime is not None else False

@@ -1,0 +1,120 @@
+import hashlib
+import random
+import time
+from dataclasses import dataclass
+from typing import ClassVar
+
+from source.shared.audio_player import WindowsMCIPlayer
+
+
+@dataclass(frozen=True)
+class WeatherState:
+    icon: str
+    name: str
+    temp: str
+    vibe: str
+    is_raining: bool
+
+
+class VirtualWeather:
+    """Thời tiết ảo tự động bật/tắt tiếng mưa nền khi trạng thái thay đổi."""
+
+    WEATHER_STATES: ClassVar[list[WeatherState]] = [
+        WeatherState("🌧️", "Light Rain", "19°C", "soft rain tapping against the studio window", True),
+        WeatherState("🌫️", "Midnight Mist", "17°C", "quiet foggy street outside, the rain has stopped", False),
+        WeatherState("🌦️", "Drizzle & Breeze", "18°C", "gentle midnight drizzle and cool wind", True),
+        WeatherState("☁️", "Overcast Night", "20°C", "calm cloudy night with distant city hum", False),
+        WeatherState("🌅", "Cool Dawn", "21°C", "soft early morning light peeking through", False),
+    ]
+
+    def __init__(
+        self,
+        rain_sound_path: str,
+        volume_percent: int = 20,
+        change_interval_sec: float = 600.0,
+    ):
+        self.index = 0
+        self.last_change = time.monotonic()
+        self.change_interval_sec = change_interval_sec
+        self.player = WindowsMCIPlayer(rain_sound_path, volume_percent=volume_percent)
+        self.sync_rain_audio()
+
+    @property
+    def state(self) -> WeatherState:
+        return self.WEATHER_STATES[self.index]
+
+    def sync_rain_audio(self) -> None:
+        """Chỉ phát tiếng mưa khi trạng thái hiện tại có mưa."""
+        if self.state.is_raining:
+            self.player.play_loop()
+        else:
+            self.player.stop()
+
+    def stop_audio(self) -> None:
+        self.player.close()
+
+    def current(self) -> dict:
+        if time.monotonic() - self.last_change > self.change_interval_sec:
+            self.index = (self.index + 1) % len(self.WEATHER_STATES)
+            self.last_change = time.monotonic()
+            self.sync_rain_audio()
+
+        s = self.state
+        return {
+            "icon": s.icon,
+            "name": s.name,
+            "temp": s.temp,
+            "vibe": s.vibe,
+            "is_raining": s.is_raining,
+        }
+
+    def badge_text(self) -> str:
+        w = self.current()
+        return f"{w['icon']} {w['temp']} · {w['name']}"
+
+LOUNGE_BANTER_POOL = [
+    [("pm", "@PM", "Anyone still awake? This late-night sprint vibe is unmatched."),
+     ("intern", "@Intern", "Running on iced espresso and mechanical keyboard ASMR ☕")],
+    [("intern", "@Intern", "Just realized I pushed a print('here') to staging yesterday 😅"),
+     ("pm", "@PM", "Classic rite of passage. Just clean it up before release!")],
+    [("pm", "@PM", "Marketing wants a 30-second CLI demo clip by tomorrow morning."),
+     ("intern", "@Intern", "I'll capture the terminal once @Coder pushes main!")],
+    [("intern", "@Intern", "Those Topre switches sound like rain on a tin roof."),
+     ("reviewer", "@Reviewer", "Best investment for late-night debugging sessions.")],
+    [("pm", "@PM", "Quick reminder: stick to Python stdlib so zero extra installs needed."),
+     ("intern", "@Intern", "Standard library FTW!")],
+    [("intern", "@Intern", "My cat just walked across my desk: asdfghjkl;"),
+     ("pm", "@PM", "Ship it to prod.")],
+]
+
+class FakeGitRepo:
+    """Kho lưu trữ Git giả lập trong RAM hỗ trợ branch, diff, merge và git log --graph."""
+    def __init__(self):
+        self.commits = []
+        self.branch = "main"
+
+    def reset(self):
+        self.commits.clear()
+        self.branch = "main"
+
+    def _make_hash(self, seed: str) -> str:
+        raw = f"{seed}-{time.time()}-{random.random()}".encode()
+        return hashlib.sha1(raw).hexdigest()[:7]
+
+    def checkout_branch(self, branch_name: str):
+        self.branch = branch_name
+
+    def commit(self, filepath: str, message: str, fake_time: str, is_merge: bool = False) -> dict:
+        entry = {
+            "hash": self._make_hash(f"{filepath}-{message}"),
+            "file": filepath,
+            "message": message,
+            "time": fake_time,
+            "branch": self.branch,
+            "is_merge": is_merge
+        }
+        self.commits.append(entry)
+        return entry
+
+    def recent_logs(self, limit: int = 5) -> list:
+        return list(reversed(self.commits[-limit:]))

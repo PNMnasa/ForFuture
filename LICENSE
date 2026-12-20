@@ -1,0 +1,48 @@
+Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>. All rights reserved.
+
+SOURCE-AVAILABLE NON-COMMERCIAL & NON-COMPETE LICENSE
+
+1. Time-Limited Permitted Use:
+Subject to strict compliance with this license, you are granted a revocable,
+non-exclusive, non-transferable, single-user license to view, download, and
+modify the source code and original configuration files in this repository
+solely for private, personal, non-commercial, and educational purposes until
+December 31, 2026 at 23:59:59 (UTC+7) ("Expiration Date").
+
+2. Automatic Termination:
+Upon the Expiration Date, or immediately upon any breach of this license by you,
+all rights granted under Section 1 automatically terminate without notice. Upon
+termination, you must immediately cease all use and permanently delete all
+copies of this software and any derivative works in your possession, unless you
+obtain prior written permission or a renewed license from the copyright holder.
+
+3. Prohibition on Commercial, Public & Competitive Use:
+You may NOT, directly or indirectly:
+(a) Sell, license, rent, sublicense, host as a service, or distribute this
+    software, its original assets/configurations, or any modified version
+    (derivative work, including ports or translations into other programming
+    languages) based on this codebase;
+(b) Use this software, any derivative work, or any audio/visual output generated
+    by it for any commercial purpose (including internal business use), public
+    broadcast, video production, or livestreaming (whether directly monetized,
+    ad-supported, donation-funded, or used for audience/channel growth),
+    regardless of the simulated topic or task.
+
+4. Independent Creation:
+Nothing in this license prevents you from building a separate project from
+scratch, provided that you do so independently without copying, adapting,
+transpiling, or reusing any source code files, prompts, or original assets
+from this repository.
+
+5. Third-Party Components:
+This license applies solely to the original source code, configurations, and
+original assets created by the copyright holder in this repository. Third-party
+libraries, GGUF models, and external assets remain subject to their respective
+original licenses.
+
+6. Disclaimer & Severability:
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. If any provision of this
+license is held to be unenforceable, the remaining provisions shall remain in
+full force and effect.

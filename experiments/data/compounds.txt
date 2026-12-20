@@ -1,0 +1,100 @@
+# AI, NLP & Lập trình
+mô hình
+ngôn ngữ
+học máy
+học sâu
+tập dữ liệu
+dữ liệu lớn
+tách từ
+từ ghép
+từ đơn
+từ vựng
+từ điển
+xử lý ngôn ngữ tự nhiên
+mã nguồn
+thuật toán
+phần mềm
+phần cứng
+hệ thống
+cơ sở dữ liệu
+giao diện
+trình duyệt
+máy tính
+máy chủ
+điện toán đám mây
+an ninh mạng
+bảo mật
+tối ưu hóa
+huấn luyện
+suy luận
+đánh giá
+kiểm thử
+chính tả
+ngữ pháp
+ngữ nghĩa
+văn bản
+ký tự
+
+# Giáo dục & Khoa học
+giáo viên
+sinh viên
+nhà trường
+lớp học
+bài tập
+bài học
+kiến thức
+nghiên cứu
+khoa học
+công nghệ
+vật lý
+hóa học
+toán học
+lịch sử
+địa lý
+thư viện
+phòng thí nghiệm
+
+# Đời sống & Xã hội
+việt nam
+thế giới
+xã hội
+kinh tế
+chính trị
+văn hóa
+môi trường
+sức khỏe
+bệnh viện
+giao thông
+năng lượng
+điện năng
+gia đình
+bạn bè
+công việc
+thời gian
+cuộc sống
+thông tin
+truyền thông
+báo chí
+điện thoại
+xe máy
+nhà nước
+pháp luật
+quyền lợi
+nghĩa vụ
+
+# Hay dùng để test nhập nhằng ranh giới từ
+học tập
+già đi
+bàn làm việc
+nhà máy
+máy bay
+nước ngoài
+hợp tác
+phát triển
+sử dụng
+thực hiện
+kết quả
+vấn đề
+
+# khác
+nguyên tố

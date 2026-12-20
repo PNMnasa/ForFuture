@@ -1,0 +1,21 @@
+"""Centralized, absolute paths shared by the whole application.
+
+Derived from this file's location so the app can be launched from any cwd.
+"""
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+ASSETS_DIR = PROJECT_ROOT / "assets"
+KEYBOARD_DIR = ASSETS_DIR / "keyboard"
+RAIN_DIR = ASSETS_DIR / "rain"
+MODELS_DIR = PROJECT_ROOT / "models"
+
+KEYBOARD_CONFIG_PATH = KEYBOARD_DIR / "config.json"
+KEYBOARD_WAV_PATH = KEYBOARD_DIR / "concatenated_audio.wav"
+RAIN_WAV_PATH = RAIN_DIR / "WE Heavy Inside Rain 1.wav"
+
+CODE_MODEL_PATH = MODELS_DIR / "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+CHAT_MODEL_PATH = MODELS_DIR / "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+
+VTUBER_TOKEN_PATH = PROJECT_ROOT / "vts_token.txt"
