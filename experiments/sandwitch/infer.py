@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import torch
-
 from train import MiniGPT, ModelConfig, generate, load_tokenizer
 
 ckpt_dir = Path("checkpoints/vn_gpt")
