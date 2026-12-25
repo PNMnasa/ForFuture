@@ -5,3 +5,5 @@
 # Pinned so that every machine and CI job gets identical findings: rule sets
 # change between Ruff releases, and there is no ruff.toml in this repo yet.
 ruff==0.17.7
+
+pytest
