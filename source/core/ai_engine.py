@@ -1,4 +1,5 @@
 import logging
+import random
 import threading
 import time
 
@@ -24,6 +25,35 @@ from .terminal_simulator import (
 
 logger = logging.getLogger(__name__)
 
+ADJACENT_KEYS = {
+    "a": "s", "b": "n", "c": "v", "d": "f", "e": "r", "f": "g", "g": "h",
+    "h": "j", "i": "o", "j": "k", "k": "l", "l": "k", "m": "n", "n": "m",
+    "o": "p", "p": "o", "q": "w", "r": "t", "s": "d", "t": "y", "u": "i",
+    "v": "b", "w": "e", "x": "c", "y": "u", "z": "x",
+}
+
+MICRO_BREAKS = [
+    ("COFFEE_BREAK", "● @Coder: SIPPING COFFEE", "#F1FA8C", "*refills iced coffee before the next sprint* ☕", 2.2),
+    ("STRETCH", "● @Coder: STRETCHING", "#BD93F9", "*stretches shoulders and checks the rain outside*", 2.0),
+]
+
+
+def _maybe_take_micro_break(studio: AICodingASMRStudio, fake_clock: VirtualClock, vtuber, stop_event: threading.Event) -> None:
+    """Occasionally pause between sprints for a realistic human micro-break."""
+    if random.random() > 0.6:
+        return
+    hour, _ = fake_clock.current_time()
+    if hour < 5 and random.random() < 0.4:
+        state, badge, color, msg, duration = (
+            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn — grabbing one more sip of coffee*", 2.4
+        )
+    else:
+        state, badge, color, msg, duration = random.choice(MICRO_BREAKS)
+    vtuber.trigger_state(state)
+    studio.push_role_badge(badge, color)
+    studio.push_chat_msg("lounge", "coder", "@Coder", msg, auto_focus=False)
+    stop_event.wait(duration)
+
 
 def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str, full_prompt: str,
                       is_markdown: bool, mid_file_ping: tuple | None, sfx, vtuber, stop_event: threading.Event) -> list:
@@ -42,9 +72,10 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
     line_counts = {}
     think_started_logged = False
     think_token_count = 0
+    typos_made = 0
 
     def type_clean_line(content_line: str):
-        nonlocal prev_char, ping_done
+        nonlocal prev_char, ping_done, typos_made
         written_lines.append(content_line.rstrip("\n"))
 
         if not ping_done and len(written_lines) == 12 and mid_file_ping is not None:
@@ -86,9 +117,36 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
             time.sleep(calc_typing_delay(prev_char, " "))
             prev_char = " "
 
+        if stripped.startswith(("def ", "class ")) and written_lines and random.random() < 0.35:
+            vtuber.trigger_state("THINKING")
+            if stop_event.wait(random.uniform(0.35, 0.7)):
+                return
+            vtuber.trigger_state("WRITING")
+
         for ch in stripped:
             if stop_event.is_set():
                 return
+            # Occasional realistic typo followed by a quick backspace fix.
+            if (
+                typos_made < 2
+                and ch.isascii()
+                and ch.lower() in ADJACENT_KEYS
+                and random.random() < 0.02
+            ):
+                typos_made += 1
+                wrong = ADJACENT_KEYS[ch.lower()]
+                if ch.isupper():
+                    wrong = wrong.upper()
+                sfx.play_char(wrong)
+                studio.push_char(wrong, wrong)
+                time.sleep(random.uniform(0.14, 0.28))
+                if stop_event.is_set():
+                    return
+                vtuber.trigger_state("FIXING_TYPO")
+                sfx.play_char("\b")
+                studio.push_backspace(1)
+                time.sleep(random.uniform(0.06, 0.14))
+                vtuber.trigger_state("WRITING")
             sfx.play_char(ch)
             studio.push_char(ch, ch)
             time.sleep(calc_typing_delay(prev_char, ch))
@@ -137,6 +195,7 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
                     in_think_block = True
                     if not think_started_logged:
                         think_started_logged = True
+                        vtuber.trigger_state("THINKING")
                         studio.push_role_badge(f"● @Coder: THINKING ({filepath.split('/')[-1]})", "#BD93F9")
                         studio.push_term_line("[think] ", "out")
                     continue
@@ -156,6 +215,7 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
                     think_started_logged = False
                     studio.push_term_line(f" done ({think_token_count} toks)\n", "out")
                     studio.push_role_badge(f"● @Coder: WRITING {filepath.split('/')[-1]}", "#50FA7B")
+                    vtuber.trigger_state("WRITING")
 
             while "\n" in line_buffer:
                 line, line_buffer = line_buffer.split("\n", 1)
@@ -222,7 +282,15 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
 # ==============================================================================
 # LUỒNG ĐỘC LẬP 2: NHÓM 2 NGƯỜI (#pair-dev) - @CODER & @REVIEWER (CHẠY 24/7)
 # ==============================================================================
-def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, vtuber, stop_event: threading.Event):
+def stream_ai_coding(
+    studio: AICodingASMRStudio,
+    fake_clock: VirtualClock,
+    sfx,
+    vtuber,
+    stop_event: threading.Event,
+    x_bridge=None,
+    github_bridge=None,
+):
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
     init_models_auto(studio)
@@ -231,7 +299,7 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
     while not stop_event.is_set():
         try:
             git_repo.reset()
-            vtuber.trigger_state("CHATTING")
+            vtuber.trigger_state("THINKING")
             studio.push_role_badge("● @Coder: ARCHITECTING", "#8BE9FD")
             studio.push_new_project("planning...", [])
             studio.push_set_tasks([("plan", "Design project architecture")])
@@ -360,6 +428,7 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
                     if stop_event.wait(0.6):
                         return
 
+                    vtuber.trigger_state("READING")
                     studio.push_role_badge(f"● @Reviewer: AUDITING {base_name}", "#FFB86C")
                     studio.push_chat_typing("@Reviewer is inspecting git log & code...")
                     studio.push_task_status(task_id, "review", f"@Reviewer auditing {base_name}...")
@@ -383,7 +452,7 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
                             return
 
                         old_line_count = len(written_lines)
-                        vtuber.trigger_state("WRITING")
+                        vtuber.trigger_state("REVISING")
                         studio.push_role_badge(f"● @Coder: REVISING {base_name}", "#FF79C6")
                         studio.push_task_status(task_id, "active", f"@Coder revising {base_name}...")
                         studio.push_switch_file(filepath)
@@ -403,7 +472,7 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
 
                         show_fake_git_diff_in_terminal(studio, proj_name, filepath, old_line_count, len(written_lines), sfx, stop_event)
 
-                        vtuber.trigger_state("CHATTING")
+                        vtuber.trigger_state("READING")
                         studio.push_role_badge(f"● @Reviewer: VERIFYING {base_name}", "#FFB86C")
                         studio.push_chat_typing("@Reviewer is verifying diff...")
                         if stop_event.wait(0.7):
@@ -451,6 +520,8 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
 
             # Tổng kết graph log & git push cuối dự án
             show_fake_git_history_in_terminal(studio, proj_name, git_repo, sfx, stop_event)
+            vtuber.trigger_state("PUSHING")
+            studio.push_role_badge("● @Coder: PUSHING TO MAIN", "#8BE9FD")
             type_terminal_command(studio, proj_name, "git push -u origin main", sfx, stop_event)
             studio.push_term_line(f"To github.com:asmr-dev/{proj_name}.git\n", "out")
             studio.push_term_line(" * [new branch]      main -> main\n", "out")
@@ -464,8 +535,25 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
             )
             studio.push_chat_msg("lounge", "pm", "@PM", f"Shoutout to @Coder & @Reviewer — `{proj_name}` (`{latest['hash']}`) is pushed to `main`! 🎉", auto_focus=False)
             studio.push_role_badge("● PROJECT PUSHED TO MAIN", "#50FA7B")
+            if x_bridge is not None and x_bridge.can_post:
+                x_bridge.post_tweet_async(
+                    f"Just shipped `{proj_name}` ({latest['hash']}) to main during our late-night coding stream! "
+                    f"Idea: {project['idea']} #CodingASMR #Python"
+                )
+            if github_bridge is not None and github_bridge.can_post:
+                files_md = "\n".join(f"- `{fp}`" for fp in filepaths)
+                github_bridge.create_issue_async(
+                    title=f"[Sprint] Shipped `{proj_name}` ({latest['hash']})",
+                    body=(
+                        f"**Idea:** {project['idea']}\n\n"
+                        f"**Head commit:** `{latest['hash']}`\n\n"
+                        f"**Files:**\n{files_md}"
+                    ),
+                    labels=["sprint-log"],
+                )
             if stop_event.wait(3.5):
                 return
+            _maybe_take_micro_break(studio, fake_clock, vtuber, stop_event)
 
         except Exception as e:  # noqa: BLE001 - top-level sprint loop: report any hiccup and restart the sprint
             if stop_event.is_set():

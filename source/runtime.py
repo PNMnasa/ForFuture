@@ -28,6 +28,9 @@ MODULE_ORDER = (
     "source.integrations.mcp_bridge",
     "source.integrations.mcp_context7",
     "source.integrations.vtuber_bridge",
+    "source.integrations.stream_chat",
+    "source.integrations.x_bridge",
+    "source.integrations.github_bridge",
     "source.ui.studio_ui",
     "source.core.ai_typing_sound",
     "source.core.llm_engine",
@@ -44,13 +47,16 @@ _runtime_registry_lock = threading.Lock()
 class AppRuntime:
     """Owns both workers, the Tk root, and the application shutdown signal."""
 
-    def __init__(self, studio, fake_clock, weather, sfx, vtuber, root):
+    def __init__(self, studio, fake_clock, weather, sfx, vtuber, root, stream_chat=None, x_bridge=None, github_bridge=None):
         self.studio = studio
         self.fake_clock = fake_clock
         self.weather = weather
         self.sfx = sfx
         self.vtuber = vtuber
         self.root = root
+        self.stream_chat = stream_chat
+        self.x_bridge = x_bridge
+        self.github_bridge = github_bridge
 
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
@@ -61,7 +67,10 @@ class AppRuntime:
         self._reload_lock = threading.Lock()
 
     def start(self):
-        """Start both workers. Models are loaded lazily by the coding worker."""
+        """Start both workers and any configured external integrations."""
+        for integration in (self.stream_chat, self.x_bridge, self.github_bridge):
+            if integration is not None:
+                integration.start()
         with self._state_lock:
             self._start_coding_locked()
             self._start_lounge_locked()
@@ -70,7 +79,15 @@ class AppRuntime:
         self.coding_stop = threading.Event()
         self.coding_thread = threading.Thread(
             target=stream_ai_coding,
-            args=(self.studio, self.fake_clock, self.sfx, self.vtuber, self.coding_stop),
+            args=(
+                self.studio,
+                self.fake_clock,
+                self.sfx,
+                self.vtuber,
+                self.coding_stop,
+                self.x_bridge,
+                self.github_bridge,
+            ),
             daemon=True,
             name="coding-worker",
         )
@@ -80,7 +97,16 @@ class AppRuntime:
         self.lounge_stop = threading.Event()
         self.lounge_thread = threading.Thread(
             target=independent_lounge_chatter,
-            args=(self.studio, self.lounge_stop),
+            args=(
+                self.studio,
+                self.lounge_stop,
+                self.stream_chat,
+                self.weather,
+                self.vtuber,
+                self.fake_clock,
+                self.x_bridge,
+                self.github_bridge,
+            ),
             daemon=True,
             name="lounge-worker",
         )
@@ -190,10 +216,13 @@ class AppRuntime:
         return True
 
     def shutdown(self):
-        """Signal all workers to stop and cancel any active generation."""
+        """Signal all workers and integrations to stop and cancel active generation."""
         self.shutdown_event.set()
         self.coding_stop.set()
         self.lounge_stop.set()
+        for integration in (self.stream_chat, self.x_bridge, self.github_bridge):
+            if integration is not None:
+                integration.stop()
         close_active_stream()
 
 

@@ -13,6 +13,11 @@ BUBBLE_STYLES = {
     "reviewer": {"avatar": "RV", "av_bg": "#3b2c1a", "av_fg": "#FFB86C", "bubble_bg": "#26211b", "align": "left"},
     "pm":       {"avatar": "PM", "av_bg": "#381e30", "av_fg": "#FF79C6", "bubble_bg": "#241b22", "align": "left"},
     "intern":   {"avatar": "IN", "av_bg": "#1b313b", "av_fg": "#8BE9FD", "bubble_bg": "#1b2329", "align": "left"},
+    "twitch":   {"avatar": "TW", "av_bg": "#2d1f47", "av_fg": "#B48AFF", "bubble_bg": "#201a2e", "align": "left"},
+    "youtube":  {"avatar": "YT", "av_bg": "#3d1d1d", "av_fg": "#FF6B6B", "bubble_bg": "#291b1b", "align": "left"},
+    "kick":     {"avatar": "KK", "av_bg": "#1c3318", "av_fg": "#53FC18", "bubble_bg": "#192617", "align": "left"},
+    "x":        {"avatar": "𝕏",  "av_bg": "#27272a", "av_fg": "#f4f4f5", "bubble_bg": "#1c1c20", "align": "left"},
+    "github":   {"avatar": "GH", "av_bg": "#24292f", "av_fg": "#e6edf3", "bubble_bg": "#1b1f24", "align": "left"},
 }
 
 
@@ -545,6 +550,10 @@ class AICodingASMRStudio:
     def push_char(self, ch: str, display_key: str | None = None):
         self.ui_queue.put_nowait(("CHAR", (ch, display_key if display_key is not None else ch)))
 
+    def push_backspace(self, count: int = 1):
+        """Remove trailing characters in the editor and display BKSP on the keycap bar."""
+        self.ui_queue.put_nowait(("BACKSPACE", max(1, count)))
+
     def push_term_line(self, text: str, tag: str = "out"):
         self.ui_queue.put_nowait(("TERM_LINE", (text, tag)))
 
@@ -665,6 +674,18 @@ class AICodingASMRStudio:
                     text_updated = True
                     if key_for_osd:
                         self.history.append(self.format_key_display(key_for_osd))
+                        if len(self.history) > 3:
+                            self.history.pop(0)
+                        key_updated = True
+                elif event_type == "BACKSPACE":
+                    count = payload
+                    current_len = len(self.code_area.get("1.0", "end-1c"))
+                    to_delete = min(count, current_len)
+                    if to_delete > 0:
+                        self.code_area.delete(f"end-{to_delete + 1}c", "end-1c")
+                        self.key_timestamps.append(time.time())
+                        text_updated = True
+                        self.history.append(self.format_key_display("\b"))
                         if len(self.history) > 3:
                             self.history.pop(0)
                         key_updated = True

@@ -4,7 +4,10 @@ import tkinter as tk
 from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
 from source.core.ai_typing_sound import AITypingSound
 from source.environment.fake_env import VirtualWeather
+from source.integrations.github_bridge import GitHubBridge
+from source.integrations.stream_chat import StreamChatReader
 from source.integrations.vtuber_bridge import VTubeStudioBridge
+from source.integrations.x_bridge import XBridge
 from source.runtime import AppRuntime, set_runtime
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
@@ -17,11 +20,24 @@ if __name__ == "__main__":
     )
     weather = VirtualWeather(str(RAIN_WAV_PATH), volume_percent=20)
     vtuber = VTubeStudioBridge()
+    stream_chat = StreamChatReader()
+    x_bridge = XBridge()
+    github_bridge = GitHubBridge()
 
     root = tk.Tk()
     fake_clock = VirtualClock(start_hour=1, start_minute=15)
     studio = AICodingASMRStudio(root, fake_clock, weather)
-    runtime = AppRuntime(studio, fake_clock, weather, sfx, vtuber, root)
+    runtime = AppRuntime(
+        studio,
+        fake_clock,
+        weather,
+        sfx,
+        vtuber,
+        root,
+        stream_chat=stream_chat,
+        x_bridge=x_bridge,
+        github_bridge=github_bridge,
+    )
     set_runtime(runtime)
 
     def shutdown_app():

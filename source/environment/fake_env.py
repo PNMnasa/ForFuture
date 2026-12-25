@@ -53,6 +53,26 @@ class VirtualWeather:
     def stop_audio(self) -> None:
         self.player.close()
 
+    def cycle_weather(self) -> dict:
+        """Advance immediately to the next weather state and sync rain audio."""
+        self.index = (self.index + 1) % len(self.WEATHER_STATES)
+        self.last_change = time.monotonic()
+        self.sync_rain_audio()
+        return self.current()
+
+    def set_rain_enabled(self, enabled: bool) -> None:
+        """Manually start or pause the ambient rain loop."""
+        if enabled:
+            self.player.play_loop()
+        else:
+            self.player.stop()
+
+    def set_rain_volume(self, volume_percent: int) -> int:
+        """Clamp and update ambient rain volume (0-100%), returning the applied value."""
+        clamped = max(0, min(100, volume_percent))
+        self.player.set_volume(clamped)
+        return clamped
+
     def current(self) -> dict:
         if time.monotonic() - self.last_change > self.change_interval_sec:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)

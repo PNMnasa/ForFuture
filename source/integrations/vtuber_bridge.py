@@ -30,7 +30,15 @@ class VTubeStudioBridge:
             "CHATTING": "Thinking_Pause",
             "REVIEW_FAIL": "Sweat_Panic",
             "SUCCESS": "Happy_Cheer",
-            "IDLE": "Neutral_Chill"
+            "IDLE": "Neutral_Chill",
+            "THINKING": "Thinking_Deep",
+            "READING": "Reading_Code",
+            "REVISING": "Focused_Debug",
+            "FIXING_TYPO": "Quick_Fix",
+            "PUSHING": "Ship_It",
+            "COFFEE_BREAK": "Sip_Coffee",
+            "STRETCH": "Stretch_Arms",
+            "SLEEPY": "Late_Night_Yawn",
         }
 
         if self.enabled:
