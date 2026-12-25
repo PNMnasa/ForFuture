@@ -1,24 +1,25 @@
-"""Optional screen-vision bridge using stdlib HTTP + optional capture libraries.
+"""Strictly local screen-vision bridge (no external APIs or cloud fallbacks).
 
-Configured entirely through environment variables so nothing runs unless set:
-- VISION_ENABLED            Set to 1/true/yes/on to enable periodic screen checks
-- VISION_API_KEY            API key for an OpenAI-compatible vision endpoint
-                            (falls back to OPENAI_API_KEY if unset)
-- VISION_API_BASE           Base URL (default https://api.openai.com/v1)
-- VISION_MODEL              Vision model name (default gpt-4o-mini)
+Configured through environment variables:
+- VISION_ENABLED            Set to 1/true/yes/on to enable local screen observation
+- VISION_MODEL_PATH         Path to a local GGUF vision model file
+                            (defaults to ``LOCAL_VISION_MODEL_PATH`` in ``source.config``)
 - VISION_POLL_INTERVAL_SEC  Poll interval in seconds (default 60, minimum 15)
+
+When enabled, missing local capture dependencies or a missing local vision
+model file raise a clear local error (``RuntimeError`` or ``FileNotFoundError``).
 """
 from __future__ import annotations
 
 import base64
 import io
-import json
 import logging
 import os
 import queue
 import threading
-import urllib.error
-import urllib.request
+from pathlib import Path
+
+from source.config import LOCAL_VISION_MODEL_PATH
 
 from .stream_chat import ChatMessage
 
@@ -35,20 +36,18 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 _TRUTHY = {"1", "true", "yes", "on"}
-_USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _DEFAULT_PROMPT = (
     "Briefly describe what is on this developer's screen in one short sentence (under 18 words)."
 )
 
 
 class VisionBridge:
-    """Captures screenshots and sends them to an OpenAI-compatible vision API."""
+    """Captures screenshots and runs strictly local vision inference."""
 
     def __init__(self, max_queue_size: int = 20):
         self.enabled = os.getenv("VISION_ENABLED", "").strip().lower() in _TRUTHY
-        self.api_key = (os.getenv("VISION_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")).strip()
-        self.api_base = os.getenv("VISION_API_BASE", "https://api.openai.com/v1").strip().rstrip("/")
-        self.model = os.getenv("VISION_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
+        env_model = os.getenv("VISION_MODEL_PATH", "").strip()
+        self.model_path = Path(env_model).expanduser() if env_model else LOCAL_VISION_MODEL_PATH
 
         raw_interval = os.getenv("VISION_POLL_INTERVAL_SEC", "60").strip()
         try:
@@ -66,16 +65,29 @@ class VisionBridge:
 
     @property
     def can_describe(self) -> bool:
-        return bool(self.api_key and self.api_base)
+        return self.model_path.is_file()
 
     @property
     def is_active(self) -> bool:
         return bool(self.enabled and self.can_capture and self.can_describe)
 
+    def _require_local_runtime(self) -> None:
+        if not self.can_capture:
+            raise RuntimeError(
+                "Local screen capture dependency is missing (install 'mss' or 'Pillow'). "
+                "Cloud fallbacks are disabled."
+            )
+        if not self.model_path.is_file():
+            raise FileNotFoundError(
+                f"Local vision model file is missing: {self.model_path}. "
+                "Place a local vision model at VISION_MODEL_PATH; external APIs are disabled."
+            )
+
     def start(self) -> None:
-        """Start periodic screen observation if enabled and fully configured."""
-        if not self.is_active or self._thread is not None:
+        """Start periodic local screen observation; fail loudly if local model is missing."""
+        if not self.enabled or self._thread is not None:
             return
+        self._require_local_runtime()
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="vision-poll")
         self._thread.start()
@@ -86,7 +98,7 @@ class VisionBridge:
         self._thread = None
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
-        """Drain up to max_items queued vision observations without blocking."""
+        """Drain up to max_items queued local vision observations without blocking."""
         items: list[ChatMessage] = []
         for _ in range(max_items):
             try:
@@ -95,71 +107,79 @@ class VisionBridge:
                 break
         return items
 
-    def capture_screen_png(self) -> bytes | None:
-        """Capture the primary screen as PNG bytes, or None if unavailable."""
+    def capture_screen_png(self) -> bytes:
+        """Capture the primary screen locally as PNG bytes; raises RuntimeError on failure."""
+        if not self.can_capture:
+            raise RuntimeError(
+                "Local screen capture dependency is missing (install 'mss' or 'Pillow')."
+            )
         try:
             if mss is not None:
                 with mss.mss() as sct:
                     monitor = sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
                     raw = sct.grab(monitor)
                     return bytes(mss.tools.to_png(raw.rgb, raw.size))
-            if ImageGrab is not None:
-                img = ImageGrab.grab()
-                buf = io.BytesIO()
-                img.save(buf, format="PNG")
-                return buf.getvalue()
-        except Exception as e:  # noqa: BLE001 - screen capture must degrade gracefully in headless envs
-            logger.debug("[vision_bridge] capture_screen_png failed: %s", e)
-        return None
+            assert ImageGrab is not None
+            img = ImageGrab.grab()
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return buf.getvalue()
+        except Exception as e:
+            raise RuntimeError(f"Local screen capture failed: {e}") from e
 
-    def capture_screen_b64(self) -> str | None:
+    def capture_screen_b64(self) -> str:
         """Return the primary screen capture as a base64 PNG string."""
-        png = self.capture_screen_png()
-        if not png:
-            return None
-        return base64.b64encode(png).decode("ascii")
+        return base64.b64encode(self.capture_screen_png()).decode("ascii")
 
-    def describe_image(self, image_b64: str, prompt: str = _DEFAULT_PROMPT) -> str | None:
-        """Send a base64 PNG image to the configured OpenAI-compatible vision API."""
-        if not self.can_describe or not image_b64:
-            return None
-        payload = json.dumps({
-            "model": self.model,
-            "max_tokens": 80,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": prompt},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/png;base64,{image_b64}"},
-                        },
-                    ],
-                }
-            ],
-        }).encode()
-        req = urllib.request.Request(
-            f"{self.api_base}/chat/completions",
-            data=payload,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": _USER_AGENT,
-            },
-        )
+    def describe_image(self, image_b64: str, prompt: str = _DEFAULT_PROMPT) -> str:
+        """Describe a base64 PNG image using the strictly local vision model."""
+        if not image_b64:
+            raise ValueError("image_b64 must not be empty.")
+        if not self.model_path.is_file():
+            raise FileNotFoundError(
+                f"Local vision model file is missing: {self.model_path}. "
+                "External vision APIs and cloud fallbacks are disabled."
+            )
         try:
-            with urllib.request.urlopen(req, timeout=20.0) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            choices = data.get("choices") or []
-            if not choices:
-                return None
-            content = str((choices[0].get("message") or {}).get("content", "")).strip()
-            return content[:240] or None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
-            logger.debug("[vision_bridge] describe_image failed: %s", e)
-            return None
+            from llama_cpp import Llama
+        except ImportError as e:
+            raise RuntimeError(
+                "Local vision inference requires 'llama_cpp' installed locally. "
+                "External APIs are disabled."
+            ) from e
+
+        try:
+            model = Llama(model_path=str(self.model_path), n_ctx=1024, verbose=False)
+            res = model.create_chat_completion(
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:image/png;base64,{image_b64}"},
+                            },
+                        ],
+                    }
+                ],
+                max_tokens=80,
+            )
+        except Exception as e:
+            raise RuntimeError(f"Local vision inference failed: {e}") from e
+
+        if not isinstance(res, dict):
+            raise RuntimeError("Local vision model returned an unexpected response format.")
+        choices = res.get("choices") or []
+        if not choices or not isinstance(choices, list):
+            return ""
+        first = choices[0]
+        if not isinstance(first, dict):
+            return ""
+        message = first.get("message") or {}
+        if not isinstance(message, dict):
+            return ""
+        return str(message.get("content", "")).strip()[:240]
 
     def _enqueue(self, text: str) -> None:
         msg = ChatMessage(platform="vision", author="eye", text=text[:240])
@@ -177,13 +197,9 @@ class VisionBridge:
 
     def _poll_loop(self) -> None:
         while not self._stop_event.is_set():
-            try:
-                b64 = self.capture_screen_b64()
-                if b64:
-                    description = self.describe_image(b64)
-                    if description:
-                        self._enqueue(description)
-            except Exception as e:  # noqa: BLE001 - vision poll loop must survive transient errors
-                logger.debug("[vision_bridge] poll failed: %s", e)
+            b64 = self.capture_screen_b64()
+            description = self.describe_image(b64)
+            if description:
+                self._enqueue(description)
             if self._stop_event.wait(self.poll_interval_sec):
                 return

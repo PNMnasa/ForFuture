@@ -49,8 +49,8 @@ module = [
     "numpy.*",
     "pytchat",
     "pyttsx3",
-    "speech_recognition",
     "faster_whisper",
+    "keyring",
     "PIL",
     "mss",
 ]

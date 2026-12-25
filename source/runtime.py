@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from .core.ai_typing_sound import AITypingSound
     from .core.memory import StudioMemory
     from .environment.fake_env import VirtualWeather
+    from .integrations.browser_lookup import BrowserLookup
     from .integrations.discord_bridge import DiscordBridge
     from .integrations.github_bridge import GitHubBridge
     from .integrations.obs_bridge import OBSBridge
@@ -45,6 +46,8 @@ MODULE_ORDER = (
     "source.environment.fake_env",
     "source.integrations.mcp_bridge",
     "source.integrations.mcp_context7",
+    "source.integrations.browser_lookup",
+    "source.integrations.account_manager",
     "source.integrations.vtuber_bridge",
     "source.integrations.stream_chat",
     "source.integrations.x_bridge",
@@ -57,15 +60,18 @@ MODULE_ORDER = (
     "source.ui.tab_bar",
     "source.ui.sidebar",
     "source.ui.editor_pane",
+    "source.ui.browser_pane",
     "source.ui.terminal_pane",
     "source.ui.messenger_pane",
     "source.ui.keycap_bar",
+    "source.ui.accounts_dialog",
     "source.ui.studio_ui",
     "source.core.ai_typing_sound",
     "source.core.memory",
     "source.core.llm_engine",
     "source.core.lounge_worker",
     "source.core.sprint_agents",
+    "source.core.fake_gh_cli",
     "source.core.terminal_simulator",
     "source.core.ai_engine",
 )
@@ -93,6 +99,7 @@ class AppRuntime:
         voice_bridge: VoiceBridge | None = None,
         vision_bridge: VisionBridge | None = None,
         obs_bridge: OBSBridge | None = None,
+        browser_lookup: BrowserLookup | None = None,
     ) -> None:
         self.studio = studio
         self.fake_clock = fake_clock
@@ -108,6 +115,7 @@ class AppRuntime:
         self.voice_bridge = voice_bridge
         self.vision_bridge = vision_bridge
         self.obs_bridge = obs_bridge
+        self.browser_lookup = browser_lookup
 
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
@@ -150,6 +158,7 @@ class AppRuntime:
                 self.discord_bridge,
                 self.obs_bridge,
                 self.memory,
+                self.browser_lookup,
             ),
             daemon=True,
             name="coding-worker",

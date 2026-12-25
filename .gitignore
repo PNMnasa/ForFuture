@@ -15,3 +15,10 @@ __pycache__
 
 #models
 *.pt
+
+# env
+.env
+fake_gh_state.json
+manager_oauth_apps.json
+manager_sessions.json
+memory.db

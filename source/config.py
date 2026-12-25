@@ -20,3 +20,7 @@ CHAT_MODEL_PATH = MODELS_DIR / "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 
 VTUBER_TOKEN_PATH = PROJECT_ROOT / "vts_token.txt"
 MEMORY_DB_PATH = PROJECT_ROOT / "memory.db"
+FAKE_GH_STATE_PATH = PROJECT_ROOT / "fake_gh_state.json"
+MANAGER_OAUTH_CONFIG_PATH = PROJECT_ROOT / "manager_oauth_apps.json"
+MANAGER_SESSIONS_PATH = PROJECT_ROOT / "manager_sessions.json"
+LOCAL_VISION_MODEL_PATH = MODELS_DIR / "vision-model.gguf"

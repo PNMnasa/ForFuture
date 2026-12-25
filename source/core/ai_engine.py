@@ -9,10 +9,16 @@ from typing import TYPE_CHECKING, Any
 from source.shared.virtual_clock import VirtualClock
 
 from ..environment.fake_env import FakeGitRepo
+from ..integrations.browser_lookup import (
+    BrowserLookup,
+    build_search_url,
+    format_lookup_results,
+)
 from ..integrations.mcp_context7 import fetch_context7_docs
 from ..ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .delay import calc_typing_delay
+from .fake_gh_cli import FakeGHCLI
 from .llm_engine import (
     close_active_stream,  # noqa: F401 - re-exported for runtime compatibility
     init_models_auto,
@@ -320,11 +326,13 @@ def stream_ai_coding(
     discord_bridge: DiscordBridge | None = None,
     obs_bridge: OBSBridge | None = None,
     memory: StudioMemory | None = None,
+    browser_lookup: BrowserLookup | None = None,
 ) -> None:
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
     init_models_auto(studio)
     git_repo = FakeGitRepo()
+    fake_gh = FakeGHCLI()
 
     while not stop_event.is_set():
         try:
@@ -365,6 +373,14 @@ def stream_ai_coding(
             studio.push_task_status("scaffold", "done")
 
             root_commit = git_repo.recent_logs(1)[0]
+            _, gh_repo_out = fake_gh.execute(
+                f'gh repo create {proj_name} --description "{project["idea"]}" --public'
+            )
+            studio.push_term_line(f"[gh-sim] {gh_repo_out}", "out")
+            _, gh_issue_out = fake_gh.execute(
+                f'gh issue create --title "Implement {proj_name} modules" --body "{project["idea"]}"'
+            )
+            studio.push_term_line(f"[gh-sim] {gh_issue_out}", "out")
             studio.push_chat_msg(
                 "pair", "coder", "@Coder",
                 f"Initialized `{proj_name}` on `main` (`{root_commit['hash']}`). Ready for feature branches?",
@@ -374,15 +390,50 @@ def stream_ai_coding(
                 return
             studio.push_chat_msg("pair", "reviewer", "@Reviewer", "Ready! Cut a branch per module and ping me before merging.", auto_focus=True)
 
-            # 2. Context7 MCP docs
+            # 2. Primary browser lookup (always displayed in GUI) + Context7 MCP supplement
             studio.push_task_status("mcp", "active")
+            active_browser = browser_lookup if browser_lookup is not None else BrowserLookup()
             target_lib = "fastapi" if "api" in proj_name else ("aiosqlite" if "sqlite" in proj_name else "pydantic")
-            studio.push_term_line(f"[mcp:context7] resolve-library-id(libraryName='{target_lib}')...\n", "out")
+            browser_query = f"python {target_lib} {project['idea']}"
+            search_url = build_search_url(browser_query)
+
+            browser_docs = ""
+            if active_browser.is_enabled:
+                vtuber.trigger_state("READING")
+                studio.push_role_badge("● @Coder: BROWSING WEB", "#8BE9FD")
+                studio.push_browser_searching(browser_query, search_url)
+                studio.push_term_line(f"[browser:lookup] searching '{browser_query}'...\n", "out")
+
+                results = active_browser.search(browser_query, max_results=3)
+                preview_text = ""
+                if results:
+                    if active_browser.open_in_browser:
+                        active_browser.open_url(results[0].url)
+                    preview_text = active_browser.fetch_page(results[0].url, max_chars=700)
+                    browser_docs = format_lookup_results(results, max_chars=active_browser.max_chars)
+                    if preview_text:
+                        browser_docs = f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
+                    studio.push_term_line(
+                        f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n", "out"
+                    )
+                else:
+                    if active_browser.open_in_browser:
+                        active_browser.open_url(search_url)
+                    studio.push_term_line("[browser:lookup] no results (offline or blocked).\n", "out")
+
+                studio.push_browser_results(browser_query, results, preview_text)
+                if stop_event.wait(0.8):
+                    return
+            else:
+                studio.push_browser_clear()
+                studio.push_term_line("[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out")
+
+            studio.push_term_line(f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out")
             mcp_docs = fetch_context7_docs(target_lib, project["idea"])
             if mcp_docs:
-                studio.push_term_line(f"[mcp:context7] docs ready ({len(mcp_docs)} chars).\n", "out")
+                studio.push_term_line(f"[mcp:context7] supplemental docs ready ({len(mcp_docs)} chars).\n", "out")
             else:
-                studio.push_term_line("[mcp:context7] unavailable (offline or MCP error); continuing without docs.\n", "out")
+                studio.push_term_line("[mcp:context7] unavailable (offline or MCP error); using browser knowledge only.\n", "out")
             studio.push_task_status("mcp", "done")
 
             if stop_event.wait(0.5):
@@ -417,8 +468,10 @@ def stream_ai_coding(
                 context_note = ""
                 if previous_files_summary:
                     context_note = "Project context so far:\n" + "\n".join(previous_files_summary) + "\n\n"
+                if browser_docs:
+                    context_note += f"Primary browser reference:\n{browser_docs[:700]}\n\n"
                 if mcp_docs and not is_markdown:
-                    context_note += f"Reference documentation:\n{mcp_docs[:700]}\n\n"
+                    context_note += f"Supplemental Context7 docs:\n{mcp_docs[:500]}\n\n"
 
                 ping_pair = None
                 if not is_markdown and git_repo.commits:

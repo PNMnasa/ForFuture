@@ -4,16 +4,20 @@ from __future__ import annotations
 import queue
 import time
 import tkinter as tk
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from source.environment.fake_env import VirtualWeather
 from source.shared.virtual_clock import VirtualClock
+from source.ui.browser_pane import BrowserPane
 from source.ui.editor_pane import EditorPane
 from source.ui.keycap_bar import KeycapBar
 from source.ui.messenger_pane import MessengerPane
 from source.ui.sidebar import SidebarPanel
 from source.ui.tab_bar import TopTabBar
 from source.ui.terminal_pane import TerminalPane
+
+if TYPE_CHECKING:
+    from source.integrations.browser_lookup import BrowserLookupResult
 
 
 class AICodingASMRStudio:
@@ -63,7 +67,39 @@ class AICodingASMRStudio:
 
         center_pane = tk.Frame(main_body, bg="#1e1e24")
         center_pane.pack(side="left", fill="both", expand=True)
-        self.editor = EditorPane(center_pane)
+
+        view_bar = tk.Frame(center_pane, bg="#16161b", height=30)
+        view_bar.pack(fill="x")
+        view_bar.pack_propagate(False)
+        self.active_center_view = "editor"
+
+        self.btn_view_editor = tk.Button(
+            view_bar, text="⌨ Code Editor", font=("Segoe UI", 8, "bold"),
+            bg="#1e1e24", fg="#50FA7B", relief="flat", bd=0, cursor="hand2", padx=12,
+            command=lambda: self._switch_center_view("editor"),
+        )
+        self.btn_view_editor.pack(side="left", fill="y")
+
+        self.btn_view_browser = tk.Button(
+            view_bar, text="🌐 Browser Lookup", font=("Segoe UI", 8),
+            bg="#16161b", fg="#71717a", relief="flat", bd=0, cursor="hand2", padx=12,
+            command=lambda: self._switch_center_view("browser"),
+        )
+        self.btn_view_browser.pack(side="left", fill="y")
+
+        self.btn_accounts = tk.Button(
+            view_bar, text="🔗 Accounts", font=("Segoe UI", 8, "bold"),
+            bg="#16161b", fg="#FFB86C", relief="flat", bd=0, cursor="hand2", padx=12,
+            command=self._open_accounts_dialog,
+        )
+        self.btn_accounts.pack(side="right", fill="y")
+
+        tk.Frame(center_pane, height=1, bg="#27272a").pack(fill="x")
+
+        self.center_stack = tk.Frame(center_pane, bg="#1e1e24")
+        self.center_stack.pack(fill="both", expand=True)
+        self.editor = EditorPane(self.center_stack)
+        self.browser = BrowserPane(self.center_stack)
         self.terminal = TerminalPane(center_pane)
 
         tk.Frame(main_body, width=1, bg="#27272a").pack(side="left", fill="y")
@@ -99,6 +135,23 @@ class AICodingASMRStudio:
             if timer:
                 self.root.after_cancel(timer)
         self._poll_timer = self._clock_timer = None
+
+    def _open_accounts_dialog(self) -> None:
+        from source.ui.accounts_dialog import AccountsDialog
+        AccountsDialog(self.root)
+
+    def _switch_center_view(self, view: str) -> None:
+        self.active_center_view = view
+        if view == "browser":
+            self.editor.frame.pack_forget()
+            self.browser.frame.pack(fill="both", expand=True)
+            self.btn_view_browser.config(bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold"))
+            self.btn_view_editor.config(bg="#16161b", fg="#71717a", font=("Segoe UI", 8))
+        else:
+            self.browser.frame.pack_forget()
+            self.editor.frame.pack(fill="both", expand=True)
+            self.btn_view_editor.config(bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold"))
+            self.btn_view_browser.config(bg="#16161b", fg="#71717a", font=("Segoe UI", 8))
 
     def _rebuild_explorer_and_tabs(self, active_file: str) -> None:
         self.sidebar.rebuild_files(self.project_files, active_file)
@@ -151,6 +204,20 @@ class AICodingASMRStudio:
     def push_chat_clear_pair(self) -> None:
         self.ui_queue.put_nowait(("CHAT_CLEAR_PAIR", None))
 
+    def push_browser_searching(self, query: str, url: str) -> None:
+        self.ui_queue.put_nowait(("BROWSER_SEARCHING", (query, url)))
+
+    def push_browser_results(
+        self,
+        query: str,
+        results: list[BrowserLookupResult],
+        preview_text: str = "",
+    ) -> None:
+        self.ui_queue.put_nowait(("BROWSER_RESULTS", (query, results, preview_text)))
+
+    def push_browser_clear(self) -> None:
+        self.ui_queue.put_nowait(("BROWSER_CLEAR", None))
+
     def _poll_ui_queue(self) -> None:
         key_updated = False
         text_updated = False
@@ -171,6 +238,7 @@ class AICodingASMRStudio:
                     self.project_files = list(filenames)
                     self.sidebar.set_project_title(proj_name, "main", "#e4e4e7")
                     self._rebuild_explorer_and_tabs(filenames[0] if filenames else "")
+                    self._switch_center_view("editor")
                     self.editor.clear(".py")
                     self.keycap_bar.reset()
                     self.key_timestamps.clear()
@@ -195,6 +263,7 @@ class AICodingASMRStudio:
                     fname = payload
                     ext = ".md" if fname.endswith(".md") else ".py"
                     self._rebuild_explorer_and_tabs(fname)
+                    self._switch_center_view("editor")
                     self.editor.clear(ext)
                     self.keycap_bar.reset()
                     self.key_timestamps.clear()
@@ -232,6 +301,16 @@ class AICodingASMRStudio:
                 elif event_type == "CHAT_MSG":
                     channel, role_key, sender_name, message, auto_focus = payload
                     self.messenger.add_bubble(channel, role_key, sender_name, message, auto_focus)
+                elif event_type == "BROWSER_SEARCHING":
+                    query, url = payload
+                    self._switch_center_view("browser")
+                    self.browser.show_searching(query, url)
+                elif event_type == "BROWSER_RESULTS":
+                    query, results, preview_text = payload
+                    self._switch_center_view("browser")
+                    self.browser.show_results(query, results, preview_text)
+                elif event_type == "BROWSER_CLEAR":
+                    self.browser.clear()
             except queue.Empty:
                 break
 
