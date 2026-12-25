@@ -3,19 +3,19 @@
 # Versions below match the current working environment (Python 3.14).
 
 # Local LLM inference (llama_cpp) - GGUF models in ./models
-llama-cpp-python==0.3.38
+llama-cpp-python
 
 # Keystroke sound playback / resampling (source/core/ai_typing_sound.py)
-numpy==2.5.5
-sounddevice==0.5.6
-soundfile==0.14.0
+numpy
+sounddevice
+soundfile
 
 # Context7 documentation lookup via MCP stdio (source/integrations/mcp_context7.py)
-mcp==2.3.0
+mcp
 
 # Optional: VTube Studio websocket bridge (source/integrations/vtuber_bridge.py).
 # The app disables this feature automatically if websockets is missing.
-websockets==17.2
+websockets
 
 # Standard library only (no install needed):
 # os, sys, json, re, time, random, threading, queue, asyncio, pathlib,
