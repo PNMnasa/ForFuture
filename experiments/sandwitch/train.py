@@ -11,17 +11,6 @@ from typing import Literal
 
 import torch
 import torch.nn.functional as F
-from symbol_engine import (
-    SYMBOL_TOKENS,
-    SymbolInterceptor,
-    decode_with_symbols,
-    encode_prompt_with_symbols,
-    encode_with_symbol_mask,
-    get_symbol_id_map,
-    load_symbol_table,
-    prepare_fit_docs,
-    register_symbols,
-)
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from vn_tokenizer import VietnameseTokenizer

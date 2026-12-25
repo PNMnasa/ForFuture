@@ -449,7 +449,7 @@ def run_extra_tests(
             tag = "SAME" if old_norm == new_norm else "CHANGED"
             lines.append(f"  old    : {old_norm!r}")
             lines.append(f"  new    : {new_norm!r} ({tag})")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
             stats["error"] += 1
             lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -474,7 +474,7 @@ def run_extra_tests(
             lines.append(f"  ids           : {r.ids}")
             lines.append(f"  decode (space): {tok.decode(r.ids, restore_hyphen=False)!r}")
             lines.append(f"  decode (hy)   : {tok.decode(r.ids, restore_hyphen=True)!r}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
             stats["error"] += 1
             lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -501,7 +501,7 @@ def run_extra_tests(
             lines.append(f"  decode (space): {dec_space!r}")
             lines.append(f"  decode (hy)   : {dec_hy!r}")
             lines.append(f"  roundtrip     : {status}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
             stats["error"] += 1
             lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -515,7 +515,7 @@ def run_extra_tests(
             lines.append(f"  tokens        : {r.tokens}")
             lines.append(f"  decode (space): {tok.decode(r.ids, restore_hyphen=False)!r}")
             lines.append(f"  decode (hy)   : {tok.decode(r.ids, restore_hyphen=True)!r}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
             stats["error"] += 1
             lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
