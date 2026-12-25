@@ -5,14 +5,28 @@ import logging
 import random
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from ..environment.fake_env import LOUNGE_BANTER_POOL
 from . import llm_engine
 from .llm_engine import extract_json_safe
 
 if TYPE_CHECKING:
+    from ..environment.fake_env import VirtualWeather
+    from ..integrations.discord_bridge import DiscordBridge
+    from ..integrations.github_bridge import GitHubBridge
+    from ..integrations.stream_chat import ChatMessage, StreamChatReader
+    from ..integrations.vision_bridge import VisionBridge
+    from ..integrations.voice_bridge import VoiceBridge
+    from ..integrations.vtuber_bridge import VTubeStudioBridge
+    from ..integrations.x_bridge import XBridge
+    from ..shared.virtual_clock import VirtualClock
     from ..ui.studio_ui import AICodingASMRStudio
+    from .memory import StudioMemory
+
+
+class _MessageSource(Protocol):
+    def poll_messages(self, max_items: int = 5) -> list[ChatMessage]: ...
 
 logger = logging.getLogger(__name__)
 
@@ -119,11 +133,11 @@ COMMANDS_HELP = "Commands: !help · !status · !weather · !rain on|off|0-100 ·
 
 
 def _handle_chat_command(
-    msg: Any,
+    msg: ChatMessage,
     studio: AICodingASMRStudio,
-    weather: Any,
-    vtuber: Any,
-    fake_clock: Any,
+    weather: VirtualWeather | None,
+    vtuber: VTubeStudioBridge | None,
+    fake_clock: VirtualClock | None,
     cooldowns: dict[str, float],
 ) -> bool:
     """Handle interactive livestream viewer commands (!rain, !weather, !coffee, etc.)."""
@@ -199,12 +213,12 @@ def _handle_chat_command(
 
 def _drain_stream_chat(
     studio: AICodingASMRStudio,
-    stream_chat: Any,
+    stream_chat: _MessageSource | None,
     stop_event: threading.Event,
     last_reply_time: float,
-    weather: Any = None,
-    vtuber: Any = None,
-    fake_clock: Any = None,
+    weather: VirtualWeather | None = None,
+    vtuber: VTubeStudioBridge | None = None,
+    fake_clock: VirtualClock | None = None,
     cooldowns: dict[str, float] | None = None,
 ) -> float:
     """Display queued viewer messages in #lounge, run commands, and occasionally reply."""
@@ -239,16 +253,16 @@ def _drain_stream_chat(
 def independent_lounge_chatter(
     studio: AICodingASMRStudio,
     stop_event: threading.Event,
-    stream_chat: Any = None,
-    weather: Any = None,
-    vtuber: Any = None,
-    fake_clock: Any = None,
-    x_bridge: Any = None,
-    github_bridge: Any = None,
-    discord_bridge: Any = None,
-    voice_bridge: Any = None,
-    vision_bridge: Any = None,
-    memory: Any = None,
+    stream_chat: StreamChatReader | None = None,
+    weather: VirtualWeather | None = None,
+    vtuber: VTubeStudioBridge | None = None,
+    fake_clock: VirtualClock | None = None,
+    x_bridge: XBridge | None = None,
+    github_bridge: GitHubBridge | None = None,
+    discord_bridge: DiscordBridge | None = None,
+    voice_bridge: VoiceBridge | None = None,
+    vision_bridge: VisionBridge | None = None,
+    memory: StudioMemory | None = None,
 ) -> None:
     """Luồng #lounge chạy độc lập 24/7, kèm đọc chat & lệnh tương tác livestream."""
     studio.push_chat_msg("lounge", "pm", "@PM", "Night crew assembled! Drop blockers here, otherwise happy coding 🙌")

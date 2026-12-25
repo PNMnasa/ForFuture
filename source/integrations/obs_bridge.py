@@ -55,7 +55,7 @@ class OBSBridge:
         self.password = os.getenv("OBS_WS_PASSWORD", "")
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))
 
-        self._queue: queue.Queue[tuple[str, dict[str, Any]]] = queue.Queue(maxsize=max_queue_size)
+        self._queue: queue.Queue[tuple[str, dict[str, object]]] = queue.Queue(maxsize=max_queue_size)
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -76,7 +76,7 @@ class OBSBridge:
         self._stop_event.set()
         self._thread = None
 
-    def send_request(self, request_type: str, request_data: dict[str, Any] | None = None) -> bool:
+    def send_request(self, request_type: str, request_data: dict[str, object] | None = None) -> bool:
         """Enqueue an OBS WebSocket v5 request without blocking."""
         if not self.is_configured or not request_type.strip():
             return False
@@ -128,7 +128,7 @@ class OBSBridge:
         if hello.get("op") != 0:
             return False
 
-        payload: dict[str, Any] = {"rpcVersion": 1}
+        payload: dict[str, object] = {"rpcVersion": 1}
         auth_info = (hello.get("d") or {}).get("authentication")
         if auth_info:
             if not self.password:

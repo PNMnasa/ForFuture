@@ -8,7 +8,7 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 import llama_cpp
 from llama_cpp import Llama
@@ -46,6 +46,12 @@ def get_chat_lock() -> threading.Lock:
     return code_llm_lock if chat_llm is code_llm else chat_llm_lock
 
 
+class _LlamaLoadConfig(TypedDict):
+    n_gpu_layers: int
+    use_mmap: bool
+    use_mlock: bool
+
+
 def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
     """
     Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp):
@@ -56,7 +62,7 @@ def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
     cpu_threads = max(2, (os.cpu_count() or 4) // 2)
     can_mlock = bool(getattr(llama_cpp, "llama_supports_mlock", lambda: False)())
 
-    configs: list[dict[str, Any]] = [
+    configs: list[_LlamaLoadConfig] = [
         {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": can_mlock},
         {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": False},
         {"n_gpu_layers": 0, "use_mmap": False, "use_mlock": False},

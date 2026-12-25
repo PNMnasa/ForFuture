@@ -143,7 +143,7 @@ class GitHubBridge:
         """Create a GitHub issue; returns its HTML URL on success or None."""
         if not self.can_post:
             return None
-        payload: dict[str, Any] = {"title": title.strip()[:240], "body": body.strip()}
+        payload: dict[str, object] = {"title": title.strip()[:240], "body": body.strip()}
         if labels:
             payload["labels"] = labels
         req = urllib.request.Request(

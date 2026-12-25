@@ -5,7 +5,6 @@ import queue
 import subprocess
 import threading
 import time
-
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -17,7 +16,7 @@ class MCPClientBridge:
         # Mặc định dùng Context7 MCP; có thể đổi sang bất kỳ MCP server nào
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
-    def call_tool(self, tool_name: str, arguments: dict[str, Any], timeout: int = 12) -> str:
+    def call_tool(self, tool_name: str, arguments: dict[str, object], timeout: int = 12) -> str:
         """Khởi chạy MCP server, handshake đúng chuẩn, gọi 1 tool rồi đóng tiến trình."""
         proc: subprocess.Popen[str] | None = None
         lines: queue.SimpleQueue[str] = queue.SimpleQueue()

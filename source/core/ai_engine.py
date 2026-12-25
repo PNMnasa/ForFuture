@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import logging
 import random
 import threading
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from source.shared.virtual_clock import VirtualClock
 
@@ -24,6 +26,15 @@ from .terminal_simulator import (
     type_terminal_command,
 )
 
+if TYPE_CHECKING:
+    from ..integrations.discord_bridge import DiscordBridge
+    from ..integrations.github_bridge import GitHubBridge
+    from ..integrations.obs_bridge import OBSBridge
+    from ..integrations.vtuber_bridge import VTubeStudioBridge
+    from ..integrations.x_bridge import XBridge
+    from .ai_typing_sound import AITypingSound
+    from .memory import StudioMemory
+
 logger = logging.getLogger(__name__)
 
 ADJACENT_KEYS = {
@@ -42,7 +53,7 @@ MICRO_BREAKS = [
 def _maybe_take_micro_break(
     studio: AICodingASMRStudio,
     fake_clock: VirtualClock,
-    vtuber: Any,
+    vtuber: VTubeStudioBridge,
     stop_event: threading.Event,
 ) -> None:
     """Occasionally pause between sprints for a realistic human micro-break."""
@@ -68,8 +79,8 @@ def write_file_stream(
     full_prompt: str,
     is_markdown: bool,
     mid_file_ping: tuple[str, str] | None,
-    sfx: Any,
-    vtuber: Any,
+    sfx: AITypingSound,
+    vtuber: VTubeStudioBridge,
     stop_event: threading.Event,
 ) -> list[str]:
     """Stream LLM output into the editor with typing sounds, think-tag stripping, and fence handling."""
@@ -301,14 +312,14 @@ def write_file_stream(
 def stream_ai_coding(
     studio: AICodingASMRStudio,
     fake_clock: VirtualClock,
-    sfx: Any,
-    vtuber: Any,
+    sfx: AITypingSound,
+    vtuber: VTubeStudioBridge,
     stop_event: threading.Event,
-    x_bridge: Any = None,
-    github_bridge: Any = None,
-    discord_bridge: Any = None,
-    obs_bridge: Any = None,
-    memory: Any = None,
+    x_bridge: XBridge | None = None,
+    github_bridge: GitHubBridge | None = None,
+    discord_bridge: DiscordBridge | None = None,
+    obs_bridge: OBSBridge | None = None,
+    memory: StudioMemory | None = None,
 ) -> None:
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)

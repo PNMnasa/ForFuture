@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import tkinter as tk
-
-from typing import Any
+from typing import TypedDict
 
 from source.shared.virtual_clock import VirtualClock
 from source.ui.theme import BUBBLE_STYLES
+
+
+class ChannelUI(TypedDict):
+    wrap: tk.Frame
+    canvas: tk.Canvas
+    inner: tk.Frame
 
 
 class MessengerPane:
@@ -16,7 +21,7 @@ class MessengerPane:
         self.fake_clock = fake_clock
         self.active_channel = "pair"
         self.unread = {"pair": False, "lounge": False}
-        self.channels_ui: dict[str, dict[str, Any]] = {}
+        self.channels_ui: dict[str, ChannelUI] = {}
 
         self.frame = tk.Frame(parent, bg="#141418", width=340)
         self.frame.pack(side="right", fill="y")

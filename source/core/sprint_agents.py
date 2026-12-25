@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import random
-from typing import Any
+from typing import Any, TypedDict
 
 from ..environment.fake_env import FakeGitRepo
 from . import llm_engine
@@ -25,7 +25,19 @@ PROJECT_IDEAS = [
 ]
 
 
-def generate_project_blueprint() -> dict[str, Any]:
+class ProjectBlueprint(TypedDict):
+    project_name: str
+    idea: str
+    files: list[tuple[str, str, str]]
+
+
+class ReviewResult(TypedDict):
+    approved: bool
+    feedback: str
+    coder_reply: str
+
+
+def generate_project_blueprint() -> ProjectBlueprint:
     """Sinh cấu trúc thư mục và danh sách task lập trình cho một sprint mới."""
     idea = random.choice(PROJECT_IDEAS)
     prompt = (
@@ -88,7 +100,7 @@ def review_code_with_reviewer_role(
     code_text: str,
     git_repo: FakeGitRepo,
     allow_revision: bool,
-) -> dict[str, Any]:
+) -> ReviewResult:
     """Đóng vai @Reviewer kiểm tra chất lượng code và phản hồi cho @Coder."""
     recent = git_repo.recent_logs(2)
     git_context = ""

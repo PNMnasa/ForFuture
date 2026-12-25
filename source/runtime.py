@@ -10,11 +10,28 @@ from __future__ import annotations
 import importlib
 import sys
 import threading
-from typing import Any
+from typing import TYPE_CHECKING
 
 from .core.ai_engine import stream_ai_coding
 from .core.llm_engine import close_active_stream
 from .core.lounge_worker import independent_lounge_chatter
+
+if TYPE_CHECKING:
+    import tkinter as tk
+
+    from .core.ai_typing_sound import AITypingSound
+    from .core.memory import StudioMemory
+    from .environment.fake_env import VirtualWeather
+    from .integrations.discord_bridge import DiscordBridge
+    from .integrations.github_bridge import GitHubBridge
+    from .integrations.obs_bridge import OBSBridge
+    from .integrations.stream_chat import StreamChatReader
+    from .integrations.vision_bridge import VisionBridge
+    from .integrations.voice_bridge import VoiceBridge
+    from .integrations.vtuber_bridge import VTubeStudioBridge
+    from .integrations.x_bridge import XBridge
+    from .shared.virtual_clock import VirtualClock
+    from .ui.studio_ui import AICodingASMRStudio
 
 # Reloaded in dependency order: every application module under source/ except
 # source.runtime itself, which is deliberately excluded — it owns the live
@@ -62,20 +79,20 @@ class AppRuntime:
 
     def __init__(
         self,
-        studio: Any,
-        fake_clock: Any,
-        weather: Any,
-        sfx: Any,
-        vtuber: Any,
-        root: Any,
-        stream_chat: Any = None,
-        x_bridge: Any = None,
-        github_bridge: Any = None,
-        discord_bridge: Any = None,
-        memory: Any = None,
-        voice_bridge: Any = None,
-        vision_bridge: Any = None,
-        obs_bridge: Any = None,
+        studio: AICodingASMRStudio,
+        fake_clock: VirtualClock,
+        weather: VirtualWeather,
+        sfx: AITypingSound,
+        vtuber: VTubeStudioBridge,
+        root: tk.Tk,
+        stream_chat: StreamChatReader | None = None,
+        x_bridge: XBridge | None = None,
+        github_bridge: GitHubBridge | None = None,
+        discord_bridge: DiscordBridge | None = None,
+        memory: StudioMemory | None = None,
+        voice_bridge: VoiceBridge | None = None,
+        vision_bridge: VisionBridge | None = None,
+        obs_bridge: OBSBridge | None = None,
     ) -> None:
         self.studio = studio
         self.fake_clock = fake_clock
@@ -179,8 +196,12 @@ class AppRuntime:
         # The Llama instances live in llm_engine (ai_engine only re-exports its
         # functions); reloading llm_engine resets its globals to None, so save
         # them first and restore them into the reloaded module below.
-        llm: Any = sys.modules.get("source.core.llm_engine")
-        saved_models = (llm.code_llm, llm.chat_llm) if llm is not None else None
+        llm = sys.modules.get("source.core.llm_engine")
+        saved_models = (
+            (getattr(llm, "code_llm", None), getattr(llm, "chat_llm", None))
+            if llm is not None
+            else None
+        )
 
         try:
             for name in MODULE_ORDER:
@@ -200,7 +221,9 @@ class AppRuntime:
         llm = sys.modules.get("source.core.llm_engine")
         if llm is not None and saved_models is not None:
             # Module-global models were reset to None by the reload — restore them.
-            llm.code_llm, llm.chat_llm = saved_models
+            saved_code_llm, saved_chat_llm = saved_models
+            llm.__dict__["code_llm"] = saved_code_llm
+            llm.__dict__["chat_llm"] = saved_chat_llm
 
         # runtime imported these functions once; rebind to the fresh versions.
         globals()["stream_ai_coding"] = engine.stream_ai_coding

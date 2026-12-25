@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from source.shared.virtual_clock import VirtualClock
 
@@ -12,13 +12,14 @@ from .delay import calc_typing_delay
 
 if TYPE_CHECKING:
     from ..ui.studio_ui import AICodingASMRStudio
+    from .ai_typing_sound import AITypingSound
 
 
 def type_terminal_command(
     studio: AICodingASMRStudio,
     proj_name: str,
     cmd: str,
-    sfx: Any,
+    sfx: AITypingSound,
     stop_event: threading.Event,
 ) -> None:
     """Gõ từng ký tự câu lệnh lên terminal kèm âm thanh phím bấm."""
@@ -39,7 +40,7 @@ def run_fake_terminal_scaffold(
     filepaths: list[str],
     git_repo: FakeGitRepo,
     fake_clock: VirtualClock,
-    sfx: Any,
+    sfx: AITypingSound,
     stop_event: threading.Event,
 ) -> None:
     """Khởi tạo cây thư mục dự án, git init và tạo root commit ban đầu."""
@@ -76,7 +77,7 @@ def show_fake_git_diff_in_terminal(
     filepath: str,
     old_count: int,
     new_count: int,
-    sfx: Any,
+    sfx: AITypingSound,
     stop_event: threading.Event,
 ) -> None:
     """Hiển thị thống kê git diff --stat sau khi @Coder sửa code theo review."""
@@ -93,7 +94,7 @@ def show_fake_git_history_in_terminal(
     studio: AICodingASMRStudio,
     proj_name: str,
     git_repo: FakeGitRepo,
-    sfx: Any,
+    sfx: AITypingSound,
     stop_event: threading.Event,
 ) -> None:
     """In lịch sử commit dạng cây git log --graph --oneline."""
