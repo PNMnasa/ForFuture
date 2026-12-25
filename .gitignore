@@ -2,6 +2,7 @@ models/**
 !models/README.md
 
 *.png
+!docs/*.png
 vts_token.txt
 
 assets
