@@ -31,6 +31,10 @@ MODULE_ORDER = (
     "source.integrations.stream_chat",
     "source.integrations.x_bridge",
     "source.integrations.github_bridge",
+    "source.integrations.discord_bridge",
+    "source.integrations.voice_bridge",
+    "source.integrations.vision_bridge",
+    "source.integrations.obs_bridge",
     "source.ui.theme",
     "source.ui.tab_bar",
     "source.ui.sidebar",
@@ -40,6 +44,7 @@ MODULE_ORDER = (
     "source.ui.keycap_bar",
     "source.ui.studio_ui",
     "source.core.ai_typing_sound",
+    "source.core.memory",
     "source.core.llm_engine",
     "source.core.lounge_worker",
     "source.core.sprint_agents",
@@ -54,7 +59,23 @@ _runtime_registry_lock = threading.Lock()
 class AppRuntime:
     """Owns both workers, the Tk root, and the application shutdown signal."""
 
-    def __init__(self, studio, fake_clock, weather, sfx, vtuber, root, stream_chat=None, x_bridge=None, github_bridge=None):
+    def __init__(
+        self,
+        studio,
+        fake_clock,
+        weather,
+        sfx,
+        vtuber,
+        root,
+        stream_chat=None,
+        x_bridge=None,
+        github_bridge=None,
+        discord_bridge=None,
+        memory=None,
+        voice_bridge=None,
+        vision_bridge=None,
+        obs_bridge=None,
+    ):
         self.studio = studio
         self.fake_clock = fake_clock
         self.weather = weather
@@ -64,6 +85,11 @@ class AppRuntime:
         self.stream_chat = stream_chat
         self.x_bridge = x_bridge
         self.github_bridge = github_bridge
+        self.discord_bridge = discord_bridge
+        self.memory = memory
+        self.voice_bridge = voice_bridge
+        self.vision_bridge = vision_bridge
+        self.obs_bridge = obs_bridge
 
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
@@ -75,7 +101,16 @@ class AppRuntime:
 
     def start(self):
         """Start both workers and any configured external integrations."""
-        for integration in (self.stream_chat, self.x_bridge, self.github_bridge):
+        for integration in (
+            self.stream_chat,
+            self.x_bridge,
+            self.github_bridge,
+            self.discord_bridge,
+            self.memory,
+            self.voice_bridge,
+            self.vision_bridge,
+            self.obs_bridge,
+        ):
             if integration is not None:
                 integration.start()
         with self._state_lock:
@@ -94,6 +129,9 @@ class AppRuntime:
                 self.coding_stop,
                 self.x_bridge,
                 self.github_bridge,
+                self.discord_bridge,
+                self.obs_bridge,
+                self.memory,
             ),
             daemon=True,
             name="coding-worker",
@@ -113,6 +151,10 @@ class AppRuntime:
                 self.fake_clock,
                 self.x_bridge,
                 self.github_bridge,
+                self.discord_bridge,
+                self.voice_bridge,
+                self.vision_bridge,
+                self.memory,
             ),
             daemon=True,
             name="lounge-worker",
@@ -227,7 +269,16 @@ class AppRuntime:
         self.shutdown_event.set()
         self.coding_stop.set()
         self.lounge_stop.set()
-        for integration in (self.stream_chat, self.x_bridge, self.github_bridge):
+        for integration in (
+            self.stream_chat,
+            self.x_bridge,
+            self.github_bridge,
+            self.discord_bridge,
+            self.voice_bridge,
+            self.vision_bridge,
+            self.obs_bridge,
+            self.memory,
+        ):
             if integration is not None:
                 integration.stop()
         close_active_stream()

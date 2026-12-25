@@ -3,9 +3,14 @@ import tkinter as tk
 
 from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
 from source.core.ai_typing_sound import AITypingSound
+from source.core.memory import StudioMemory
 from source.environment.fake_env import VirtualWeather
+from source.integrations.discord_bridge import DiscordBridge
 from source.integrations.github_bridge import GitHubBridge
+from source.integrations.obs_bridge import OBSBridge
 from source.integrations.stream_chat import StreamChatReader
+from source.integrations.vision_bridge import VisionBridge
+from source.integrations.voice_bridge import VoiceBridge
 from source.integrations.vtuber_bridge import VTubeStudioBridge
 from source.integrations.x_bridge import XBridge
 from source.runtime import AppRuntime, set_runtime
@@ -23,6 +28,11 @@ if __name__ == "__main__":
     stream_chat = StreamChatReader()
     x_bridge = XBridge()
     github_bridge = GitHubBridge()
+    discord_bridge = DiscordBridge()
+    memory = StudioMemory()
+    voice_bridge = VoiceBridge()
+    vision_bridge = VisionBridge()
+    obs_bridge = OBSBridge()
 
     root = tk.Tk()
     fake_clock = VirtualClock(start_hour=1, start_minute=15)
@@ -37,6 +47,11 @@ if __name__ == "__main__":
         stream_chat=stream_chat,
         x_bridge=x_bridge,
         github_bridge=github_bridge,
+        discord_bridge=discord_bridge,
+        memory=memory,
+        voice_bridge=voice_bridge,
+        vision_bridge=vision_bridge,
+        obs_bridge=obs_bridge,
     )
     set_runtime(runtime)
 

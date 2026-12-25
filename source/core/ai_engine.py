@@ -290,6 +290,9 @@ def stream_ai_coding(
     stop_event: threading.Event,
     x_bridge=None,
     github_bridge=None,
+    discord_bridge=None,
+    obs_bridge=None,
+    memory=None,
 ):
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
@@ -300,6 +303,8 @@ def stream_ai_coding(
         try:
             git_repo.reset()
             vtuber.trigger_state("THINKING")
+            if obs_bridge is not None:
+                obs_bridge.trigger_state("THINKING")
             studio.push_role_badge("● @Coder: ARCHITECTING", "#8BE9FD")
             studio.push_new_project("planning...", [])
             studio.push_set_tasks([("plan", "Design project architecture")])
@@ -527,6 +532,8 @@ def stream_ai_coding(
             studio.push_term_line(" * [new branch]      main -> main\n", "out")
 
             vtuber.trigger_state("SUCCESS")
+            if obs_bridge is not None:
+                obs_bridge.trigger_state("SUCCESS")
             latest = git_repo.recent_logs(1)[0]
             studio.push_chat_msg(
                 "pair", "reviewer", "@Reviewer",
@@ -551,6 +558,15 @@ def stream_ai_coding(
                     ),
                     labels=["sprint-log"],
                 )
+            if discord_bridge is not None and discord_bridge.can_post:
+                discord_bridge.send_message_async(
+                    f"🚀 **Sprint Shipped:** `{proj_name}` (`{latest['hash']}`)\n"
+                    f"**Idea:** {project['idea']}\n"
+                    f"**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}"
+                )
+            if memory is not None:
+                memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} — {project['idea']}", category="sprint")
+                memory.log_message("pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})")
             if stop_event.wait(3.5):
                 return
             _maybe_take_micro_break(studio, fake_clock, vtuber, stop_event)

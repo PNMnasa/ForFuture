@@ -13,6 +13,9 @@ BUBBLE_STYLES = {
     "kick":     {"avatar": "KK", "av_bg": "#1c3318", "av_fg": "#53FC18", "bubble_bg": "#192617", "align": "left"},
     "x":        {"avatar": "𝕏",  "av_bg": "#27272a", "av_fg": "#f4f4f5", "bubble_bg": "#1c1c20", "align": "left"},
     "github":   {"avatar": "GH", "av_bg": "#24292f", "av_fg": "#e6edf3", "bubble_bg": "#1b1f24", "align": "left"},
+    "discord":  {"avatar": "DC", "av_bg": "#2c2f5b", "av_fg": "#8EA1E1", "bubble_bg": "#1f2136", "align": "left"},
+    "voice":    {"avatar": "VC", "av_bg": "#1e3a34", "av_fg": "#5EEAD4", "bubble_bg": "#182826", "align": "left"},
+    "vision":   {"avatar": "VS", "av_bg": "#3b2e1a", "av_fg": "#FCD34D", "bubble_bg": "#272118", "align": "left"},
 }
 
 

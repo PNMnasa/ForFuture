@@ -243,6 +243,10 @@ def independent_lounge_chatter(
     fake_clock: Any = None,
     x_bridge: Any = None,
     github_bridge: Any = None,
+    discord_bridge: Any = None,
+    voice_bridge: Any = None,
+    vision_bridge: Any = None,
+    memory: Any = None,
 ) -> None:
     """Luồng #lounge chạy độc lập 24/7, kèm đọc chat & lệnh tương tác livestream."""
     studio.push_chat_msg("lounge", "pm", "@PM", "Night crew assembled! Drop blockers here, otherwise happy coding 🙌")
@@ -255,6 +259,12 @@ def independent_lounge_chatter(
         connected.append("X")
     if github_bridge is not None and github_bridge.can_read:
         connected.append("GitHub")
+    if discord_bridge is not None and discord_bridge.can_read:
+        connected.append("Discord")
+    if voice_bridge is not None and voice_bridge.can_listen:
+        connected.append("Voice STT")
+    if vision_bridge is not None and vision_bridge.is_active:
+        connected.append("Vision")
     if connected:
         joined = ", ".join(connected)
         studio.push_chat_msg("lounge", "pm", "@PM", f"Live chat connected: {joined} 📡 · Type !help for commands", auto_focus=False)
@@ -265,7 +275,7 @@ def independent_lounge_chatter(
 
     def drain_all() -> float:
         nonlocal last_reply_time
-        for source in (stream_chat, x_bridge, github_bridge):
+        for source in (stream_chat, x_bridge, github_bridge, discord_bridge, voice_bridge, vision_bridge):
             last_reply_time = _drain_stream_chat(
                 studio, source, stop_event, last_reply_time, weather, vtuber, fake_clock, cooldowns
             )
@@ -289,6 +299,10 @@ def independent_lounge_chatter(
             if stop_event.wait(1.0):
                 return
             studio.push_chat_msg("lounge", role_key, sender_name, msg, auto_focus=False)
+            if memory is not None:
+                memory.log_message("lounge", sender_name, msg)
+            if voice_bridge is not None and voice_bridge.can_speak:
+                voice_bridge.speak_async(msg)
             studio.push_chat_typing("All caught up")
             if stop_event.wait(1.8):
                 return
