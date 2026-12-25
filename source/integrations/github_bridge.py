@@ -15,6 +15,7 @@ import queue
 import threading
 import urllib.error
 import urllib.request
+from typing import Any
 
 from .stream_chat import ChatMessage
 
@@ -24,7 +25,7 @@ _GITHUB_API_BASE = "https://api.github.com"
 _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 
 
-def _format_event(event: dict) -> ChatMessage | None:
+def _format_event(event: dict[str, Any]) -> ChatMessage | None:
     """Convert a GitHub repository event payload into a normalized ChatMessage."""
     event_type = str(event.get("type", ""))
     actor = str((event.get("actor") or {}).get("login", "")).strip() or "github"
@@ -62,7 +63,7 @@ def _format_event(event: dict) -> ChatMessage | None:
     return ChatMessage(platform="github", author=actor, text=text[:240])
 
 
-def _parse_events(events: list[dict], seen_ids: set[str]) -> list[ChatMessage]:
+def _parse_events(events: list[dict[str, Any]], seen_ids: set[str]) -> list[ChatMessage]:
     """Return unseen formatted events in oldest-first order, updating seen_ids."""
     messages: list[ChatMessage] = []
     for event in reversed(events):
@@ -142,7 +143,7 @@ class GitHubBridge:
         """Create a GitHub issue; returns its HTML URL on success or None."""
         if not self.can_post:
             return None
-        payload: dict = {"title": title.strip()[:240], "body": body.strip()}
+        payload: dict[str, Any] = {"title": title.strip()[:240], "body": body.strip()}
         if labels:
             payload["labels"] = labels
         req = urllib.request.Request(

@@ -2,25 +2,27 @@ import asyncio
 import json
 import logging
 import threading
+from pathlib import Path
+from typing import Any
 
 from ..config import VTUBER_TOKEN_PATH
 
 try:
     import websockets
 except ImportError:
-    websockets = None
+    websockets = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
 
 class VTubeStudioBridge:
     """Kết nối nhẹ tới VTube Studio API (ws://localhost:8001) để đổi biểu cảm theo trạng thái AI."""
-    def __init__(self, ws_url: str = "ws://localhost:8001", token_file=VTUBER_TOKEN_PATH):
+    def __init__(self, ws_url: str = "ws://localhost:8001", token_file: str | Path = VTUBER_TOKEN_PATH):
         self.ws_url = ws_url
         self.token_file = token_file
         # Trạng thái hiện tại (không phải hàng đợi): chỉ gửi hotkey mới nhất.
-        self.desired_state = None
-        self.last_sent = None
+        self.desired_state: str | None = None
+        self.last_sent: str | None = None
         self.connected = False
         self.enabled = (websockets is not None)
 
@@ -44,7 +46,7 @@ class VTubeStudioBridge:
         if self.enabled:
             threading.Thread(target=self._run_loop, daemon=True).start()
 
-    def trigger_state(self, state_name: str):
+    def trigger_state(self, state_name: str) -> None:
         """Gọi hàm này từ bất kỳ luồng nào để đổi biểu cảm VTuber."""
         if not self.enabled:
             return
@@ -57,7 +59,7 @@ class VTubeStudioBridge:
         except (OSError, UnicodeDecodeError):
             return ""
 
-    def _save_token(self, token: str):
+    def _save_token(self, token: str) -> None:
         try:
             with open(self.token_file, "w", encoding="utf-8") as f:
                 f.write(token)
@@ -65,19 +67,19 @@ class VTubeStudioBridge:
             logger.debug("failed to save VTS token: %s", e)
 
     @staticmethod
-    async def _recv_response(ws, request_id: str, timeout: float = 5.0) -> dict:
+    async def _recv_response(ws: Any, request_id: str, timeout: float = 5.0) -> dict[str, Any]:
         """Đọc 1 response có requestID đúng; không chờ vô hạn, không nhầm event."""
-        msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout))
+        msg: dict[str, Any] = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout))
         if msg.get("requestID") != request_id:
             raise RuntimeError(f"unexpected VTS response for {request_id}: {msg.get('requestID')}")
         return msg
 
-    def _run_loop(self):
+    def _run_loop(self) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         loop.run_until_complete(self._ws_worker())
 
-    async def _ws_worker(self):
+    async def _ws_worker(self) -> None:
         while True:
             try:
                 async with websockets.connect(self.ws_url, ping_interval=20) as ws:

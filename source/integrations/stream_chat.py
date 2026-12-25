@@ -21,11 +21,12 @@ import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from typing import Any
 
 try:
     import websockets
 except ImportError:
-    websockets = None
+    websockets = None  # type: ignore[assignment]
 
 try:
     import pytchat
@@ -52,10 +53,11 @@ class ChatMessage:
     text: str
 
 
-def _fetch_json(url: str, timeout: float = 10.0) -> dict:
+def _fetch_json(url: str, timeout: float = 10.0) -> dict[str, Any]:
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+        return data
 
 
 def _parse_twitch_privmsg(line: str, channel: str) -> ChatMessage | None:
@@ -152,7 +154,7 @@ class StreamChatReader:
                 break
         return items
 
-    def _spawn(self, name: str, target) -> None:
+    def _spawn(self, name: str, target: Any) -> None:
         thread = threading.Thread(target=target, daemon=True, name=name)
         self._threads.append(thread)
         thread.start()
@@ -194,6 +196,7 @@ class StreamChatReader:
                             raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
                         except TimeoutError:
                             continue
+                        raw = raw.decode("utf-8", errors="ignore") if isinstance(raw, bytes) else raw
                         for line in raw.splitlines():
                             if line.startswith("PING"):
                                 await ws.send("PONG :tmi.twitch.tv")
@@ -334,11 +337,12 @@ class StreamChatReader:
                                 last_activity = time.monotonic()
                             continue
 
-                        if '"pusher:ping"' in raw:
+                        raw_text = raw.decode("utf-8", errors="ignore") if isinstance(raw, bytes) else raw
+                        if '"pusher:ping"' in raw_text:
                             await ws.send(json.dumps({"event": "pusher:pong", "data": {}}))
                             continue
 
-                        msg = _parse_kick_event(raw)
+                        msg = _parse_kick_event(raw_text)
                         if msg is not None:
                             self._enqueue(msg)
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors

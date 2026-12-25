@@ -1,6 +1,7 @@
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
 from __future__ import annotations
 
+import atexit
 import json
 import logging
 import os
@@ -55,7 +56,7 @@ def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
     cpu_threads = max(2, (os.cpu_count() or 4) // 2)
     can_mlock = bool(getattr(llama_cpp, "llama_supports_mlock", lambda: False)())
 
-    configs = [
+    configs: list[dict[str, Any]] = [
         {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": can_mlock},
         {"n_gpu_layers": -1, "use_mmap": False, "use_mlock": False},
         {"n_gpu_layers": 0, "use_mmap": False, "use_mlock": False},
@@ -129,6 +130,28 @@ def extract_json_safe(raw_text: str) -> dict[str, Any]:
     cleaned = strip_think_tags(raw_text)
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE).strip()
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-    if match:
-        return json.loads(match.group(0))
-    return json.loads(cleaned)
+    parsed: Any = json.loads(match.group(0)) if match else json.loads(cleaned)
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM output JSON is not an object")
+    return parsed
+
+
+def _cleanup_llama_null_files() -> None:
+    """Close llama_cpp._utils devnull handles on exit to avoid ResourceWarning."""
+    global code_llm, chat_llm
+    code_llm = None
+    chat_llm = None
+    try:
+        from llama_cpp import _utils as llama_utils
+    except Exception:  # noqa: BLE001 - cleanup must never fail interpreter exit
+        return
+    for attr in ("outnull_file", "errnull_file"):
+        stream = getattr(llama_utils, attr, None)
+        if stream is not None and not getattr(stream, "closed", True):
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+
+atexit.register(_cleanup_llama_null_files)

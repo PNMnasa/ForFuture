@@ -6,28 +6,32 @@ import subprocess
 import threading
 import time
 
+from typing import Any
+
 logger = logging.getLogger(__name__)
 
 
 class MCPClientBridge:
     """Client giao tiếp với MCP Server qua giao thức JSON-RPC stdio."""
-    def __init__(self, command: list | None = None):
+    def __init__(self, command: list[str] | None = None):
         # Mặc định dùng Context7 MCP; có thể đổi sang bất kỳ MCP server nào
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
-    def call_tool(self, tool_name: str, arguments: dict, timeout: int = 12) -> str:
+    def call_tool(self, tool_name: str, arguments: dict[str, Any], timeout: int = 12) -> str:
         """Khởi chạy MCP server, handshake đúng chuẩn, gọi 1 tool rồi đóng tiến trình."""
-        proc = None
-        lines = queue.SimpleQueue()
+        proc: subprocess.Popen[str] | None = None
+        lines: queue.SimpleQueue[str] = queue.SimpleQueue()
 
-        def reader():
+        def reader() -> None:
+            if proc is None or proc.stdout is None:
+                return
             try:
                 for line in proc.stdout:
                     lines.put_nowait(line)
             except (OSError, ValueError) as e:
                 logger.debug("mcp reader thread stopped: %s", e)
 
-        def read_response(msg_id, deadline):
+        def read_response(msg_id: int, deadline: float) -> dict[str, Any] | None:
             while True:
                 remaining = deadline - time.time()
                 if remaining <= 0:
@@ -40,7 +44,7 @@ class MCPClientBridge:
                     msg = json.loads(line)
                 except (json.JSONDecodeError, TypeError):
                     continue  # bỏ qua dòng banner/log không phải JSON
-                if msg.get("id") == msg_id:
+                if isinstance(msg, dict) and msg.get("id") == msg_id:
                     return msg
 
         try:
@@ -54,6 +58,8 @@ class MCPClientBridge:
                 encoding="utf-8",
                 shell=(os.name == "nt"),
             )
+            if proc.stdin is None:
+                return ""
             threading.Thread(target=reader, daemon=True).start()
             deadline = time.time() + timeout
 

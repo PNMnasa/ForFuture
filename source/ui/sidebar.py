@@ -83,7 +83,7 @@ class SidebarPanel:
                 anchor="w", padx=10, pady=3
             ).pack(fill="x")
 
-    def render_tasks(self, tasks: list[dict]) -> None:
+    def render_tasks(self, tasks: list[dict[str, str]]) -> None:
         for widget in self.tasks_list_frame.winfo_children():
             widget.destroy()
 
@@ -92,6 +92,7 @@ class SidebarPanel:
 
         for t in tasks:
             status = t["status"]
+            font: tuple[str, int] | tuple[str, int, str]
             if status == "done":
                 prefix, fg, bg, font = "☑", "#6272A4", "#16161a", ("Segoe UI", 9, "overstrike")
             elif status == "review":

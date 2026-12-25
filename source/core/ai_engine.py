@@ -2,6 +2,7 @@ import logging
 import random
 import threading
 import time
+from typing import Any
 
 from source.shared.virtual_clock import VirtualClock
 
@@ -38,7 +39,12 @@ MICRO_BREAKS = [
 ]
 
 
-def _maybe_take_micro_break(studio: AICodingASMRStudio, fake_clock: VirtualClock, vtuber, stop_event: threading.Event) -> None:
+def _maybe_take_micro_break(
+    studio: AICodingASMRStudio,
+    fake_clock: VirtualClock,
+    vtuber: Any,
+    stop_event: threading.Event,
+) -> None:
     """Occasionally pause between sprints for a realistic human micro-break."""
     if random.random() > 0.6:
         return
@@ -55,12 +61,21 @@ def _maybe_take_micro_break(studio: AICodingASMRStudio, fake_clock: VirtualClock
     stop_event.wait(duration)
 
 
-def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str, full_prompt: str,
-                      is_markdown: bool, mid_file_ping: tuple | None, sfx, vtuber, stop_event: threading.Event) -> list:
+def write_file_stream(
+    studio: AICodingASMRStudio,
+    filepath: str,
+    sys_prompt: str,
+    full_prompt: str,
+    is_markdown: bool,
+    mid_file_ping: tuple[str, str] | None,
+    sfx: Any,
+    vtuber: Any,
+    stop_event: threading.Event,
+) -> list[str]:
     """Stream LLM output into the editor with typing sounds, think-tag stripping, and fence handling."""
     llm_engine.reset_abort_flag()
 
-    written_lines = []
+    written_lines: list[str] = []
     ping_done = (mid_file_ping is None)
 
     prev_char = ""
@@ -69,12 +84,12 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
     in_think_block = False
     in_code_block = False
     saw_fence = False
-    line_counts = {}
+    line_counts: dict[str, int] = {}
     think_started_logged = False
     think_token_count = 0
     typos_made = 0
 
-    def type_clean_line(content_line: str):
+    def type_clean_line(content_line: str) -> None:
         nonlocal prev_char, ping_done, typos_made
         written_lines.append(content_line.rstrip("\n"))
 
@@ -167,15 +182,16 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
             stream=True,
         )
 
-        for chunk in stream:
+        for raw_chunk in stream:
             if stop_event.is_set() or llm_engine.abort_generation_flag:
                 break
 
+            chunk: Any = raw_chunk
             choice = chunk["choices"][0]
             delta = choice.get("delta", {})
             is_done = choice.get("finish_reason") is not None
 
-            resp_piece = delta.get("content", "")
+            resp_piece = str(delta.get("content", ""))
             raw_buffer += resp_piece
 
             while True:
@@ -285,15 +301,15 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
 def stream_ai_coding(
     studio: AICodingASMRStudio,
     fake_clock: VirtualClock,
-    sfx,
-    vtuber,
+    sfx: Any,
+    vtuber: Any,
     stop_event: threading.Event,
-    x_bridge=None,
-    github_bridge=None,
-    discord_bridge=None,
-    obs_bridge=None,
-    memory=None,
-):
+    x_bridge: Any = None,
+    github_bridge: Any = None,
+    discord_bridge: Any = None,
+    obs_bridge: Any = None,
+    memory: Any = None,
+) -> None:
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
     init_models_auto(studio)
@@ -361,7 +377,7 @@ def stream_ai_coding(
             if stop_event.wait(0.5):
                 return
 
-            previous_files_summary = []
+            previous_files_summary: list[str] = []
             revisions_used = 0
 
             # 3. Quy trình nhánh Git cho từng file

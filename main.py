@@ -55,7 +55,7 @@ if __name__ == "__main__":
     )
     set_runtime(runtime)
 
-    def shutdown_app():
+    def shutdown_app() -> None:
         runtime.shutdown()
         sfx.close()
         weather.stop_audio()

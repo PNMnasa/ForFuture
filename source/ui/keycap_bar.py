@@ -27,7 +27,7 @@ class KeycapBar:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.history: list[tuple[str, bool]] = []
-        self.pop_timer = None
+        self.pop_timer: str | None = None
 
         self.frame = tk.Frame(root, bg="#121214", height=68)
         self.frame.pack(fill="x")

@@ -102,7 +102,7 @@ class VisionBridge:
                 with mss.mss() as sct:
                     monitor = sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
                     raw = sct.grab(monitor)
-                    return mss.tools.to_png(raw.rgb, raw.size)
+                    return bytes(mss.tools.to_png(raw.rgb, raw.size))
             if ImageGrab is not None:
                 img = ImageGrab.grab()
                 buf = io.BytesIO()

@@ -20,6 +20,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Any
 
 from .stream_chat import ChatMessage
 
@@ -30,7 +31,7 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _MAX_MESSAGE_LEN = 2000
 
 
-def _parse_messages(messages: list[dict], seen_ids: set[str]) -> tuple[list[ChatMessage], str]:
+def _parse_messages(messages: list[dict[str, Any]], seen_ids: set[str]) -> tuple[list[ChatMessage], str]:
     """Return unseen non-bot messages oldest-first and the newest message ID."""
     parsed: list[ChatMessage] = []
     newest_id = ""
@@ -139,7 +140,7 @@ class DiscordBridge:
         req = urllib.request.Request(url, data=payload, method="POST", headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=10.0) as resp:
-                return 200 <= resp.status < 300
+                return bool(200 <= resp.status < 300)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[discord_bridge] send_message failed: %s", e)
             return False

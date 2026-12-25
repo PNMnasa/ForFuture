@@ -2,7 +2,7 @@ import json
 import os
 import queue
 import random
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 import sounddevice as sd
@@ -27,18 +27,18 @@ class AITypingSound:
     """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
     def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8):
         self.volume = volume
-        self.cmd_queue = queue.SimpleQueue()
-        self.voices = [None] * 16
+        self.cmd_queue: queue.SimpleQueue[tuple[Any, int]] = queue.SimpleQueue()
+        self.voices: list[Any] = [None] * 16
         self.positions = [0] * 16
         self.next_slot = 0
-        self.key_slices = {}
-        self.fallback_list = []
-        self.stream = None
+        self.key_slices: dict[str, tuple[Any, ...]] = {}
+        self.fallback_list: tuple[Any, ...] = ()
+        self.stream: Any = None
         self.sample_rate = 44100
 
         self._load(json_path, wav_path)
 
-    def _load(self, json_path: str, wav_path: str | None = None):
+    def _load(self, json_path: str, wav_path: str | None = None) -> None:
         with open(json_path, "r", encoding="utf-8") as f:
             config = json.load(f)
 
@@ -90,9 +90,10 @@ class AITypingSound:
             dtype="float32",
             callback=self._callback
         )
-        self.stream.start()
+        if self.stream is not None:
+            self.stream.start()
 
-    def _callback(self, outdata, frames, time_info, status):
+    def _callback(self, outdata: Any, frames: int, time_info: Any, status: Any) -> None:
         outdata.fill(0)
         while not self.cmd_queue.empty():
             try:
@@ -136,7 +137,7 @@ class AITypingSound:
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
 
-    def play_char(self, ch: str):
+    def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
         if not ch or self.volume <= 0.01 or not self.fallback_list:
             return
@@ -148,13 +149,13 @@ class AITypingSound:
                 self.cmd_queue.put_nowait((random.choice(shift_clips), 0))
 
         code = CHAR_MAP.get(ch.lower())
-        clips = self.key_slices.get(code, self.fallback_list)
+        clips = self.key_slices.get(code, self.fallback_list) if code is not None else self.fallback_list
         clip = clips[0] if len(clips) == 1 else random.choice(clips)
         # Delay main key slightly after ShiftLeft so both sounds do not stack.
         delay = int(0.025 * self.sample_rate) if needs_shift else 0
         self.cmd_queue.put_nowait((clip, delay))
 
-    def close(self):
+    def close(self) -> None:
         if self.stream:
             self.stream.stop()
             self.stream.close()

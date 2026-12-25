@@ -2,7 +2,7 @@ import hashlib
 import random
 import time
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from source.shared.audio_player import WindowsMCIPlayer
 
@@ -53,7 +53,7 @@ class VirtualWeather:
     def stop_audio(self) -> None:
         self.player.close()
 
-    def cycle_weather(self) -> dict:
+    def cycle_weather(self) -> dict[str, Any]:
         """Advance immediately to the next weather state and sync rain audio."""
         self.index = (self.index + 1) % len(self.WEATHER_STATES)
         self.last_change = time.monotonic()
@@ -73,7 +73,7 @@ class VirtualWeather:
         self.player.set_volume(clamped)
         return clamped
 
-    def current(self) -> dict:
+    def current(self) -> dict[str, Any]:
         if time.monotonic() - self.last_change > self.change_interval_sec:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)
             self.last_change = time.monotonic()
@@ -109,11 +109,11 @@ LOUNGE_BANTER_POOL = [
 
 class FakeGitRepo:
     """Kho lưu trữ Git giả lập trong RAM hỗ trợ branch, diff, merge và git log --graph."""
-    def __init__(self):
-        self.commits = []
+    def __init__(self) -> None:
+        self.commits: list[dict[str, Any]] = []
         self.branch = "main"
 
-    def reset(self):
+    def reset(self) -> None:
         self.commits.clear()
         self.branch = "main"
 
@@ -121,11 +121,11 @@ class FakeGitRepo:
         raw = f"{seed}-{time.time()}-{random.random()}".encode()
         return hashlib.sha1(raw).hexdigest()[:7]
 
-    def checkout_branch(self, branch_name: str):
+    def checkout_branch(self, branch_name: str) -> None:
         self.branch = branch_name
 
-    def commit(self, filepath: str, message: str, fake_time: str, is_merge: bool = False) -> dict:
-        entry = {
+    def commit(self, filepath: str, message: str, fake_time: str, is_merge: bool = False) -> dict[str, Any]:
+        entry: dict[str, Any] = {
             "hash": self._make_hash(f"{filepath}-{message}"),
             "file": filepath,
             "message": message,
@@ -136,5 +136,5 @@ class FakeGitRepo:
         self.commits.append(entry)
         return entry
 
-    def recent_logs(self, limit: int = 5) -> list:
+    def recent_logs(self, limit: int = 5) -> list[dict[str, Any]]:
         return list(reversed(self.commits[-limit:]))

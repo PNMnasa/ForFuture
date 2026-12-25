@@ -180,7 +180,7 @@ class VoiceBridge:
         )
         try:
             with urllib.request.urlopen(req, timeout=15.0) as resp:
-                return resp.read()
+                return bytes(resp.read())
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[voice_bridge] OpenAI TTS request failed: %s", e)
             return None

@@ -59,7 +59,8 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
                 temperature=0.85,
                 repeat_penalty=1.2,
             )
-        raw_content = res["choices"][0]["message"]["content"]
+        raw_res: Any = res
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         data = extract_json_safe(raw_content)
 
         pm_msg = str(data.get("pm", "")).strip()[:95]
@@ -103,7 +104,8 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
                 temperature=0.8,
                 repeat_penalty=1.15,
             )
-        reply = llm_engine.strip_think_tags(res["choices"][0]["message"]["content"]).strip()[:110]
+        raw_reply_res: Any = res
+        reply = llm_engine.strip_think_tags(str(raw_reply_res["choices"][0]["message"]["content"])).strip()[:110]
         if reply:
             return role_key, sender_name, reply
     except Exception as e:  # noqa: BLE001 - chat reactions degrade gracefully to fallback lines

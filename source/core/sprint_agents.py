@@ -53,7 +53,8 @@ def generate_project_blueprint() -> dict[str, Any]:
                 temperature=0.65,
                 max_tokens=1500,
             )
-        raw_content = res["choices"][0]["message"]["content"]
+        raw_res: Any = res
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         blueprint = extract_json_safe(raw_content)
         proj_name = str(blueprint.get("project_name", proj_name)).strip()[:24]
 
@@ -123,7 +124,8 @@ def review_code_with_reviewer_role(
                 temperature=0.6,
                 max_tokens=900,
             )
-        raw_content = res["choices"][0]["message"]["content"]
+        raw_res: Any = res
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         data = extract_json_safe(raw_content)
         raw_approved = data.get("approved", False)
         if not allow_revision:

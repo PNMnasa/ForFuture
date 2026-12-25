@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from typing import Any
+
 from source.shared.virtual_clock import VirtualClock
 from source.ui.theme import BUBBLE_STYLES
 
@@ -14,7 +16,7 @@ class MessengerPane:
         self.fake_clock = fake_clock
         self.active_channel = "pair"
         self.unread = {"pair": False, "lounge": False}
-        self.channels_ui: dict[str, dict] = {}
+        self.channels_ui: dict[str, dict[str, Any]] = {}
 
         self.frame = tk.Frame(parent, bg="#141418", width=340)
         self.frame.pack(side="right", fill="y")
@@ -54,7 +56,10 @@ class MessengerPane:
             sb = tk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
             inner = tk.Frame(canvas, bg="#141418")
 
-            inner.bind("<Configure>", lambda _e, c=canvas: c.configure(scrollregion=c.bbox("all")))
+            def _on_configure(_e: tk.Event[tk.Misc], c: tk.Canvas = canvas) -> None:
+                c.configure(scrollregion=c.bbox("all"))
+
+            inner.bind("<Configure>", _on_configure)
             canvas.create_window((0, 0), window=inner, anchor="nw", width=322)
             canvas.configure(yscrollcommand=sb.set)
 

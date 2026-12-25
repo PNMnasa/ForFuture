@@ -17,11 +17,12 @@ import os
 import queue
 import threading
 import uuid
+from typing import Any
 
 try:
     import websockets
 except ImportError:
-    websockets = None
+    websockets = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class OBSBridge:
         self.password = os.getenv("OBS_WS_PASSWORD", "")
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))
 
-        self._queue: queue.Queue[tuple[str, dict]] = queue.Queue(maxsize=max_queue_size)
+        self._queue: queue.Queue[tuple[str, dict[str, Any]]] = queue.Queue(maxsize=max_queue_size)
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -75,7 +76,7 @@ class OBSBridge:
         self._stop_event.set()
         self._thread = None
 
-    def send_request(self, request_type: str, request_data: dict | None = None) -> bool:
+    def send_request(self, request_type: str, request_data: dict[str, Any] | None = None) -> bool:
         """Enqueue an OBS WebSocket v5 request without blocking."""
         if not self.is_configured or not request_type.strip():
             return False
@@ -121,13 +122,13 @@ class OBSBridge:
         finally:
             loop.close()
 
-    async def _identify(self, ws) -> bool:
+    async def _identify(self, ws: Any) -> bool:
         raw = await asyncio.wait_for(ws.recv(), timeout=5.0)
         hello = json.loads(raw)
         if hello.get("op") != 0:
             return False
 
-        payload: dict = {"rpcVersion": 1}
+        payload: dict[str, Any] = {"rpcVersion": 1}
         auth_info = (hello.get("d") or {}).get("authentication")
         if auth_info:
             if not self.password:
@@ -141,7 +142,7 @@ class OBSBridge:
 
         await ws.send(json.dumps({"op": 1, "d": payload}))
         reply = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
-        return reply.get("op") == 2
+        return bool(reply.get("op") == 2)
 
     async def _worker(self) -> None:
         while not self._stop_event.is_set():

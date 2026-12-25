@@ -17,7 +17,7 @@ class WindowsMCIPlayer:
     def _mci(self, cmd: str) -> int:
         if os.name != "nt":
             return -1
-        return ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None)
+        return int(ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None))
 
     def _ensure_opened(self) -> bool:
         if self._opened:
@@ -87,7 +87,7 @@ class WindowsMCIPlayer:
     def __enter__(self) -> WindowsMCIPlayer:  # noqa: PYI034 - keep stdlib-only Python 3.10 compatibility
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         self.close()
 
     def __del__(self) -> None:

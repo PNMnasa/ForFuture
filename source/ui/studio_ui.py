@@ -4,6 +4,7 @@ from __future__ import annotations
 import queue
 import time
 import tkinter as tk
+from typing import Any
 
 from source.environment.fake_env import VirtualWeather
 from source.shared.virtual_clock import VirtualClock
@@ -26,11 +27,11 @@ class AICodingASMRStudio:
         self.root.geometry("1360x760")
         self.root.configure(bg="#18181b")
 
-        self.ui_queue = queue.SimpleQueue()
-        self._poll_timer = None
-        self._clock_timer = None
+        self.ui_queue: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
+        self._poll_timer: str | None = None
+        self._clock_timer: str | None = None
         self.project_files: list[str] = []
-        self.tasks: list[dict] = []
+        self.tasks: list[dict[str, str]] = []
         self.key_timestamps: list[float] = []
 
         self._build_ide_ui()
@@ -39,7 +40,7 @@ class AICodingASMRStudio:
         self._tick_fake_clock()
         self.root.bind("<Control-r>", self._on_reload_hotkey)
 
-    def _on_reload_hotkey(self, event=None):
+    def _on_reload_hotkey(self, event: object = None) -> str:
         """Ctrl+R: soft restart toàn phần (giữ model, reload code, dựng lại UI)."""
         from source.runtime import reload_app
         reload_app()
@@ -110,10 +111,10 @@ class AICodingASMRStudio:
     def push_branch_update(self, proj_name: str, branch: str) -> None:
         self.ui_queue.put_nowait(("SET_BRANCH", (proj_name, branch)))
 
-    def push_new_project(self, project_name: str, filenames: list) -> None:
+    def push_new_project(self, project_name: str, filenames: list[str]) -> None:
         self.ui_queue.put_nowait(("NEW_PROJECT", (project_name, filenames)))
 
-    def push_set_tasks(self, task_list: list) -> None:
+    def push_set_tasks(self, task_list: list[tuple[str, str]]) -> None:
         self.ui_queue.put_nowait(("SET_TASKS", task_list))
 
     def push_task_status(self, task_id: str, status: str, new_label: str | None = None) -> None:

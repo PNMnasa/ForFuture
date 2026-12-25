@@ -2,6 +2,7 @@ import asyncio
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import TextContent
 
 
 async def _query_context7_async(library_name: str, topic: str) -> str:
@@ -17,7 +18,8 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
             "resolve-library-id",
             arguments={"libraryName": library_name}
         )
-        raw_text = resolve_res.content[0].text if resolve_res.content else ""
+        first = resolve_res.content[0] if resolve_res.content else None
+        raw_text = first.text if isinstance(first, TextContent) else ""
         # Lấy ID đầu tiên có dạng /org/repo
         lib_id = ""
         for token in raw_text.split():
@@ -37,7 +39,8 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
                 "tokens": 600  # Giữ ngắn gọn để model 1.5B đọc nhanh
             }
         )
-        return docs_res.content[0].text[:1200] if docs_res.content else ""
+        doc_first = docs_res.content[0] if docs_res.content else None
+        return doc_first.text[:1200] if isinstance(doc_first, TextContent) else ""
 
 def fetch_context7_docs(library_name: str, topic: str) -> str:
     """Wrapper đồng bộ để gọi từ luồng worker của AI Coding ASMR."""

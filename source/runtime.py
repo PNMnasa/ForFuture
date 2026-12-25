@@ -5,15 +5,16 @@ from disk, both workers are stopped and restarted, and the UI is rebuilt — but
 the already-loaded Llama instances are preserved, so the GGUF models are never
 loaded twice.
 """
+from __future__ import annotations
+
 import importlib
 import sys
 import threading
+from typing import Any
 
-from .core.ai_engine import (
-    close_active_stream,
-    independent_lounge_chatter,
-    stream_ai_coding,
-)
+from .core.ai_engine import stream_ai_coding
+from .core.llm_engine import close_active_stream
+from .core.lounge_worker import independent_lounge_chatter
 
 # Reloaded in dependency order: every application module under source/ except
 # source.runtime itself, which is deliberately excluded — it owns the live
@@ -52,7 +53,7 @@ MODULE_ORDER = (
     "source.core.ai_engine",
 )
 
-_active_runtime = None
+_active_runtime: AppRuntime | None = None
 _runtime_registry_lock = threading.Lock()
 
 
@@ -61,21 +62,21 @@ class AppRuntime:
 
     def __init__(
         self,
-        studio,
-        fake_clock,
-        weather,
-        sfx,
-        vtuber,
-        root,
-        stream_chat=None,
-        x_bridge=None,
-        github_bridge=None,
-        discord_bridge=None,
-        memory=None,
-        voice_bridge=None,
-        vision_bridge=None,
-        obs_bridge=None,
-    ):
+        studio: Any,
+        fake_clock: Any,
+        weather: Any,
+        sfx: Any,
+        vtuber: Any,
+        root: Any,
+        stream_chat: Any = None,
+        x_bridge: Any = None,
+        github_bridge: Any = None,
+        discord_bridge: Any = None,
+        memory: Any = None,
+        voice_bridge: Any = None,
+        vision_bridge: Any = None,
+        obs_bridge: Any = None,
+    ) -> None:
         self.studio = studio
         self.fake_clock = fake_clock
         self.weather = weather
@@ -94,12 +95,12 @@ class AppRuntime:
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
         self.lounge_stop = threading.Event()
-        self.coding_thread = None
-        self.lounge_thread = None
+        self.coding_thread: threading.Thread | None = None
+        self.lounge_thread: threading.Thread | None = None
         self._state_lock = threading.Lock()
         self._reload_lock = threading.Lock()
 
-    def start(self):
+    def start(self) -> None:
         """Start both workers and any configured external integrations."""
         for integration in (
             self.stream_chat,
@@ -117,7 +118,7 @@ class AppRuntime:
             self._start_coding_locked()
             self._start_lounge_locked()
 
-    def _start_coding_locked(self):
+    def _start_coding_locked(self) -> None:
         self.coding_stop = threading.Event()
         self.coding_thread = threading.Thread(
             target=stream_ai_coding,
@@ -138,7 +139,7 @@ class AppRuntime:
         )
         self.coding_thread.start()
 
-    def _start_lounge_locked(self):
+    def _start_lounge_locked(self) -> None:
         self.lounge_stop = threading.Event()
         self.lounge_thread = threading.Thread(
             target=independent_lounge_chatter,
@@ -161,7 +162,7 @@ class AppRuntime:
         )
         self.lounge_thread.start()
 
-    def _stop_workers(self):
+    def _stop_workers(self) -> bool:
         self.coding_stop.set()
         self.lounge_stop.set()
         close_active_stream()
@@ -178,7 +179,7 @@ class AppRuntime:
         # The Llama instances live in llm_engine (ai_engine only re-exports its
         # functions); reloading llm_engine resets its globals to None, so save
         # them first and restore them into the reloaded module below.
-        llm = sys.modules.get("source.core.llm_engine")
+        llm: Any = sys.modules.get("source.core.llm_engine")
         saved_models = (llm.code_llm, llm.chat_llm) if llm is not None else None
 
         try:
@@ -264,7 +265,7 @@ class AppRuntime:
                 self._start_lounge_locked()
         return True
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         """Signal all workers and integrations to stop and cancel active generation."""
         self.shutdown_event.set()
         self.coding_stop.set()
@@ -284,14 +285,14 @@ class AppRuntime:
         close_active_stream()
 
 
-def set_runtime(runtime):
+def set_runtime(runtime: AppRuntime) -> None:
     """Register the active runtime so ``reload_app()`` can be called anywhere."""
     global _active_runtime
     with _runtime_registry_lock:
         _active_runtime = runtime
 
 
-def get_runtime():
+def get_runtime() -> AppRuntime | None:
     with _runtime_registry_lock:
         return _active_runtime
 

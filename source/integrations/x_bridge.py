@@ -19,6 +19,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Any
 
 from .stream_chat import ChatMessage
 
@@ -29,7 +30,7 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _MAX_TWEET_LEN = 280
 
 
-def _parse_tweets_response(data: dict) -> tuple[list[ChatMessage], str]:
+def _parse_tweets_response(data: dict[str, Any]) -> tuple[list[ChatMessage], str]:
     """Extract normalized ChatMessage items and the newest tweet ID from an X v2 response."""
     tweets = data.get("data") or []
     users_by_id = {
