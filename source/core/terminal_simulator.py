@@ -99,7 +99,7 @@ def show_fake_git_history_in_terminal(
     """In lịch sử commit dạng cây git log --graph --oneline."""
     type_terminal_command(studio, proj_name, "git log --graph --oneline -n 5", sfx, stop_event)
     for c in git_repo.recent_logs(5):
-        prefix = "*   " if c["is_merge"] else "| * " if c["branch"] != "main" else "*   "
+        prefix = "| * " if (not c["is_merge"] and c["branch"] != "main") else "*   "
         studio.push_term_line(prefix, "graph")
         studio.push_term_line(f"{c['hash']} ", "git_hash")
         studio.push_term_line(f"({c['time']}) {c['message']}\n", "git_msg")

@@ -94,7 +94,6 @@ class MCPClientBridge:
             print(f"[mcp_bridge] call_tool failed ({type(e).__name__}): {e}")
             return ""
         finally:
-            # Luôn đóng tiến trình, kể cả khi timeout, để không để lại node/npx orphan.
             if proc is not None:
                 if proc.poll() is None:
                     proc.kill()

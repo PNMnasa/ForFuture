@@ -14,7 +14,6 @@ class WindowsMCIPlayer:
         self._playing = False
 
     def _mci(self, cmd: str) -> int:
-        # nt is windows
         if os.name != "nt":
             return -1
         return ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None)

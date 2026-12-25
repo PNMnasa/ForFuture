@@ -141,18 +141,17 @@ class AITypingSound:
         if not ch or self.volume <= 0.01 or not self.fallback_list:
             return
 
-        # 1. Nếu là chữ IN HOA (A-Z) hoặc ký tự đặc biệt (~, !, @, (, ", ...) -> phát tiếng Shift trước
-        if ch.isupper() or ch in self.SHIFT_CHARS:
+        needs_shift = ch.isupper() or ch in self.SHIFT_CHARS
+        if needs_shift:
             shift_clips = self.key_slices.get("ShiftLeft")
             if shift_clips:
                 self.cmd_queue.put_nowait((random.choice(shift_clips), 0))
 
-        # 2. Phát tiếng chính sau tiếng Shift ~25ms (không chồng 2 tiếng cùng lúc)
         code = CHAR_MAP.get(ch.lower())
         clips = self.key_slices.get(code, self.fallback_list)
         clip = clips[0] if len(clips) == 1 else random.choice(clips)
-        shift_lead = int(0.025 * self.sample_rate)
-        delay = shift_lead if (ch.isupper() or ch in self.SHIFT_CHARS) else 0
+        # Delay main key slightly after ShiftLeft so both sounds do not stack.
+        delay = int(0.025 * self.sample_rate) if needs_shift else 0
         self.cmd_queue.put_nowait((clip, delay))
 
     def close(self):

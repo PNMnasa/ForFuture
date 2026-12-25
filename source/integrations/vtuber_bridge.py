@@ -91,23 +91,25 @@ class VTubeStudioBridge:
                         if token:
                             self._save_token(token)
 
-                    if token:
-                        await ws.send(json.dumps({
-                            "apiName": "VTubeStudioPublicAPI",
-                            "apiVersion": "1.0",
-                            "requestID": "login_req",
-                            "messageType": "AuthenticationRequest",
-                            "data": {
-                                "pluginName": "AI_Coding_ASMR_Studio",
-                                "pluginDeveloper": "ASMR_Dev",
-                                "authenticationToken": token
-                            }
-                        }))
-                        auth_res = await self._recv_response(ws, "login_req")
-                        self.connected = auth_res.get("data", {}).get("authenticated", False)
+                    if not token:
+                        await asyncio.sleep(5.0)
+                        continue
+
+                    await ws.send(json.dumps({
+                        "apiName": "VTubeStudioPublicAPI",
+                        "apiVersion": "1.0",
+                        "requestID": "login_req",
+                        "messageType": "AuthenticationRequest",
+                        "data": {
+                            "pluginName": "AI_Coding_ASMR_Studio",
+                            "pluginDeveloper": "ASMR_Dev",
+                            "authenticationToken": token
+                        }
+                    }))
+                    auth_res = await self._recv_response(ws, "login_req")
+                    self.connected = auth_res.get("data", {}).get("authenticated", False)
 
                     if not self.connected:
-                        # Auth thất bại không đi qua except -> phải tự backoff ở đây.
                         await asyncio.sleep(5.0)
                         continue
 

@@ -104,9 +104,7 @@ class AppRuntime:
         # functions); reloading llm_engine resets its globals to None, so save
         # them first and restore them into the reloaded module below.
         llm = sys.modules.get("source.core.llm_engine")
-        saved_models = None
-        if llm is not None:
-            saved_models = (llm.code_llm, llm.chat_llm)
+        saved_models = (llm.code_llm, llm.chat_llm) if llm is not None else None
 
         try:
             for name in MODULE_ORDER:
@@ -146,12 +144,8 @@ class AppRuntime:
         for widget in self.root.winfo_children():
             widget.destroy()
 
-        # Fresh clock from the reloaded class when available (VirtualClock
-        # lives in source.shared.virtual_clock, not in fake_env).
         clock_module = sys.modules.get("source.shared.virtual_clock")
-        clock_cls = type(self.fake_clock)
-        if clock_module is not None:
-            clock_cls = clock_module.VirtualClock
+        clock_cls = clock_module.VirtualClock if clock_module is not None else type(self.fake_clock)
         self.fake_clock = clock_cls(start_hour=1, start_minute=15)
         self.studio = ui_module.AICodingASMRStudio(
             self.root, self.fake_clock, self.weather
@@ -161,7 +155,7 @@ class AppRuntime:
     def reload(self) -> bool:
         """Full soft restart: fresh code + fresh UI + fresh workers, same models."""
         if threading.current_thread() is not threading.main_thread():
-            self.root.after(0, lambda: self.reload())
+            self.root.after(0, self.reload)
             return True
         if self.shutdown_event.is_set():
             return False

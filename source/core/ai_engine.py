@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str, full_prompt: str,
                       is_markdown: bool, mid_file_ping: tuple | None, sfx, vtuber, stop_event: threading.Event) -> list:
+    """Stream LLM output into the editor with typing sounds, think-tag stripping, and fence handling."""
     llm_engine.reset_abort_flag()
 
     written_lines = []
@@ -121,16 +122,7 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
 
             while True:
                 if not in_think_block:
-                    if "<think>" in raw_buffer:
-                        before, after = raw_buffer.split("<think>", 1)
-                        line_buffer += before
-                        raw_buffer = after
-                        in_think_block = True
-                        if not think_started_logged:
-                            think_started_logged = True
-                            studio.push_role_badge(f"● @Coder: THINKING ({filepath.split('/')[-1]})", "#BD93F9")
-                            studio.push_term_line("[think] ", "out")
-                    else:
+                    if "<think>" not in raw_buffer:
                         if is_done:
                             line_buffer += raw_buffer
                             raw_buffer = ""
@@ -138,22 +130,32 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
                             line_buffer += raw_buffer[:-7]
                             raw_buffer = raw_buffer[-7:]
                         break
-                else:
-                    think_token_count += 1
-                    if think_token_count % 25 == 0:
-                        studio.push_term_line(".", "out")
-                    if "</think>" in raw_buffer:
-                        _, after = raw_buffer.split("</think>", 1)
-                        raw_buffer = after
-                        in_think_block = False
-                        if think_started_logged:
-                            think_started_logged = False
-                            studio.push_term_line(f" done ({think_token_count} toks)\n", "out")
-                            studio.push_role_badge(f"● @Coder: WRITING {filepath.split('/')[-1]}", "#50FA7B")
-                    else:
-                        if len(raw_buffer) > 10:
-                            raw_buffer = raw_buffer[-10:]
-                        break
+
+                    before, after = raw_buffer.split("<think>", 1)
+                    line_buffer += before
+                    raw_buffer = after
+                    in_think_block = True
+                    if not think_started_logged:
+                        think_started_logged = True
+                        studio.push_role_badge(f"● @Coder: THINKING ({filepath.split('/')[-1]})", "#BD93F9")
+                        studio.push_term_line("[think] ", "out")
+                    continue
+
+                think_token_count += 1
+                if think_token_count % 25 == 0:
+                    studio.push_term_line(".", "out")
+                if "</think>" not in raw_buffer:
+                    if len(raw_buffer) > 10:
+                        raw_buffer = raw_buffer[-10:]
+                    break
+
+                _, after = raw_buffer.split("</think>", 1)
+                raw_buffer = after
+                in_think_block = False
+                if think_started_logged:
+                    think_started_logged = False
+                    studio.push_term_line(f" done ({think_token_count} toks)\n", "out")
+                    studio.push_role_badge(f"● @Coder: WRITING {filepath.split('/')[-1]}", "#50FA7B")
 
             while "\n" in line_buffer:
                 line, line_buffer = line_buffer.split("\n", 1)
@@ -170,28 +172,29 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
                     line_counts.clear()
 
                 if is_markdown:
-                    if fence_check.startswith("```"):
-                        continue
-                    type_clean_line(line + "\n")
-                else:
-                    if fence_check.startswith("```"):
-                        saw_fence = True
-                        in_code_block = not in_code_block
-                        if not in_code_block:
-                            line_buffer = ""
-                            break
-                        continue
+                    if not fence_check.startswith("```"):
+                        type_clean_line(line + "\n")
+                    continue
 
-                    if saw_fence:
-                        if in_code_block:
-                            type_clean_line(line + "\n")
-                    else:
-                        is_code_start = (
-                            line.startswith((" ", "\t", "def ", "class ", "import ", "from ", "@", "#", '"""', "'''"))
-                            or ("=" in line and not line.endswith(":"))
-                        )
-                        if is_code_start or len(written_lines) > 0:
-                            type_clean_line(line + "\n")
+                if fence_check.startswith("```"):
+                    saw_fence = True
+                    in_code_block = not in_code_block
+                    if not in_code_block:
+                        line_buffer = ""
+                        break
+                    continue
+
+                if saw_fence:
+                    if in_code_block:
+                        type_clean_line(line + "\n")
+                    continue
+
+                is_code_start = (
+                    line.startswith((" ", "\t", "def ", "class ", "import ", "from ", "@", "#", '"""', "'''"))
+                    or ("=" in line and not line.endswith(":"))
+                )
+                if is_code_start or written_lines:
+                    type_clean_line(line + "\n")
 
             if not is_markdown and saw_fence and not in_code_block:
                 break
@@ -220,6 +223,7 @@ def write_file_stream(studio: AICodingASMRStudio, filepath: str, sys_prompt: str
 # LUỒNG ĐỘC LẬP 2: NHÓM 2 NGƯỜI (#pair-dev) - @CODER & @REVIEWER (CHẠY 24/7)
 # ==============================================================================
 def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, vtuber, stop_event: threading.Event):
+    """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
     init_models_auto(studio)
     git_repo = FakeGitRepo()
@@ -434,11 +438,11 @@ def stream_ai_coding(studio: AICodingASMRStudio, fake_clock: VirtualClock, sfx, 
                 studio.push_task_status(task_id, "done", f"{ttitle} ({base_name})")
 
                 if is_markdown:
-                    headings = [l.strip() for l in written_lines if l.strip().startswith("#")]
+                    headings = [line.strip() for line in written_lines if line.strip().startswith("#")]
                     if headings:
                         previous_files_summary.append(f"- {filepath}: {', '.join(headings[:4])}")
                 else:
-                    defs = [l.strip() for l in written_lines if l.strip().startswith(("class ", "def "))]
+                    defs = [line.strip() for line in written_lines if line.strip().startswith(("class ", "def "))]
                     if defs:
                         previous_files_summary.append(f"- {filepath}: {', '.join(defs[:6])}")
 

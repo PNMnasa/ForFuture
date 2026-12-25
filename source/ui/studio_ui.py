@@ -8,6 +8,13 @@ from source.shared.virtual_clock import VirtualClock
 
 SHIFT_CHARS = set('~!@#$%^&*()_+{}|:"<>?')
 
+BUBBLE_STYLES = {
+    "coder":    {"avatar": "CD", "av_bg": "#1f3d2e", "av_fg": "#50FA7B", "bubble_bg": "#1c2b24", "align": "right"},
+    "reviewer": {"avatar": "RV", "av_bg": "#3b2c1a", "av_fg": "#FFB86C", "bubble_bg": "#26211b", "align": "left"},
+    "pm":       {"avatar": "PM", "av_bg": "#381e30", "av_fg": "#FF79C6", "bubble_bg": "#241b22", "align": "left"},
+    "intern":   {"avatar": "IN", "av_bg": "#1b313b", "av_fg": "#8BE9FD", "bubble_bg": "#1b2329", "align": "left"},
+}
+
 
 class AICodingASMRStudio:
     """IDE 3 cột: Explorer & Tasks | Editor & Terminal | Messenger 2 kênh."""
@@ -385,15 +392,16 @@ class AICodingASMRStudio:
             parts = filepath.split("/")
             for depth in range(len(parts) - 1):
                 dir_path = "/".join(parts[:depth + 1])
-                if dir_path not in rendered_dirs:
-                    rendered_dirs.add(dir_path)
-                    indent = "  " * depth
-                    tk.Label(
-                        self.files_list_frame,
-                        text=f" {indent}▾ 📁 {parts[depth]}",
-                        font=("Consolas", 10, "bold"),
-                        bg="#16161a", fg="#a1a1aa", anchor="w", padx=10, pady=2
-                    ).pack(fill="x")
+                if dir_path in rendered_dirs:
+                    continue
+                rendered_dirs.add(dir_path)
+                indent = "  " * depth
+                tk.Label(
+                    self.files_list_frame,
+                    text=f" {indent}▾ 📁 {parts[depth]}",
+                    font=("Consolas", 10, "bold"),
+                    bg="#16161a", fg="#a1a1aa", anchor="w", padx=10, pady=2
+                ).pack(fill="x")
 
             indent = "  " * (len(parts) - 1)
             base_name = parts[-1]
@@ -462,13 +470,7 @@ class AICodingASMRStudio:
         if len(children) > 35:
             children[0].destroy()
 
-        styles = {
-            "coder":    {"avatar": "CD", "av_bg": "#1f3d2e", "av_fg": "#50FA7B", "bubble_bg": "#1c2b24", "align": "right"},
-            "reviewer": {"avatar": "RV", "av_bg": "#3b2c1a", "av_fg": "#FFB86C", "bubble_bg": "#26211b", "align": "left"},
-            "pm":       {"avatar": "PM", "av_bg": "#381e30", "av_fg": "#FF79C6", "bubble_bg": "#241b22", "align": "left"},
-            "intern":   {"avatar": "IN", "av_bg": "#1b313b", "av_fg": "#8BE9FD", "bubble_bg": "#1b2329", "align": "left"},
-        }
-        st = styles.get(role_key, styles["intern"])
+        st = BUBBLE_STYLES.get(role_key, BUBBLE_STYLES["intern"])
         fake_time_str = self.fake_clock.now_hhmm()
 
         row = tk.Frame(inner, bg="#141418")
@@ -595,13 +597,14 @@ class AICodingASMRStudio:
         self.pop_timer = self.root.after(350, self._decay_one_key)
 
     def _decay_one_key(self):
+        if not self.history:
+            return
+        self.history.pop(0)
         if self.history:
-            self.history.pop(0)
-            if self.history:
-                self._render_keys(self.history)
-                self._schedule_decay()
-            else:
-                self._render_keys([("...", False)])
+            self._render_keys(self.history)
+            self._schedule_decay()
+            return
+        self._render_keys([("...", False)])
 
     def _poll_ui_queue(self):
         key_updated = False
