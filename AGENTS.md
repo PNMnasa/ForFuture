@@ -45,6 +45,7 @@ Before concluding any code change, run the checks enforced by `.github/workflows
 
 ```bash
 ruff check .
+mypy --strict main.py source/ tests/
 python -m compileall -q main.py source/ experiments/
 ```
 
