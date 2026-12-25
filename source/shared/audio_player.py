@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import ctypes
 import os
-from typing import Self
 
 
 class WindowsMCIPlayer:
@@ -83,7 +84,7 @@ class WindowsMCIPlayer:
     def is_playing(self) -> bool:
         return self._playing
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> WindowsMCIPlayer:  # noqa: PYI034 - keep stdlib-only Python 3.10 compatibility
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
