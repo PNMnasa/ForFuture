@@ -1,13 +1,13 @@
 """Main three-column Studio IDE orchestrating UI components and the thread-safe event queue."""
-from __future__ import annotations
-
 import queue
 import time
 import tkinter as tk
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from source.environment.fake_env import VirtualWeather
+from source.integrations.browser_lookup import BrowserLookupResult
 from source.shared.virtual_clock import VirtualClock
+from source.ui.animator import Animator, lerp_color
 from source.ui.browser_pane import BrowserPane
 from source.ui.editor_pane import EditorPane
 from source.ui.keycap_bar import KeycapBar
@@ -15,9 +15,6 @@ from source.ui.messenger_pane import MessengerPane
 from source.ui.sidebar import SidebarPanel
 from source.ui.tab_bar import TopTabBar
 from source.ui.terminal_pane import TerminalPane
-
-if TYPE_CHECKING:
-    from source.integrations.browser_lookup import BrowserLookupResult
 
 
 class AICodingASMRStudio:
@@ -37,6 +34,9 @@ class AICodingASMRStudio:
         self.project_files: list[str] = []
         self.tasks: list[dict[str, str]] = []
         self.key_timestamps: list[float] = []
+
+        self.animator = Animator(self.root)
+        self._role_color = "#50FA7B"
 
         self._build_ide_ui()
         self.editor.focus()
@@ -119,6 +119,16 @@ class AICodingASMRStudio:
             session = "Deep Work"
         return f"🕒 {hour:02d}:{minute:02d} · {session}"
 
+    def _fade_role_badge(self, text: str, color: str) -> None:
+        """Cross-fade the role badge color instead of snapping."""
+        start = self._role_color
+        self._role_color = color
+        self.tab_bar.set_role(text, start)
+        self.animator.animate(
+            "role_badge", 250,
+            lambda t: self.tab_bar.set_role(text, lerp_color(start, color, t)),
+        )
+
     def _tick_fake_clock(self) -> None:
         self.tab_bar.set_clock(self._clock_label())
         self.tab_bar.set_weather(self.weather.badge_text())
@@ -131,6 +141,7 @@ class AICodingASMRStudio:
     def dispose(self) -> None:
         """Hủy các timer trước khi dựng lại UI trong một soft restart."""
         self.keycap_bar.dispose()
+        self.animator.cancel_all()
         for timer in (self._poll_timer, self._clock_timer):
             if timer:
                 self.root.after_cancel(timer)
@@ -227,7 +238,7 @@ class AICodingASMRStudio:
                 event_type, payload = self.ui_queue.get_nowait()
                 if event_type == "ROLE_BADGE":
                     text, color = payload
-                    self.tab_bar.set_role(text, color)
+                    self._fade_role_badge(text, color)
                 elif event_type == "SET_BRANCH":
                     p_name, br = payload
                     br_color = "#50FA7B" if br == "main" else "#FFB86C"

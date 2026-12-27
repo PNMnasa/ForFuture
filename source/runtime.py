@@ -5,8 +5,6 @@ from disk, both workers are stopped and restarted, and the UI is rebuilt — but
 the already-loaded Llama instances are preserved, so the GGUF models are never
 loaded twice.
 """
-from __future__ import annotations
-
 import importlib
 import sys
 import threading
@@ -57,6 +55,7 @@ MODULE_ORDER = (
     "source.integrations.vision_bridge",
     "source.integrations.obs_bridge",
     "source.ui.theme",
+    "source.ui.animator",
     "source.ui.tab_bar",
     "source.ui.sidebar",
     "source.ui.editor_pane",
