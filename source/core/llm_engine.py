@@ -1,6 +1,4 @@
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
-from __future__ import annotations
-
 import atexit
 import json
 import logging

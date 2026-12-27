@@ -7,8 +7,6 @@ Configured through environment variables:
 - BROWSER_LOOKUP_TIMEOUT_SEC  HTTP timeout in seconds (default: 8, minimum: 2)
 - BROWSER_LOOKUP_MAX_CHARS    Maximum reference text length returned (default: 1000)
 """
-from __future__ import annotations
-
 import logging
 import os
 import re

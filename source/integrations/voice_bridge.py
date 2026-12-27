@@ -13,8 +13,6 @@ Configured through environment variables:
 - STT_MODEL            Local Whisper model name or directory path (default "tiny")
 - STT_LANG             Optional language code (default "en")
 """
-from __future__ import annotations
-
 import logging
 import os
 import queue

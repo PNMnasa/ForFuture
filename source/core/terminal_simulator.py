@@ -1,6 +1,4 @@
 """Mô phỏng hiệu ứng gõ lệnh trên terminal và các thao tác Git giả lập."""
-from __future__ import annotations
-
 import threading
 import time
 from typing import TYPE_CHECKING

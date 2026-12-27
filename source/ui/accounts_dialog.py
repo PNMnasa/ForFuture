@@ -1,6 +1,4 @@
 """OBS-style 'Connect Account' dialog for # Manager OAuth account linking."""
-from __future__ import annotations
-
 import threading
 import tkinter as tk
 

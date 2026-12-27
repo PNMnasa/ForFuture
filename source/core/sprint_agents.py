@@ -1,6 +1,4 @@
 """Các tác nhân AI sinh blueprint dự án và review code."""
-from __future__ import annotations
-
 import logging
 import random
 from typing import Any, TypedDict

@@ -6,8 +6,6 @@ Configured entirely through environment variables so nothing connects unless set
 - OBS_SCENE_MAP    Optional JSON object mapping studio states to OBS scene names
                    (e.g. '{"WRITING":"Coding","COFFEE_BREAK":"BRB"}')
 """
-from __future__ import annotations
-
 import asyncio
 import base64
 import hashlib

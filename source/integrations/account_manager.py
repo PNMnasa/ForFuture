@@ -13,8 +13,6 @@ How authentication works:
   is installed, or in the gitignored ``manager_sessions.json`` store with
   restrictive file permissions. Raw tokens are never logged.
 """
-from __future__ import annotations
-
 import base64
 import hashlib
 import http.server

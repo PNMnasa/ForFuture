@@ -5,8 +5,6 @@ Configured through environment variables:
 - MEMORY_DB_PATH  Optional override for the SQLite file path
                   (defaults to source.config.MEMORY_DB_PATH)
 """
-from __future__ import annotations
-
 import logging
 import os
 import sqlite3

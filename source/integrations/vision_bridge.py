@@ -9,8 +9,6 @@ Configured through environment variables:
 When enabled, missing local capture dependencies or a missing local vision
 model file raise a clear local error (``RuntimeError`` or ``FileNotFoundError``).
 """
-from __future__ import annotations
-
 import base64
 import io
 import logging

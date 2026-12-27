@@ -6,8 +6,6 @@ Configured entirely through environment variables so nothing runs unless set:
                             sprint summary issues or read private repos
 - GITHUB_POLL_INTERVAL_SEC  Poll interval in seconds (default 30, minimum 15)
 """
-from __future__ import annotations
-
 import json
 import logging
 import os

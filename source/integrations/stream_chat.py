@@ -7,8 +7,6 @@ a channel is explicitly provided:
            optional YOUTUBE_LIVE_CHAT_ID)
 - Kick:    KICK_CHANNEL (or KICK_CHATROOM_ID)
 """
-from __future__ import annotations
-
 import asyncio
 import json
 import logging

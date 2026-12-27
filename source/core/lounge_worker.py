@@ -1,6 +1,4 @@
 """Luồng chạy nền 24/7 cho kênh #lounge (@PM & @Intern)."""
-from __future__ import annotations
-
 import logging
 import random
 import threading

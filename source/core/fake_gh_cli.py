@@ -4,8 +4,6 @@ Strictly isolated from real GitHub: never invokes the real ``gh`` binary and
 never makes HTTP or API calls. State lives in memory and persists to a local
 JSON file (configured via ``FAKE_GH_STATE_PATH`` in ``source.config``).
 """
-from __future__ import annotations
-
 import json
 import shlex
 from datetime import datetime, timezone

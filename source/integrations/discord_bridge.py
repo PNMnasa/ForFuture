@@ -10,8 +10,6 @@ Configured entirely through environment variables so nothing runs unless set:
                                Falls back to DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID
                                when DISCORD_WEBHOOK_URL is unset.
 """
-from __future__ import annotations
-
 import json
 import logging
 import os

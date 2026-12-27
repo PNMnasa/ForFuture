@@ -9,8 +9,6 @@ Configured entirely through environment variables so nothing runs unless set:
 - Posting sprint updates when a project is pushed to main:
     X_USER_ACCESS_TOKEN  OAuth 2.0 user-context token with tweet.write scope
 """
-from __future__ import annotations
-
 import json
 import logging
 import os
