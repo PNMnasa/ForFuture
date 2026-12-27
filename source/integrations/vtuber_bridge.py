@@ -5,12 +5,9 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from ..config import VTUBER_TOKEN_PATH
+import websockets
 
-try:
-    import websockets
-except ImportError:
-    websockets = None  # type: ignore[assignment]
+from ..config import VTUBER_TOKEN_PATH
 
 logger = logging.getLogger(__name__)
 
