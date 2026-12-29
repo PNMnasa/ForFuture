@@ -12,6 +12,8 @@ source/integrations/vts_token.txt
 
 # Git submodule — assets/ForFuture-assets managed externally
 assets/
+!website/assets/
+!website/assets/*.png
 
 # Python cache
 __pycache__
