@@ -4,7 +4,7 @@ Instructions and project context for AI coding agents working in this repository
 
 ## Project Overview
 
-A Tkinter desktop app (Python 3.14) that simulates an IDE where two local `llama_cpp` GGUF models pair-program in real time (`@Coder` & `@Reviewer` in `#pair`) while a background worker chats in `#lounge` (`@PM`, `@Intern`, and optional live external feeds). It synthesizes mechanical-keyboard sounds (`sounddevice`), ambient rain audio (Windows `winmm` MCI), simulated weather/clock/git history, and optional VTube Studio avatar hotkeys.
+A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama_cpp` GGUF models pair-program in real time (`@Coder` & `@Reviewer` in `#pair`) while a background worker chats in `#lounge` (`@PM`, `@Intern`, and optional live external feeds). It synthesizes mechanical-keyboard sounds (`sounddevice`), ambient rain audio (Windows `winmm` MCI), simulated weather/clock/git history, and optional VTube Studio avatar hotkeys.
 
 ## Repository Layout
 

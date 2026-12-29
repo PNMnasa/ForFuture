@@ -17,7 +17,7 @@ git submodule update --init --recursive
 
 ## Requirements
 
-- Python 3.14
+- Python 3.15
 - The GGUF models in `models/` (gitignored — download separately)
 - Node.js + `npx` for Context7 docs via MCP
 - Windows for the simulated rain audio (`winmm` MCI); other platforms run without it
