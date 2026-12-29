@@ -114,8 +114,7 @@ class BrowserPane:
         self._set_text([
             ("Browser Lookup Ready\n", "heading"),
             (
-                "When @Coder starts a sprint, web lookup results and loaded reference "
-                "knowledge appear here automatically.\n",
+                "When @Coder starts a sprint, web lookup results and loaded reference knowledge appear here automatically.\n",
                 "muted",
             ),
         ])

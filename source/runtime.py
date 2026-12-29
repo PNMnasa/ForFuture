@@ -8,29 +8,25 @@ loaded twice.
 import importlib
 import sys
 import threading
-from typing import TYPE_CHECKING
+import tkinter as tk
 
 from .core.ai_engine import stream_ai_coding
+from .core.ai_typing_sound import AITypingSound
 from .core.llm_engine import close_active_stream
 from .core.lounge_worker import independent_lounge_chatter
-
-if TYPE_CHECKING:
-    import tkinter as tk
-
-    from .core.ai_typing_sound import AITypingSound
-    from .core.memory import StudioMemory
-    from .environment.fake_env import VirtualWeather
-    from .integrations.browser_lookup import BrowserLookup
-    from .integrations.discord_bridge import DiscordBridge
-    from .integrations.github_bridge import GitHubBridge
-    from .integrations.obs_bridge import OBSBridge
-    from .integrations.stream_chat import StreamChatReader
-    from .integrations.vision_bridge import VisionBridge
-    from .integrations.voice_bridge import VoiceBridge
-    from .integrations.vtuber_bridge import VTubeStudioBridge
-    from .integrations.x_bridge import XBridge
-    from .shared.virtual_clock import VirtualClock
-    from .ui.studio_ui import AICodingASMRStudio
+from .core.memory import StudioMemory
+from .environment.fake_env import VirtualWeather
+from .integrations.browser_lookup import BrowserLookup
+from .integrations.discord_bridge import DiscordBridge
+from .integrations.github_bridge import GitHubBridge
+from .integrations.obs_bridge import OBSBridge
+from .integrations.stream_chat import StreamChatReader
+from .integrations.vision_bridge import VisionBridge
+from .integrations.voice_bridge import VoiceBridge
+from .integrations.vtuber_bridge import VTubeStudioBridge
+from .integrations.x_bridge import XBridge
+from .shared.virtual_clock import VirtualClock
+from .ui.studio_ui import AICodingASMRStudio
 
 # Reloaded in dependency order: every application module under source/ except
 # source.runtime itself, which is deliberately excluded — it owns the live
@@ -75,7 +71,7 @@ MODULE_ORDER = (
     "source.core.ai_engine",
 )
 
-_active_runtime: AppRuntime | None = None
+_active_runtime: AppRuntime | None = None  # noqa: F821 - forward reference defined below
 _runtime_registry_lock = threading.Lock()
 
 

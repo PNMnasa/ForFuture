@@ -2,7 +2,7 @@ import logging
 import random
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from source.shared.virtual_clock import VirtualClock
 
@@ -12,9 +12,15 @@ from ..integrations.browser_lookup import (
     build_search_url,
     format_lookup_results,
 )
+from ..integrations.discord_bridge import DiscordBridge
+from ..integrations.github_bridge import GitHubBridge
 from ..integrations.mcp_context7 import fetch_context7_docs
+from ..integrations.obs_bridge import OBSBridge
+from ..integrations.vtuber_bridge import VTubeStudioBridge
+from ..integrations.x_bridge import XBridge
 from ..ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
+from .ai_typing_sound import AITypingSound
 from .delay import calc_typing_delay
 from .fake_gh_cli import FakeGHCLI
 from .llm_engine import (
@@ -22,6 +28,7 @@ from .llm_engine import (
     init_models_auto,
 )
 from .lounge_worker import independent_lounge_chatter  # noqa: F401 - re-exported for runtime compatibility
+from .memory import StudioMemory
 from .sprint_agents import generate_project_blueprint, review_code_with_reviewer_role
 from .terminal_simulator import (
     run_fake_terminal_scaffold,
@@ -29,15 +36,6 @@ from .terminal_simulator import (
     show_fake_git_history_in_terminal,
     type_terminal_command,
 )
-
-if TYPE_CHECKING:
-    from ..integrations.discord_bridge import DiscordBridge
-    from ..integrations.github_bridge import GitHubBridge
-    from ..integrations.obs_bridge import OBSBridge
-    from ..integrations.vtuber_bridge import VTubeStudioBridge
-    from ..integrations.x_bridge import XBridge
-    from .ai_typing_sound import AITypingSound
-    from .memory import StudioMemory
 
 logger = logging.getLogger(__name__)
 

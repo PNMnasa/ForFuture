@@ -3,6 +3,7 @@ import os
 import signal
 import time
 from datetime import datetime
+
 import ollama
 
 MODEL_A = "qwen3:1.7b"
@@ -36,7 +37,7 @@ signal.signal(signal.SIGTERM, handle_shutdown)
 
 
 def format_duration(seconds: float) -> str:
-    seconds = max(0, int(round(seconds)))
+    seconds = max(0, round(seconds))
     hours, rem = divmod(seconds, 3600)
     minutes, secs = divmod(rem, 60)
     if hours > 0:

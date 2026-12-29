@@ -3,24 +3,21 @@ import logging
 import random
 import threading
 import time
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 
-from ..environment.fake_env import LOUNGE_BANTER_POOL
+from ..environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
+from ..integrations.discord_bridge import DiscordBridge
+from ..integrations.github_bridge import GitHubBridge
+from ..integrations.stream_chat import ChatMessage, StreamChatReader
+from ..integrations.vision_bridge import VisionBridge
+from ..integrations.voice_bridge import VoiceBridge
+from ..integrations.vtuber_bridge import VTubeStudioBridge
+from ..integrations.x_bridge import XBridge
+from ..shared.virtual_clock import VirtualClock
+from ..ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .llm_engine import extract_json_safe
-
-if TYPE_CHECKING:
-    from ..environment.fake_env import VirtualWeather
-    from ..integrations.discord_bridge import DiscordBridge
-    from ..integrations.github_bridge import GitHubBridge
-    from ..integrations.stream_chat import ChatMessage, StreamChatReader
-    from ..integrations.vision_bridge import VisionBridge
-    from ..integrations.voice_bridge import VoiceBridge
-    from ..integrations.vtuber_bridge import VTubeStudioBridge
-    from ..integrations.x_bridge import XBridge
-    from ..shared.virtual_clock import VirtualClock
-    from ..ui.studio_ui import AICodingASMRStudio
-    from .memory import StudioMemory
+from .memory import StudioMemory
 
 
 class _MessageSource(Protocol):

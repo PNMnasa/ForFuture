@@ -230,7 +230,7 @@ class SessionStore:
         if self._keyring is not None:
             try:
                 self._keyring.delete_password(_KEYRING_SERVICE, key)
-            except Exception:  # noqa: BLE001 - deleting missing keyring entry is a no-op
+            except Exception:  # noqa: BLE001, S110 - deleting missing keyring entry is a no-op
                 pass
             return
         sessions = self._read_file_store()
@@ -274,7 +274,7 @@ def _post_form_json(
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
-        raise RuntimeError(f"Unexpected OAuth response format from {url}")
+        raise TypeError(f"Unexpected OAuth response format from {url}")
     return data
 
 

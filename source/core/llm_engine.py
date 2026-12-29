@@ -6,15 +6,13 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import Any, TypedDict
 
 import llama_cpp
 from llama_cpp import Llama
 
 from ..config import CHAT_MODEL_PATH, CODE_MODEL_PATH
-
-if TYPE_CHECKING:
-    from ..ui.studio_ui import AICodingASMRStudio
+from ..ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +134,7 @@ def extract_json_safe(raw_text: str) -> dict[str, Any]:
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
     parsed: Any = json.loads(match.group(0)) if match else json.loads(cleaned)
     if not isinstance(parsed, dict):
-        raise ValueError("LLM output JSON is not an object")
+        raise TypeError("LLM output JSON is not an object")
     return parsed
 
 

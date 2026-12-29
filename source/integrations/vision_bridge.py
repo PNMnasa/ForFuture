@@ -167,7 +167,7 @@ class VisionBridge:
             raise RuntimeError(f"Local vision inference failed: {e}") from e
 
         if not isinstance(res, dict):
-            raise RuntimeError("Local vision model returned an unexpected response format.")
+            raise TypeError("Local vision model returned an unexpected response format.")
         choices = res.get("choices") or []
         if not choices or not isinstance(choices, list):
             return ""
