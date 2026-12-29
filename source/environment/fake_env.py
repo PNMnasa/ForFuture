@@ -136,7 +136,7 @@ class FakeGitRepo:
 
     def _make_hash(self, seed: str) -> str:
         raw = f"{seed}-{time.time()}-{random.random()}".encode()
-        return hashlib.sha1(raw).hexdigest()[:7]
+        return hashlib.sha256(raw).hexdigest()[:7]
 
     def checkout_branch(self, branch_name: str) -> None:
         self.branch = branch_name

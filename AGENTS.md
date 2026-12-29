@@ -86,4 +86,5 @@ python -m compileall -q main.py source/ experiments/
   - Annotate mutable class attributes with `typing.ClassVar` or initialize them in `__init__` (avoids `RUF012`).
   - Use `.encode()` instead of `.encode("utf-8")` (`UP012`).
 - **Secrets & large files**: Never commit `vts_token.txt`, API tokens, or `.gguf` model binaries.
+- **Cryptographic hashing**: Use `hashlib.sha256()` (or stronger) for any hashing. `hashlib.sha1()` is forbidden — it fails static analysis. Even for non-security uses like fake commit hashes in `fake_env.py`, SHA-1 is not permitted.
 - **Commit messages** (`docs/.gitmessage.txt`): Follow `feat | fix | docs | style | refactor | test | chore | update : <message>` (optional scope, e.g. `refactor(source): ...`).

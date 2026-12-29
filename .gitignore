@@ -48,6 +48,9 @@ Thumbs.db
 # Compiled binaries
 *.exe
 
+# Hugging Face submodules (different hash algorithm, managed via hf CLI)
+experiments/hug/
+
 # Build / dist
 dist/
 build/
