@@ -17,7 +17,10 @@ class WindowsMCIPlayer:
     def _mci(self, cmd: str) -> int:
         if os.name != "nt":
             return -1
-        return int(ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None))
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return -1
+        return int(windll.winmm.mciSendStringW(cmd, None, 0, None))
 
     def _ensure_opened(self) -> bool:
         if self._opened:

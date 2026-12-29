@@ -37,15 +37,11 @@ warn_unused_configs = true
 
 [[tool.mypy.overrides]]
 module = [
-    "llama_cpp",
     "llama_cpp.*",
-    "mcp",
     "mcp.*",
     "sounddevice",
     "soundfile",
-    "websockets",
     "websockets.*",
-    "numpy",
     "numpy.*",
     "pytchat",
     "pyttsx3",
