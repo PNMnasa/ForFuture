@@ -3,10 +3,8 @@ from __future__ import annotations
 
 import tkinter as tk
 import webbrowser
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from source.integrations.browser_lookup import BrowserLookupResult
+from source.integrations.browser_lookup import BrowserLookupResult
 
 
 class BrowserPane:
