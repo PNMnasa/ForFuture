@@ -650,6 +650,9 @@ def stream_ai_coding(
         except Exception as e:  # noqa: BLE001 - top-level sprint loop: report any hiccup and restart the sprint
             if stop_event.is_set():
                 break
+            if llm_engine.code_llm is None:
+                studio.push_term_line(f"\n[error] code_llm unavailable ({e}); stopping sprint loop.\n", "out")
+                break
             vtuber.trigger_state("IDLE")
             studio.push_term_line(f"\n[warn] llama_cpp hiccup ({e}), restarting next sprint in 3s...\n", "out")
             if stop_event.wait(3.0):

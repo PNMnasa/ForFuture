@@ -45,7 +45,7 @@ def run_fake_terminal_scaffold(
 
     type_terminal_command(
         studio,
-        "workspace",
+        proj_name,
         f"mkdir -p {proj_name} && cd {proj_name} && {mkdir_part}touch {' '.join(filepaths)}",
         sfx,
         stop_event,

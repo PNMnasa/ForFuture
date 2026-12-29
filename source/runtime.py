@@ -6,6 +6,7 @@ the already-loaded Llama instances are preserved, so the GGUF models are never
 loaded twice.
 """
 import importlib
+import logging
 import sys
 import threading
 import tkinter as tk
@@ -27,6 +28,8 @@ from .integrations.vtuber_bridge import VTubeStudioBridge
 from .integrations.x_bridge import XBridge
 from .shared.virtual_clock import VirtualClock
 from .ui.studio_ui import AICodingASMRStudio
+
+logger = logging.getLogger(__name__)
 
 # Reloaded in dependency order: every application module under source/ except
 # source.runtime itself, which is deliberately excluded — it owns the live
@@ -133,7 +136,10 @@ class AppRuntime:
             self.obs_bridge,
         ):
             if integration is not None:
-                integration.start()
+                try:
+                    integration.start()
+                except Exception:  # one bridge must not prevent others from starting
+                    logger.exception("[runtime] failed to start %s; continuing with remaining integrations", type(integration).__name__)
         with self._state_lock:
             self._start_coding_locked()
             self._start_lounge_locked()
