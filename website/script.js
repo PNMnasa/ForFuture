@@ -122,26 +122,4 @@
     revealEls.forEach(function (el) { el.classList.add("visible"); });
   }
 
-  /* ---------- Active nav link highlighting ---------- */
-  const navAnchors = Array.from(document.querySelectorAll('#nav-links a[href^="#"]'));
-  const sections = navAnchors
-    .map(function (a) { return document.querySelector(a.getAttribute("href")); })
-    .filter(function (el) { return el instanceof HTMLElement; });
-
-  if ("IntersectionObserver" in window && sections.length > 0) {
-    const sectionObserver = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          const id = "#" + entry.target.id;
-          navAnchors.forEach(function (a) {
-            a.classList.toggle("active", a.getAttribute("href") === id);
-          });
-        });
-      },
-      { rootMargin: "-35% 0px -55% 0px" }
-    );
-
-    sections.forEach(function (section) { sectionObserver.observe(section); });
-  }
 })();

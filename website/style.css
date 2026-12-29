@@ -190,7 +190,11 @@ kbd {
   background: rgba(255, 255, 255, 0.05);
   text-decoration: none;
 }
-.nav-links a.active { color: var(--green); }
+.nav-links a.active,
+.nav-links a[aria-current="page"] {
+  color: var(--green);
+  background: rgba(80, 250, 123, 0.08);
+}
 .nav-links .nav-github {
   display: inline-flex;
   align-items: center;
@@ -455,6 +459,73 @@ kbd {
 }
 .section-head h2 { font-size: clamp(1.65rem, 3.4vw, 2.4rem); font-weight: 800; }
 .section-sub { color: var(--muted); margin: 14px 0 0; }
+
+/* ==========================================================================
+   SUBPAGE HEADER + PAGER
+   ========================================================================== */
+.page-hero {
+  padding: 58px 0 46px;
+  border-bottom: 1px solid var(--border-soft);
+  background: linear-gradient(180deg, rgba(30, 30, 36, 0.4), transparent);
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--dim);
+}
+.crumbs a { color: var(--muted); }
+.crumbs a:hover { color: var(--green); text-decoration: none; }
+.crumbs [aria-current="page"] { color: var(--green); }
+.page-hero h1 {
+  font-size: clamp(1.9rem, 4vw, 2.85rem);
+  font-weight: 800;
+  max-width: 820px;
+  margin: 0 0 14px;
+}
+.page-hero .section-sub {
+  max-width: 660px;
+  margin-top: 0;
+  font-size: 1.02rem;
+}
+.page-body { padding: 56px 0 48px; }
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+.pager-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.pager-link:hover {
+  text-decoration: none;
+  border-color: rgba(80, 250, 123, 0.35);
+  background: #18181e;
+  transform: translateY(-2px);
+}
+.pager-next { text-align: right; }
+.pager-label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+}
+.pager-title { font-size: 0.98rem; font-weight: 700; }
+.pager-link:hover .pager-title { color: var(--green); }
 
 /* ==========================================================================
    FEATURE CARDS
@@ -769,6 +840,64 @@ kbd {
 .arch-links { margin-top: 26px; color: var(--muted); font-size: 0.9rem; }
 
 /* ==========================================================================
+   HOME — EXPLORE CARDS
+   ========================================================================== */
+.explore-section { padding-top: 24px; }
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+.explore-card {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 22px 20px;
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.explore-card.span-3 { grid-column: span 3; }
+.explore-card:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: rgba(80, 250, 123, 0.35);
+  background: #18181e;
+}
+.explore-num {
+  margin-bottom: 14px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--green);
+}
+.explore-card h3 { font-size: 1.12rem; margin-bottom: 8px; }
+.explore-card p {
+  flex: 1;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.89rem;
+  line-height: 1.6;
+}
+.explore-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cyan);
+}
+.explore-more span { display: inline-block; transition: transform 0.2s ease; }
+.explore-card:hover .explore-more { color: var(--green); }
+.explore-card:hover .explore-more span { transform: translateX(3px); }
+
+/* ==========================================================================
    CTA + FOOTER
    ========================================================================== */
 .cta-section { padding: 40px 0 96px; }
@@ -832,6 +961,10 @@ kbd {
   .quickstart-grid { grid-template-columns: 1fr; }
   .arch-grid { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(3, 1fr); row-gap: 20px; }
+  .explore-grid { grid-template-columns: repeat(2, 1fr); }
+  .explore-card,
+  .explore-card.span-3 { grid-column: span 1; }
+  .explore-card:last-child { grid-column: span 2; }
 }
 
 @media (max-width: 860px) {
@@ -872,6 +1005,12 @@ kbd {
   .cta-card { padding: 42px 20px; }
   .btn { width: 100%; justify-content: center; }
   .hero-actions { flex-direction: column; }
+  .page-hero { padding: 40px 0 34px; }
+  .page-body { padding: 40px 0 32px; }
+  .explore-grid { grid-template-columns: 1fr; }
+  .explore-card:last-child { grid-column: span 1; }
+  .pager { grid-template-columns: 1fr; }
+  .pager-next { text-align: left; }
 }
 
 /* ==========================================================================

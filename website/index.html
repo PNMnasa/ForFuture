@@ -23,7 +23,7 @@
 
   <header class="nav">
     <div class="container nav-inner">
-      <a class="brand" href="#top" aria-label="AI Vtuber Coding ASMR home">
+      <a class="brand" href="index.html" aria-label="AI Vtuber Coding ASMR home" aria-current="page">
         <span class="brand-key" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="22" height="22"><rect width="32" height="32" rx="7" fill="#16161b" stroke="#27272a"/><path d="M8 11l7 5-7 5" fill="none" stroke="#50FA7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="20" width="8" height="3" rx="1.5" fill="#8BE9FD"/></svg>
         </span>
@@ -35,11 +35,11 @@
       </button>
 
       <nav id="nav-links" class="nav-links" aria-label="Primary">
-        <a href="#features">Features</a>
-        <a href="#sprint">Inside a sprint</a>
-        <a href="#integrations">Integrations</a>
-        <a href="#quickstart">Quick start</a>
-        <a href="#architecture">Architecture</a>
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
         <a class="nav-github" href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub
@@ -73,7 +73,7 @@
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
               View on GitHub
             </a>
-            <a class="btn btn-ghost" href="#quickstart">Quick start <span aria-hidden="true">↓</span></a>
+            <a class="btn btn-ghost" href="quickstart.html">Quick start <span aria-hidden="true">→</span></a>
           </div>
 
           <ul class="hero-chips" aria-label="Highlights">
@@ -110,313 +110,51 @@
       </div>
     </section>
 
-    <!-- ===================== FEATURES ===================== -->
-    <section id="features" class="section">
+    <!-- ===================== EXPLORE ===================== -->
+    <section class="section explore-section" aria-label="Explore the project">
       <div class="container">
         <div class="section-head" data-reveal>
-          <p class="eyebrow">Features</p>
-          <h2>An IDE that feels vividly alive</h2>
-          <p class="section-sub">Everything runs on your machine — models, sounds and fake git included.</p>
+          <p class="eyebrow">Explore</p>
+          <h2>The studio at a glance</h2>
+          <p class="section-sub">Five short deep-dives into what the app does and how it is built.</p>
         </div>
 
-        <div class="feature-grid">
-          <article class="card" data-reveal>
-            <div class="card-icon i-green" aria-hidden="true">🤖</div>
-            <h3>Pair programming, for real</h3>
-            <p>@Coder generates a project blueprint, streams every file line by line, then @Reviewer audits it and can send it back for one revision pass — all with local <code>llama.cpp</code> models.</p>
-          </article>
+        <div class="explore-grid">
+          <a class="explore-card span-3" href="features.html" data-reveal>
+            <span class="explore-num" aria-hidden="true">01</span>
+            <h3>Features</h3>
+            <p>Dual local LLM pair programming, 16-voice mechanical-key ASMR, fake git &amp; terminal, rain and weather, 24/7 #lounge chatter, VTube Studio avatar and Ctrl+R soft reload.</p>
+            <span class="explore-more">Explore features <span aria-hidden="true">→</span></span>
+          </a>
 
-          <article class="card" data-reveal>
-            <div class="card-icon i-cyan" aria-hidden="true">⌨️</div>
-            <h3>Mechanical key ASMR</h3>
-            <p>A 16-voice <code>sounddevice</code> mixer plays per-key WAV slices. Shift keys stagger by 25 ms, delays follow QWERTY distance, and occasional realistic typos get backspaced out.</p>
-          </article>
+          <a class="explore-card span-3" href="sprint.html" data-reveal>
+            <span class="explore-num" aria-hidden="true">02</span>
+            <h3>Inside a sprint</h3>
+            <p>From empty repo to pushed project: blueprint, scaffold, browser lookup, character-by-character typing, @Reviewer audit, revision pass, merge and push.</p>
+            <span class="explore-more">Follow a sprint <span aria-hidden="true">→</span></span>
+          </a>
 
-          <article class="card" data-reveal>
-            <div class="card-icon i-blue" aria-hidden="true">🌧️</div>
-            <h3>Rain, weather &amp; night clock</h3>
-            <p>Simulated weather cycles with ambient rain audio (Windows <code>winmm</code> MCI), plus a virtual clock and mood lines like “Late Night Sprint”.</p>
-          </article>
+          <a class="explore-card" href="integrations.html" data-reveal>
+            <span class="explore-num" aria-hidden="true">03</span>
+            <h3>Integrations</h3>
+            <p>Optional bridges for Twitch, YouTube, Kick, X, GitHub, Discord, VTube Studio, OBS, Context7, local voice, vision and browser lookup — all off until configured.</p>
+            <span class="explore-more">See integrations <span aria-hidden="true">→</span></span>
+          </a>
 
-          <article class="card" data-reveal>
-            <div class="card-icon i-orange" aria-hidden="true">🧪</div>
-            <h3>Fake git &amp; terminal</h3>
-            <p>Branches, commits, merges, <code>git log --graph</code>, diff stats and simulated <code>gh repo</code> / <code>gh issue</code> commands — typed out in a terminal with blinking cursor.</p>
-          </article>
+          <a class="explore-card" href="quickstart.html" data-reveal>
+            <span class="explore-num" aria-hidden="true">04</span>
+            <h3>Quick start</h3>
+            <p>Clone with the assets submodule, drop two Qwen2.5 GGUF models into <code>models/</code>, install requirements and run <code>python main.py</code>.</p>
+            <span class="explore-more">Get started <span aria-hidden="true">→</span></span>
+          </a>
 
-          <article class="card" data-reveal>
-            <div class="card-icon i-pink" aria-hidden="true">💬</div>
-            <h3>24/7 #lounge chatter</h3>
-            <p>@PM and @Intern keep the room alive with LLM-generated banter while a background worker drains live chat and handles viewer commands: <code>!help</code>, <code>!status</code>, <code>!weather</code>, <code>!rain</code>, <code>!coffee</code>, <code>!stretch</code>.</p>
-          </article>
-
-          <article class="card" data-reveal>
-            <div class="card-icon i-purple" aria-hidden="true">🎭</div>
-            <h3>VTube Studio avatar</h3>
-            <p>State-driven hotkey triggers keep your model in sync: THINKING, WRITING, REVIEW_FAIL, SUCCESS, PUSHING, COFFEE_BREAK and more, over a local WebSocket.</p>
-          </article>
-
-          <article class="card" data-reveal>
-            <div class="card-icon i-yellow" aria-hidden="true">🧠</div>
-            <h3>Local SQLite memory</h3>
-            <p>Facts and chat lines from completed sprints are remembered in a local database for future context — no account, no cloud.</p>
-          </article>
-
-          <article class="card" data-reveal>
-            <div class="card-icon i-teal" aria-hidden="true">♻️</div>
-            <h3>Soft reload without reloading models</h3>
-            <p>Press <kbd>Ctrl</kbd>+<kbd>R</kbd> to stop both workers, re-import every source module from disk, rebuild the whole IDE — while the GGUF models stay loaded in RAM.</p>
-          </article>
+          <a class="explore-card" href="architecture.html" data-reveal>
+            <span class="explore-num" aria-hidden="true">05</span>
+            <h3>Architecture</h3>
+            <p>A Tkinter main thread, two background workers, a queue-drained UI pipeline and lock-guarded <code>llama.cpp</code> calls.</p>
+            <span class="explore-more">Read architecture <span aria-hidden="true">→</span></span>
+          </a>
         </div>
-      </div>
-    </section>
-
-    <!-- ===================== SPRINT TIMELINE ===================== -->
-    <section id="sprint" class="section section-alt">
-      <div class="container">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow">Inside a sprint</p>
-          <h2>From empty repo to pushed project</h2>
-          <p class="section-sub">The coding worker loops this pipeline forever, one chat message and keystroke at a time.</p>
-        </div>
-
-        <ol class="timeline">
-          <li data-reveal>
-            <span class="role role-cyan">ARCHITECTING</span>
-            <div>
-              <h3>Plan the blueprint</h3>
-              <p>@Coder picks a project idea and asks the code model for a project name, file list and per-file tasks — with a static fallback template if the model output is unusable.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-green">GIT INIT</span>
-            <div>
-              <h3>Scaffold &amp; create the repo</h3>
-              <p>The terminal types <code>mkdir</code>, <code>touch</code> and <code>git init -b main</code>; the file tree appears, a root commit is made, and <code>gh repo create</code> / <code>gh issue create</code> are simulated.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-cyan">BROWSING WEB</span>
-            <div>
-              <h3>Look up docs</h3>
-              <p>A browser-pane lookup shows live search results and a page excerpt, then Context7 MCP supplements library docs. Both degrade gracefully when offline.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-green">WRITING</span>
-            <div>
-              <h3>Type the file, character by character</h3>
-              <p>Every character is pushed to the editor with its matching key sound, indentation, Shift handling, think-tag stripping and an occasional corrected typo — synchronized under the model lock.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-orange">AUDITING</span>
-            <div>
-              <h3>@Reviewer inspects the code</h3>
-              <p>On feature branches, @Reviewer reads recent git history and the drafted file, prints <code>git log --graph</code>, and returns a JSON verdict with feedback and a reply.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-pink">REVISING</span>
-            <div>
-              <h3>Optional revision pass</h3>
-              <p>If the review rejects the file (once per sprint, on later files), @Coder streams a rewrite and the terminal shows a fake <code>git diff --stat</code>.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-green">MERGING</span>
-            <div>
-              <h3>Commit &amp; merge into main</h3>
-              <p>Each file lives on a <code>feat/...</code> or <code>docs/...</code> branch, gets its own commit with the virtual clock time, and merges into <code>main</code> with a merge commit.</p>
-            </div>
-          </li>
-          <li data-reveal>
-            <span class="role role-yellow">PUSHING TO MAIN</span>
-            <div>
-              <h3>Push &amp; shout out</h3>
-              <p><code>git push -u origin main</code>, a shoutout in #lounge, a sprint fact saved to memory, and optional posts to X, a GitHub issue and Discord. Then a short micro-break and the next sprint begins.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ===================== INTEGRATIONS ===================== -->
-    <section id="integrations" class="section">
-      <div class="container">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow">Integrations</p>
-          <h2>Plug in your whole streaming desk — if you want to</h2>
-          <p class="section-sub">Every bridge stays completely inactive until its environment variables are set. Network failures never crash the app.</p>
-        </div>
-
-        <div class="integration-grid">
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-purple" aria-hidden="true"></span><h3>Twitch · YouTube · Kick</h3></div>
-            <p>Reads live chat into #lounge and replies to viewers with short generated lines; also powers the viewer commands.</p>
-            <code class="env">TWITCH_CHANNEL · YOUTUBE_VIDEO_ID · KICK_CHANNEL</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-light" aria-hidden="true"></span><h3>X (Twitter)</h3></div>
-            <p>Polls mentions or a search query into #lounge and posts a short update when a project is pushed to main.</p>
-            <code class="env">X_BEARER_TOKEN · X_USER_ACCESS_TOKEN</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-light" aria-hidden="true"></span><h3>GitHub</h3></div>
-            <p>Streams repo events (pushes, PRs, issues, stars) into #lounge and opens a sprint-summary issue with the shipped files.</p>
-            <code class="env">GITHUB_REPO · GITHUB_TOKEN</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-blue" aria-hidden="true"></span><h3>Discord</h3></div>
-            <p>Polls channel messages and posts sprint announcements via a webhook or bot token.</p>
-            <code class="env">DISCORD_WEBHOOK_URL · DISCORD_BOT_TOKEN</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-blue" aria-hidden="true"></span><h3>VTube Studio</h3></div>
-            <p>Connects to the local plugin API and fires expression hotkeys as the studio state changes. One-time auth popup, token cached locally.</p>
-            <code class="env">ws://localhost:8001 · vts_token.txt</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-orange" aria-hidden="true"></span><h3>OBS WebSocket</h3></div>
-            <p>Switches scenes or toggles sources when the studio enters a mapped state (v5 protocol with auth).</p>
-            <code class="env">OBS_WS_URL · OBS_SCENE_MAP</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-green" aria-hidden="true"></span><h3>Context7 MCP</h3></div>
-            <p>Fetches library documentation for the project’s topic through an <code>npx</code>-launched MCP server during the sprint.</p>
-            <code class="env">auto · Node.js + npx</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-teal" aria-hidden="true"></span><h3>Voice — local TTS &amp; STT</h3></div>
-            <p>Speaks lounge lines through pyttsx3 or Windows SAPI and transcribes mic input locally with faster-whisper. No cloud fallbacks.</p>
-            <code class="env">TTS_ENABLED · STT_ENABLED</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-yellow" aria-hidden="true"></span><h3>Vision — local screen peek</h3></div>
-            <p>Periodically captures the screen and describes it with a local GGUF vision model, dropping a short note into #lounge.</p>
-            <code class="env">VISION_ENABLED · VISION_MODEL_PATH</code>
-          </article>
-
-          <article class="int-card" data-reveal>
-            <div class="int-head"><span class="int-dot d-cyan" aria-hidden="true"></span><h3>Browser lookup pane</h3></div>
-            <p>Shows search results, a page preview and loaded docs right inside the IDE whenever @Coder starts a sprint.</p>
-            <code class="env">BROWSER_LOOKUP_ENABLED</code>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== QUICK START ===================== -->
-    <section id="quickstart" class="section section-alt">
-      <div class="container">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow">Quick start</p>
-          <h2>Clone, download models, run</h2>
-          <p class="section-sub">The app works from any current directory — all paths resolve from <code>source/config.py</code>.</p>
-        </div>
-
-        <div class="quickstart-grid">
-          <div class="steps" data-reveal>
-            <div class="code-card">
-              <div class="code-head">
-                <span class="code-title"><span class="code-num">1</span> Clone with assets submodule</span>
-                <button class="copy-btn" type="button" data-copy="#cmd-clone">Copy</button>
-              </div>
-              <pre><code id="cmd-clone">git clone --recurse-submodules https://github.com/PNMnasa/ForFuture.git
-cd ForFuture</code></pre>
-            </div>
-
-            <div class="code-card">
-              <div class="code-head">
-                <span class="code-title"><span class="code-num">2</span> Download the two GGUF models into <code>models/</code></span>
-                <button class="copy-btn" type="button" data-copy="#cmd-models">Copy</button>
-              </div>
-              <pre><code id="cmd-models">mkdir -p models
-curl -L -o models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf \
-  https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
-curl -L -o models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
-  https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf</code></pre>
-            </div>
-
-            <div class="code-card">
-              <div class="code-head">
-                <span class="code-title"><span class="code-num">3</span> Install dependencies &amp; launch</span>
-                <button class="copy-btn" type="button" data-copy="#cmd-run">Copy</button>
-              </div>
-              <pre><code id="cmd-run">python -m pip install -r requirements.txt
-python main.py</code></pre>
-            </div>
-          </div>
-
-          <aside class="reqs" data-reveal>
-            <h3>Good to know</h3>
-            <ul>
-              <li><strong>Python 3.15</strong> is the target runtime.</li>
-              <li><strong>Models are gitignored</strong> — the two Qwen2.5 GGUF files above are configured in <code>source/config.py</code>.</li>
-              <li><strong>Windows</strong> gets simulated rain audio via <code>winmm</code> MCI; other platforms run without it.</li>
-              <li><strong>Node.js + npx</strong> lets Context7 MCP fetch docs (optional — errors are ignored).</li>
-              <li><strong>VTube Studio</strong> is optional and connects only when it is running; see the <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">setup guide</a>.</li>
-              <li><strong>Not sure of the asset submodule?</strong> Run <code>git submodule update --init --recursive</code>.</li>
-            </ul>
-            <div class="reqs-note">
-              <span aria-hidden="true">💡</span> Press <kbd>Ctrl</kbd>+<kbd>R</kbd> in the app to hot-reload code without reloading the GGUF models.
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== ARCHITECTURE ===================== -->
-    <section id="architecture" class="section">
-      <div class="container">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow">Architecture</p>
-          <h2>Main-thread UI, two workers, lock-guarded models</h2>
-          <p class="section-sub">Worker threads never touch Tk widgets — everything flows through a queue drained on the main thread.</p>
-        </div>
-
-        <div class="arch-grid">
-          <div class="arch-flow" data-reveal>
-            <div class="code-head"><span class="code-title">data flow</span></div>
-            <pre><code>LLM stream -> ai_engine -> studio.push_*() -> ui_queue -> Tk widgets
-                        -> sfx.play_char() -> sounddevice -> speakers
-                        -> vtuber.trigger_state() -> VTube Studio</code></pre>
-          </div>
-
-          <div class="arch-cards">
-            <article class="mini-card" data-reveal>
-              <h3><span class="role role-green">coding-worker</span></h3>
-              <p><code>stream_ai_coding()</code> runs the endless sprint loop: blueprint, scaffold, files, review, merge, push.</p>
-            </article>
-            <article class="mini-card" data-reveal>
-              <h3><span class="role role-pink">lounge-worker</span></h3>
-              <p><code>independent_lounge_chatter()</code> keeps #lounge alive, drains every live feed and handles viewer commands.</p>
-            </article>
-            <article class="mini-card" data-reveal>
-              <h3><span class="role role-orange">main thread</span></h3>
-              <p>Tk mainloop drains <code>ui_queue</code> every 15 ms, so all widget updates stay on the Tk thread.</p>
-            </article>
-            <article class="mini-card" data-reveal>
-              <h3><span class="role role-cyan">model locks</span></h3>
-              <p><code>code_llm_lock</code> and <code>get_chat_lock()</code> serialize <code>llama_cpp</code> inference; if both roles share one model, they share one lock.</p>
-            </article>
-          </div>
-        </div>
-
-        <p class="arch-links" data-reveal>
-          Read more:
-          <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">docs/ARCHITECTURE.md</a>
-          ·
-          <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
-        </p>
       </div>
     </section>
 
@@ -444,8 +182,14 @@ python main.py</code></pre>
         <span>AI Vtuber Coding ASMR — <a href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">ForFuture</a></span>
       </div>
       <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README</a>
-        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">VTube setup</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
       </nav>
