@@ -25,7 +25,11 @@ from typing import Any
 try:
     import websockets
 except ImportError:
-    websockets = None  # type: ignore[assignment]
+    import types as _types
+    from typing import cast as _cast
+
+    websockets = _cast(_types.ModuleType, None)
+    del _cast, _types
 
 try:
     import pytchat
