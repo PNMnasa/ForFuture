@@ -6,7 +6,7 @@ JSON file (configured via ``FAKE_GH_STATE_PATH`` in ``source.config``).
 """
 import json
 import shlex
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
 
@@ -79,7 +79,7 @@ AVAILABLE COMMANDS
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _default_state(owner: str) -> FakeGHState:

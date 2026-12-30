@@ -87,7 +87,7 @@ class WindowsMCIPlayer:
     def is_playing(self) -> bool:
         return self._playing
 
-    def __enter__(self) -> WindowsMCIPlayer:  # noqa: PYI034 - keep stdlib-only Python 3.10 compatibility
+    def __enter__(self) -> WindowsMCIPlayer:  # noqa: PYI034 - explicit concrete return type for __enter__
         return self
 
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:

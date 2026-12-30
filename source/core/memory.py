@@ -220,7 +220,7 @@ class StudioMemory:
                     pass
                 self._conn = None
 
-    def __enter__(self) -> StudioMemory:  # noqa: PYI034 - keep stdlib-only Python 3.10 compatibility
+    def __enter__(self) -> StudioMemory:  # noqa: PYI034 - explicit concrete return type for __enter__
         self.start()
         return self
 

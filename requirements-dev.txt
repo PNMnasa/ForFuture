@@ -2,9 +2,8 @@
 # Install: python -m pip install -r requirements-dev.txt
 
 # Static analysis / lint testing (see "Lint testing" in README.md).
-ruff
+ruff==0.17.8
 
 pytest
 
-mypy
 mypy
