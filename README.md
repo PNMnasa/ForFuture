@@ -19,7 +19,8 @@ git submodule update --init --recursive
 
 - Python 3.15
 - The GGUF models in `models/` (gitignored — download separately)
-- Node.js + `npx` for Context7 docs via MCP
+- Node.js + `npx` for Context7 docs via MCP (optional — lookup is skipped if unavailable)
+- Mozilla Firefox for visible headed browser lookup searches (optional — lookups still run without opening tabs)
 - Windows for the simulated rain audio (`winmm` MCI); other platforms run without it
 - VTube Studio (optional — the bridge disables itself if `websockets` is absent or VTS is offline)
 
@@ -55,12 +56,16 @@ python experiments/sd15_cpu.py
 ├── source/                  # application package
 │   ├── config.py            # all absolute paths (assets, models, token)
 │   ├── runtime.py           # AppRuntime: worker threads + reload_app()
-│   ├── core/                # ai_engine, ai_typing_sound, delay, llm_engine,
-│   │                        # lounge_worker, sprint_agents, terminal_simulator
+│   ├── core/                # ai_engine, ai_typing_sound, delay, fake_gh_cli,
+│   │                        # llm_engine, lounge_worker, memory, sprint_agents,
+│   │                        # terminal_simulator
 │   ├── environment/         # fake_env (weather, simulated git repo)
-│   ├── integrations/        # vtuber_bridge, mcp_bridge, mcp_context7
+│   ├── integrations/        # account_manager, browser_lookup, stream_chat, x_bridge,
+│   │                        # github_bridge, discord_bridge, vtuber_bridge,
+│   │                        # mcp_bridge, mcp_context7, voice_bridge,
+│   │                        # vision_bridge, obs_bridge
 │   ├── shared/              # audio_player (Windows MCI), virtual_clock
-│   └── ui/                  # studio_ui (Tkinter IDE)
+│   └── ui/                  # studio_ui (Tkinter IDE), browser pane, accounts dialog
 ├── assets/
 │   ├── keyboard/            # key-sound config + concatenated WAV
 │   └── rain/                # ambient rain/thunder WAVs
@@ -87,7 +92,7 @@ Ruff is a dev-only tool, so it is deliberately not in `requirements.txt`:
 
 ```bash
 python -m pip install -r requirements-dev.txt
-ruff --version   # should report 0.17.7
+ruff --version   # should report 0.17.8
 ```
 
 ### 2. Run the check
@@ -169,9 +174,9 @@ from source.runtime import reload_app
 reload_app()
 ```
 
-It stops **both** workers, re-imports every `source/` module from disk (the modules listed in `MODULE_ORDER` in `source/runtime.py` — all application modules except `runtime.py` itself — so edited code takes effect), destroys and rebuilds the whole Tkinter UI, resets project/tasks/chat/terminal, and starts fresh workers. The loaded `Llama` instances are saved from `source/core/llm_engine.py` before the re-import and restored into it afterwards, so `init_models_auto()` never reads the models from disk again. The only objects deliberately reused are the audio/VTuber bridges (`sfx`, `weather`, `vtuber`), to avoid reopening audio devices.
+It stops and joins **both** workers and the integration threads, re-imports every `source/` module from disk (the modules listed in `MODULE_ORDER` in `source/runtime.py` — all application modules except `runtime.py` itself — so edited code takes effect), destroys and rebuilds the whole Tkinter UI, resets project/tasks/chat/terminal, then restarts integration threads and fresh workers. The loaded `Llama` instances are saved from `source/core/llm_engine.py` before the re-import and restored into it afterwards (even if the re-import fails), so `init_models_auto()` never reads the models from disk again. Shared objects created in `main.py` are reused across reloads rather than recreated: the audio/weather/VTube Studio hardware bridges (`sfx`, `weather`, `vtuber`), the shared `AccountManager`, local memory, browser lookup, and the stream/social/OBS/voice/vision bridge instances. If code reload fails, the current UI/workers keep running with the restored models and integrations are restarted safely; if only the UI rebuild fails, the runtime logs it, tries the previous UI class, and restarts integrations/workers on the available studio.
 
-Call it from the main thread; calls from another thread are marshalled onto the Tk thread. `source/runtime.py` itself is not re-imported (it owns the live restart logic). Use `AppRuntime.shutdown()` for a full stop.
+Call it from the main thread; calls from another thread are marshalled onto the Tk thread through `studio.push_reload_request()`. `source/runtime.py` itself is not re-imported (it owns the live restart logic). Use `AppRuntime.shutdown()` for a full stop.
 
 All runtime paths are centralized in `source/config.py`, so `main.py` works from any current directory. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for threading and data flow.
 

@@ -60,7 +60,7 @@
         </nav>
         <p class="eyebrow">Integrations</p>
         <h1>Plug in your whole streaming desk — if you want to</h1>
-        <p class="section-sub">Every bridge stays completely inactive until its environment variables are set. Network failures never crash the app.</p>
+        <p class="section-sub">Feed and posting bridges stay inactive until configured; browser lookup and SQLite memory are on by default, and VTube Studio auto-connects when <code>websockets</code> is available and VTS is running. Network failures never crash the app.</p>
       </div>
     </section>
 
@@ -112,7 +112,7 @@
 
           <article class="int-card" data-reveal>
             <div class="int-head"><span class="int-dot d-teal" aria-hidden="true"></span><h3>Voice — local TTS &amp; STT</h3></div>
-            <p>Speaks lounge lines through pyttsx3 or Windows SAPI and transcribes mic input locally with faster-whisper. No cloud fallbacks.</p>
+            <p>Speaks lounge lines through pyttsx3 or Windows SAPI and transcribes explicit local audio files with faster-whisper — it does not listen to a microphone. No cloud fallbacks.</p>
             <code class="env">TTS_ENABLED · STT_ENABLED</code>
           </article>
 
@@ -124,8 +124,8 @@
 
           <article class="int-card" data-reveal>
             <div class="int-head"><span class="int-dot d-cyan" aria-hidden="true"></span><h3>Browser lookup pane</h3></div>
-            <p>Shows search results, a page preview and loaded docs right inside the IDE whenever @Coder starts a sprint.</p>
-            <code class="env">BROWSER_LOOKUP_ENABLED</code>
+            <p>Searches Stack Overflow, Python docs, and GitHub read-only, shows results and excerpts in the IDE, and opens headed Mozilla Firefox search tabs during sprints. Context7 supplements afterward.</p>
+            <code class="env">BROWSER_LOOKUP_ENABLED · BROWSER_LOOKUP_OPEN</code>
           </article>
         </div>
       </div>

@@ -107,13 +107,13 @@
           <article class="card" data-reveal>
             <div class="card-icon i-yellow" aria-hidden="true">🧠</div>
             <h3>Local SQLite memory</h3>
-            <p>Facts and chat lines from completed sprints are remembered in a local database for future context — no account, no cloud.</p>
+            <p>Facts and chat lines from completed sprints are written to a local SQLite database — no account, no cloud. Automatic recall into prompts is not implemented yet.</p>
           </article>
 
           <article class="card" data-reveal>
             <div class="card-icon i-teal" aria-hidden="true">♻️</div>
             <h3>Soft reload without reloading models</h3>
-            <p>Press <kbd>Ctrl</kbd>+<kbd>R</kbd> to stop both workers, re-import every source module from disk, rebuild the whole IDE — while the GGUF models stay loaded in RAM.</p>
+            <p>Press <kbd>Ctrl</kbd>+<kbd>R</kbd> to stop both workers and integration threads, re-import every source module from disk, rebuild the whole IDE and restart workers — while the GGUF models and shared runtime objects stay in memory.</p>
           </article>
         </div>
       </div>

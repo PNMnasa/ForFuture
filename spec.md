@@ -17,11 +17,11 @@ This document defines the plain-language rules for the AI-powered VTuber coder a
 - Browser lookup must always run first as the primary source for creating content, while Context7 documentation serves only as supplemental knowledge afterward.
 - Browser lookup must support visible, headed Mozilla Firefox windows for read-only searches across Stack Overflow, Python documentation, and GitHub. Never submit forms, log in, or mutate external pages.
 - Display browser lookup activity, search address, results, and loaded reference text directly inside the studio GUI.
-- Text-to-speech, speech-to-text, and vision must run strictly locally on the user machine. Do not call external cloud APIs and do not fall back to cloud services automatically.
+- Text-to-speech, speech-to-text, and vision must run strictly locally on the user machine. Do not call external cloud APIs and do not fall back to cloud services automatically. Speech-to-text transcribes explicit local audio files only and does not listen to or capture microphone input.
 - If a required local speech or vision model or dependency is missing or fails, fail loudly with a clear local error message explaining what is missing.
 
 ## Manager Rules
-- Replace manual API key and stream key entry with an OBS-style Connect Account sign-in flow for YouTube, Twitch, X, Kick, and GitHub.
+- Provide an OBS-style Connect Account sign-in flow for YouTube, Twitch, X, Kick, and GitHub while keeping manual API key and stream key entry from environment variables. Manual environment credentials take precedence; stored OAuth sessions fill in when manual keys are absent.
 - The user signs in once directly through each platform's own login popup or browser window and grants permission. The AI must never perform logins, type credentials, or access user passwords.
 - Load OAuth application identifiers and secrets from environment variables or a gitignored local configuration file.
 - Prefer official device authorization flows or official CLI sign-in where supported.
