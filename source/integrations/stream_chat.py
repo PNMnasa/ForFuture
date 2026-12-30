@@ -1,11 +1,11 @@
 """Read-only live chat readers for Twitch, YouTube Live, and Kick.
 
-Configured entirely through environment variables so nothing connects unless
-a channel is explicitly provided:
-- Twitch:  TWITCH_CHANNEL
-- YouTube: YOUTUBE_VIDEO_ID (with optional pytchat, or YOUTUBE_API_KEY +
-           optional YOUTUBE_LIVE_CHAT_ID)
-- Kick:    KICK_CHANNEL (or KICK_CHATROOM_ID)
+Configured through environment variables or the in-app Connect Account flow,
+and only connects when a channel or video is explicitly provided:
+- Twitch:  TWITCH_CHANNEL (uses a connected Twitch OAuth session when available)
+- YouTube: YOUTUBE_VIDEO_ID (with optional pytchat, or YOUTUBE_API_KEY /
+           connected YouTube OAuth session + optional YOUTUBE_LIVE_CHAT_ID)
+- Kick:    KICK_CHANNEL (or KICK_CHATROOM_ID; uses connected Kick OAuth when available)
 """
 import asyncio
 import json
@@ -16,11 +16,14 @@ import random
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
+
+from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
 
 try:
     import websockets
@@ -56,8 +59,15 @@ class ChatMessage:
     text: str
 
 
-def _fetch_json(url: str, timeout: float = 10.0) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+def _fetch_json(
+    url: str,
+    timeout: float = 10.0,
+    headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    request_headers = {"User-Agent": _USER_AGENT}
+    if headers:
+        request_headers.update(headers)
+    req = urllib.request.Request(url, headers=request_headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
         return data
@@ -98,24 +108,42 @@ def _parse_kick_event(raw: str) -> ChatMessage | None:
 class StreamChatReader:
     """Aggregates live chat messages from configured streaming platforms."""
 
-    def __init__(self, max_queue_size: int = 200):
+    def __init__(
+        self,
+        max_queue_size: int = 200,
+        account_manager: AccountManager | None = None,
+    ):
         self.twitch_channel = os.getenv("TWITCH_CHANNEL", "").strip().lstrip("#").lower()
         self.youtube_video_id = os.getenv("YOUTUBE_VIDEO_ID", "").strip()
         self.youtube_api_key = os.getenv("YOUTUBE_API_KEY", "").strip()
         self.youtube_live_chat_id = os.getenv("YOUTUBE_LIVE_CHAT_ID", "").strip()
         self.kick_channel = os.getenv("KICK_CHANNEL", "").strip().lower()
         self.kick_chatroom_id = os.getenv("KICK_CHATROOM_ID", "").strip()
+        self.account_manager = account_manager
 
         self._queue: queue.Queue[ChatMessage] = queue.Queue(maxsize=max_queue_size)
         self._stop_event = threading.Event()
         self._threads: list[threading.Thread] = []
 
+    def _oauth_token(self, platform: str) -> str:
+        return resolve_access_token(self.account_manager, platform)
+
+    def _youtube_api_token(self) -> str:
+        if self.youtube_api_key:
+            return ""
+        return self._oauth_token("youtube")
+
+    def _youtube_headers(self) -> dict[str, str] | None:
+        token = self._youtube_api_token()
+        return {"Authorization": f"Bearer {token}"} if token else None
+
     def active_platforms(self) -> list[str]:
-        """Return names of platforms configured via environment variables."""
+        """Return names of platforms configured via environment variables or OAuth."""
         platforms: list[str] = []
         if self.twitch_channel and websockets is not None:
             platforms.append("twitch")
-        if self.youtube_video_id or (self.youtube_api_key and self.youtube_live_chat_id):
+        youtube_auth = bool(self.youtube_api_key or self._youtube_api_token())
+        if self.youtube_video_id or (youtube_auth and self.youtube_live_chat_id):
             platforms.append("youtube")
         if (self.kick_channel or self.kick_chatroom_id) and websockets is not None:
             platforms.append("kick")
@@ -125,27 +153,33 @@ class StreamChatReader:
         """Start background reader threads for each configured platform."""
         if self._threads:
             return
-        self._stop_event.clear()
+        stop_event = threading.Event()
+        self._stop_event = stop_event
 
         if self.twitch_channel:
             if websockets is None:
                 logger.warning("[stream_chat] Twitch requires 'websockets'; skipping.")
             else:
-                self._spawn("chat-twitch", self._run_twitch)
+                self._spawn("chat-twitch", self._run_twitch, stop_event)
 
-        if self.youtube_video_id or (self.youtube_api_key and self.youtube_live_chat_id):
-            self._spawn("chat-youtube", self._run_youtube)
+        youtube_auth = bool(self.youtube_api_key or self._youtube_api_token())
+        if self.youtube_video_id or (youtube_auth and self.youtube_live_chat_id):
+            self._spawn("chat-youtube", self._run_youtube, stop_event)
 
         if self.kick_channel or self.kick_chatroom_id:
             if websockets is None:
                 logger.warning("[stream_chat] Kick requires 'websockets'; skipping.")
             else:
-                self._spawn("chat-kick", self._run_kick)
+                self._spawn("chat-kick", self._run_kick, stop_event)
 
     def stop(self) -> None:
-        """Signal all platform reader threads to exit."""
+        """Signal all platform reader threads to exit and wait briefly for them."""
         self._stop_event.set()
-        self._threads.clear()
+        threads = self._threads
+        self._threads = []
+        for thread in threads:
+            if thread is not threading.current_thread():
+                thread.join(timeout=2.0)
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
         """Drain up to max_items queued viewer messages without blocking."""
@@ -157,8 +191,13 @@ class StreamChatReader:
                 break
         return items
 
-    def _spawn(self, name: str, target: Callable[[], None]) -> None:
-        thread = threading.Thread(target=target, daemon=True, name=name)
+    def _spawn(
+        self,
+        name: str,
+        target: Callable[[threading.Event], None],
+        stop_event: threading.Event,
+    ) -> None:
+        thread = threading.Thread(target=target, args=(stop_event,), daemon=True, name=name)
         self._threads.append(thread)
         thread.start()
 
@@ -175,26 +214,63 @@ class StreamChatReader:
             except queue.Full:
                 pass
 
-    # --- Twitch (anonymous IRC over WebSocket) ---
-    def _run_twitch(self) -> None:
+    # --- Twitch (IRC over WebSocket, anonymous unless OAuth session is connected) ---
+    def _resolve_twitch_login(self, token: str) -> str:
+        if self.account_manager is None:
+            return ""
+        config_path = getattr(self.account_manager, "config_path", None)
+        app = load_oauth_app_config("twitch", config_path)
+        if not app["client_id"]:
+            return ""
+        try:
+            data = _fetch_json(
+                "https://api.twitch.tv/helix/users",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Client-Id": app["client_id"],
+                },
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return ""
+        users = data.get("data") or []
+        if not users or not isinstance(users[0], dict):
+            return ""
+        return str(users[0].get("login", "")).strip()
+
+    @staticmethod
+    async def _wait_or_stop(stop_event: threading.Event, seconds: float) -> bool:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if stop_event.is_set():
+                return True
+            await asyncio.sleep(0.1)
+        return stop_event.is_set()
+
+    def _run_twitch(self, stop_event: threading.Event) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            loop.run_until_complete(self._twitch_worker())
+            loop.run_until_complete(self._twitch_worker(stop_event))
         finally:
             loop.close()
 
-    async def _twitch_worker(self) -> None:
+    async def _twitch_worker(self, stop_event: threading.Event) -> None:
         nick = f"justinfan{random.randint(10000, 99999)}"
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
-                async with websockets.connect(_TWITCH_WS_URL, ping_interval=30) as ws:
-                    await ws.send("PASS SCHMOOPIIE")
-                    await ws.send(f"NICK {nick}")
+                oauth_token = self._oauth_token("twitch")
+                login = self._resolve_twitch_login(oauth_token) if oauth_token else ""
+                async with websockets.connect(_TWITCH_WS_URL, ping_interval=30, open_timeout=3) as ws:
+                    if oauth_token and login:
+                        await ws.send(f"PASS oauth:{oauth_token}")
+                        await ws.send(f"NICK {login}")
+                    else:
+                        await ws.send("PASS SCHMOOPIIE")
+                        await ws.send(f"NICK {nick}")
                     await ws.send(f"JOIN #{self.twitch_channel}")
                     logger.info("[stream_chat] Connected to Twitch #%s", self.twitch_channel)
 
-                    while not self._stop_event.is_set():
+                    while not stop_event.is_set():
                         try:
                             raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
                         except TimeoutError:
@@ -209,75 +285,84 @@ class StreamChatReader:
                                 self._enqueue(msg)
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient network errors
                 logger.debug("[stream_chat] Twitch disconnected (%s), retrying in 5s", e)
-                if self._stop_event.wait(5.0):
+                if await self._wait_or_stop(stop_event, 5.0):
                     return
 
     # --- YouTube Live (pytchat if installed, else Data API v3 polling) ---
-    def _run_youtube(self) -> None:
+    def _run_youtube(self, stop_event: threading.Event) -> None:
         if pytchat is not None and self.youtube_video_id:
-            self._youtube_pytchat_worker()
+            self._youtube_pytchat_worker(stop_event)
             return
-        if self.youtube_api_key:
-            self._youtube_api_worker()
+        if self.youtube_api_key or self._youtube_api_token():
+            self._youtube_api_worker(stop_event)
             return
         logger.warning(
-            "[stream_chat] YouTube chat needs 'pytchat' installed or YOUTUBE_API_KEY set; skipping."
+            "[stream_chat] YouTube chat needs 'pytchat' installed or YouTube OAuth/API key configured; skipping."
         )
 
-    def _youtube_pytchat_worker(self) -> None:
-        while not self._stop_event.is_set():
+    def _youtube_pytchat_worker(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
             try:
                 chat = pytchat.create(video_id=self.youtube_video_id)
                 logger.info("[stream_chat] Connected to YouTube (%s) via pytchat", self.youtube_video_id)
-                while chat.is_alive() and not self._stop_event.is_set():
+                while chat.is_alive() and not stop_event.is_set():
                     for item in chat.get().sync_items():
                         author = str(getattr(item.author, "name", "")).strip()
                         text = str(getattr(item, "message", "")).strip()[:240]
                         if author and text:
                             self._enqueue(ChatMessage(platform="youtube", author=author, text=text))
-                    if self._stop_event.wait(1.0):
+                    if stop_event.wait(1.0):
                         return
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
                 logger.debug("[stream_chat] YouTube pytchat error (%s), retrying in 10s", e)
-                if self._stop_event.wait(10.0):
+                if stop_event.wait(10.0):
                     return
 
     def _resolve_youtube_chat_id(self) -> str:
         if self.youtube_live_chat_id:
             return self.youtube_live_chat_id
-        params = urllib.parse.urlencode({
+        params_dict = {
             "part": "liveStreamingDetails",
             "id": self.youtube_video_id,
-            "key": self.youtube_api_key,
-        })
-        data = _fetch_json(f"https://www.googleapis.com/youtube/v3/videos?{params}")
+        }
+        if self.youtube_api_key:
+            params_dict["key"] = self.youtube_api_key
+        params = urllib.parse.urlencode(params_dict)
+        data = _fetch_json(
+            f"https://www.googleapis.com/youtube/v3/videos?{params}",
+            headers=self._youtube_headers(),
+        )
         items = data.get("items") or []
         if not items:
             return ""
         return str(items[0].get("liveStreamingDetails", {}).get("activeLiveChatId", "")).strip()
 
-    def _youtube_api_worker(self) -> None:
+    def _youtube_api_worker(self, stop_event: threading.Event) -> None:
         page_token = ""
         chat_id = ""
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
                 if not chat_id:
                     chat_id = self._resolve_youtube_chat_id()
                     if not chat_id:
                         logger.debug("[stream_chat] YouTube activeLiveChatId not found; retrying in 15s")
-                        if self._stop_event.wait(15.0):
+                        if stop_event.wait(15.0):
                             return
                         continue
 
                 params_dict = {
                     "liveChatId": chat_id,
                     "part": "snippet,authorDetails",
-                    "key": self.youtube_api_key,
                 }
+                if self.youtube_api_key:
+                    params_dict["key"] = self.youtube_api_key
                 if page_token:
                     params_dict["pageToken"] = page_token
                 params = urllib.parse.urlencode(params_dict)
-                data = _fetch_json(f"https://www.googleapis.com/youtube/v3/liveChat/messages?{params}")
+                data = _fetch_json(
+                    f"https://www.googleapis.com/youtube/v3/liveChat/messages?{params}",
+                    headers=self._youtube_headers(),
+                )
                 page_token = data.get("nextPageToken", "")
 
                 for item in data.get("items") or []:
@@ -287,42 +372,50 @@ class StreamChatReader:
                         self._enqueue(ChatMessage(platform="youtube", author=author, text=text))
 
                 wait_sec = max(2.0, float(data.get("pollingIntervalMillis", 5000)) / 1000.0)
-                if self._stop_event.wait(wait_sec):
+                if stop_event.wait(wait_sec):
                     return
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
                 logger.debug("[stream_chat] YouTube API error (%s), retrying in 10s", e)
                 chat_id = ""
-                if self._stop_event.wait(10.0):
+                if stop_event.wait(10.0):
                     return
 
     # --- Kick (Pusher WebSocket) ---
     def _resolve_kick_chatroom_id(self) -> str:
         if self.kick_chatroom_id:
             return self.kick_chatroom_id
-        data = _fetch_json(f"https://kick.com/api/v2/channels/{urllib.parse.quote(self.kick_channel)}")
+        url = f"https://kick.com/api/v2/channels/{urllib.parse.quote(self.kick_channel)}"
+        token = self._oauth_token("kick")
+        if token:
+            try:
+                data = _fetch_json(url, headers={"Authorization": f"Bearer {token}"})
+                return str((data.get("chatroom") or {}).get("id", "")).strip()
+            except urllib.error.HTTPError:
+                logger.debug("[stream_chat] Kick OAuth request rejected; retrying without auth")
+        data = _fetch_json(url)
         return str((data.get("chatroom") or {}).get("id", "")).strip()
 
-    def _run_kick(self) -> None:
+    def _run_kick(self, stop_event: threading.Event) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            loop.run_until_complete(self._kick_worker())
+            loop.run_until_complete(self._kick_worker(stop_event))
         finally:
             loop.close()
 
-    async def _kick_worker(self) -> None:
+    async def _kick_worker(self, stop_event: threading.Event) -> None:
         chatroom_id = ""
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
                 if not chatroom_id:
                     chatroom_id = self._resolve_kick_chatroom_id()
                     if not chatroom_id:
                         logger.debug("[stream_chat] Kick chatroom ID not found; retrying in 10s")
-                        if self._stop_event.wait(10.0):
+                        if await self._wait_or_stop(stop_event, 10.0):
                             return
                         continue
 
-                async with websockets.connect(_KICK_PUSHER_URL, ping_interval=30) as ws:
+                async with websockets.connect(_KICK_PUSHER_URL, ping_interval=30, open_timeout=3) as ws:
                     await ws.send(json.dumps({
                         "event": "pusher:subscribe",
                         "data": {"auth": "", "channel": f"chatrooms.{chatroom_id}.v2"},
@@ -330,7 +423,7 @@ class StreamChatReader:
                     logger.info("[stream_chat] Connected to Kick chatroom %s", chatroom_id)
 
                     last_activity = time.monotonic()
-                    while not self._stop_event.is_set():
+                    while not stop_event.is_set():
                         try:
                             raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
                             last_activity = time.monotonic()
@@ -350,5 +443,5 @@ class StreamChatReader:
                             self._enqueue(msg)
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
                 logger.debug("[stream_chat] Kick disconnected (%s), retrying in 5s", e)
-                if self._stop_event.wait(5.0):
+                if await self._wait_or_stop(stop_event, 5.0):
                     return

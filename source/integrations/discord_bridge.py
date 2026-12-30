@@ -88,14 +88,23 @@ class DiscordBridge:
         """Start the background message-polling thread if reading is configured."""
         if not self.can_read or self._thread is not None:
             return
-        self._stop_event.clear()
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="discord-chat")
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._poll_loop,
+            args=(stop_event,),
+            daemon=True,
+            name="discord-chat",
+        )
         self._thread.start()
 
     def stop(self) -> None:
-        """Signal the polling thread to stop."""
+        """Signal the polling thread to stop and wait briefly for it to exit."""
         self._stop_event.set()
+        thread = self._thread
         self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
         """Drain up to max_items queued Discord messages without blocking."""
@@ -174,9 +183,9 @@ class DiscordBridge:
         channel = urllib.parse.quote(self.channel_id)
         return f"{_DISCORD_API_BASE}/channels/{channel}/messages?{urllib.parse.urlencode(params)}"
 
-    def _poll_loop(self) -> None:
+    def _poll_loop(self, stop_event: threading.Event) -> None:
         first_poll = True
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
                 req = urllib.request.Request(self._build_read_url(), headers=self._bot_headers())
                 with urllib.request.urlopen(req, timeout=10.0) as resp:
@@ -196,5 +205,5 @@ class DiscordBridge:
             except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
                 logger.debug("[discord_bridge] message poll failed: %s", e)
 
-            if self._stop_event.wait(self.poll_interval_sec):
+            if stop_event.wait(self.poll_interval_sec):
                 return

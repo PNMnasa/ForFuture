@@ -1,13 +1,15 @@
 """Minimal X (Twitter) API v2 integration using Python stdlib only.
 
-Configured entirely through environment variables so nothing runs unless set:
+Configured through environment variables or the in-app Connect Account flow:
 - Reading mentions/search into #lounge:
     X_BEARER_TOKEN    App-only or user Bearer token with tweet.read / users.read
+                      (falls back to a connected X OAuth session when blank)
     X_USER_ID         Numeric X user ID to poll mentions for (preferred)
     X_QUERY           Fallback recent-search query if X_USER_ID is unset
     X_POLL_INTERVAL_SEC  Poll interval in seconds (default 30, minimum 15)
 - Posting sprint updates when a project is pushed to main:
     X_USER_ACCESS_TOKEN  OAuth 2.0 user-context token with tweet.write scope
+                         (falls back to a connected X OAuth session when blank)
 """
 import json
 import logging
@@ -19,6 +21,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from .account_manager import AccountManager, resolve_access_token
 from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
@@ -50,11 +53,16 @@ def _parse_tweets_response(data: dict[str, Any]) -> tuple[list[ChatMessage], str
 class XBridge:
     """Reads X mentions/search results and posts sprint announcements via X API v2."""
 
-    def __init__(self, max_queue_size: int = 100):
+    def __init__(
+        self,
+        max_queue_size: int = 100,
+        account_manager: AccountManager | None = None,
+    ):
         self.bearer_token = os.getenv("X_BEARER_TOKEN", "").strip()
         self.user_access_token = os.getenv("X_USER_ACCESS_TOKEN", "").strip()
         self.user_id = os.getenv("X_USER_ID", "").strip()
         self.query = os.getenv("X_QUERY", "").strip()
+        self.account_manager = account_manager
 
         raw_interval = os.getenv("X_POLL_INTERVAL_SEC", "30").strip()
         try:
@@ -67,26 +75,41 @@ class XBridge:
         self._thread: threading.Thread | None = None
         self._since_id = ""
 
+    def _read_token(self) -> str:
+        return self.bearer_token or resolve_access_token(self.account_manager, "x")
+
+    def _post_token(self) -> str:
+        return self.user_access_token or resolve_access_token(self.account_manager, "x")
+
     @property
     def can_read(self) -> bool:
-        return bool(self.bearer_token and (self.user_id or self.query))
+        return bool(self._read_token() and (self.user_id or self.query))
 
     @property
     def can_post(self) -> bool:
-        return bool(self.user_access_token)
+        return bool(self._post_token())
 
     def start(self) -> None:
         """Start the background mention/search polling thread if configured."""
         if not self.can_read or self._thread is not None:
             return
-        self._stop_event.clear()
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="x-mentions")
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._poll_loop,
+            args=(stop_event,),
+            daemon=True,
+            name="x-mentions",
+        )
         self._thread.start()
 
     def stop(self) -> None:
-        """Signal the polling thread to stop."""
+        """Signal the polling thread to stop and wait briefly for it to exit."""
         self._stop_event.set()
+        thread = self._thread
         self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
         """Drain up to max_items queued X mentions without blocking."""
@@ -100,7 +123,8 @@ class XBridge:
 
     def post_tweet(self, text: str) -> str | None:
         """Post a tweet via X API v2; returns the tweet ID on success or None."""
-        if not self.can_post:
+        token = self._post_token()
+        if not token:
             return None
         payload = json.dumps({"text": text.strip()[:_MAX_TWEET_LEN]}).encode("utf-8")
         req = urllib.request.Request(
@@ -108,7 +132,7 @@ class XBridge:
             data=payload,
             method="POST",
             headers={
-                "Authorization": f"Bearer {self.user_access_token}",
+                "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
                 "User-Agent": _USER_AGENT,
             },
@@ -155,14 +179,17 @@ class XBridge:
             endpoint = f"{_X_API_BASE}/tweets/search/recent"
         return f"{endpoint}?{urllib.parse.urlencode(params)}"
 
-    def _poll_loop(self) -> None:
+    def _poll_loop(self, stop_event: threading.Event) -> None:
         first_poll = True
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
+            token = self._read_token()
+            if not token:
+                return
             try:
                 req = urllib.request.Request(
                     self._build_read_url(),
                     headers={
-                        "Authorization": f"Bearer {self.bearer_token}",
+                        "Authorization": f"Bearer {token}",
                         "User-Agent": _USER_AGENT,
                     },
                 )
@@ -179,5 +206,5 @@ class XBridge:
             except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
                 logger.debug("[x_bridge] mention poll failed: %s", e)
 
-            if self._stop_event.wait(self.poll_interval_sec):
+            if stop_event.wait(self.poll_interval_sec):
                 return

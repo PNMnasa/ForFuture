@@ -69,14 +69,23 @@ class OBSBridge:
         """Start the background OBS WebSocket client if configured."""
         if not self.is_configured or self._thread is not None:
             return
-        self._stop_event.clear()
-        self._thread = threading.Thread(target=self._run, daemon=True, name="obs-ws")
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._run,
+            args=(stop_event,),
+            daemon=True,
+            name="obs-ws",
+        )
         self._thread.start()
 
     def stop(self) -> None:
-        """Signal the OBS WebSocket thread to exit."""
+        """Signal the OBS WebSocket thread to exit and wait briefly for it."""
         self._stop_event.set()
+        thread = self._thread
         self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def send_request(self, request_type: str, request_data: dict[str, object] | None = None) -> bool:
         """Enqueue an OBS WebSocket v5 request without blocking."""
@@ -116,11 +125,20 @@ class OBSBridge:
         """Start or stop streaming in OBS."""
         return self.send_request("StartStream" if active else "StopStream")
 
-    def _run(self) -> None:
+    @staticmethod
+    async def _wait_or_stop(stop_event: threading.Event, seconds: float) -> bool:
+        deadline = asyncio.get_running_loop().time() + seconds
+        while asyncio.get_running_loop().time() < deadline:
+            if stop_event.is_set():
+                return True
+            await asyncio.sleep(0.1)
+        return stop_event.is_set()
+
+    def _run(self, stop_event: threading.Event) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            loop.run_until_complete(self._worker())
+            loop.run_until_complete(self._worker(stop_event))
         finally:
             loop.close()
 
@@ -146,22 +164,22 @@ class OBSBridge:
         reply = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
         return bool(reply.get("op") == 2)
 
-    async def _worker(self) -> None:
-        while not self._stop_event.is_set():
+    async def _worker(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
             try:
                 async with websockets.connect(self.url, ping_interval=20) as ws:
                     if not await self._identify(ws):
                         logger.warning("[obs_bridge] failed to identify with OBS at %s", self.url)
-                        if self._stop_event.wait(10.0):
+                        if await self._wait_or_stop(stop_event, 10.0):
                             return
                         continue
 
                     logger.info("[obs_bridge] connected to OBS WebSocket at %s", self.url)
-                    while not self._stop_event.is_set():
+                    while not stop_event.is_set():
                         try:
                             req_type, req_data = self._queue.get_nowait()
                         except queue.Empty:
-                            if self._stop_event.wait(0.25):
+                            if await self._wait_or_stop(stop_event, 0.25):
                                 return
                             continue
 
@@ -176,5 +194,5 @@ class OBSBridge:
                         await ws.send(json.dumps(envelope))
             except Exception as e:  # noqa: BLE001 - reconnect loop must survive OBS restarts/network blips
                 logger.debug("[obs_bridge] disconnected (%s), retrying in 5s", e)
-                if self._stop_event.wait(5.0):
+                if await self._wait_or_stop(stop_event, 5.0):
                     return

@@ -86,14 +86,23 @@ class VisionBridge:
         if not self.enabled or self._thread is not None:
             return
         self._require_local_runtime()
-        self._stop_event.clear()
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="vision-poll")
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._poll_loop,
+            args=(stop_event,),
+            daemon=True,
+            name="vision-poll",
+        )
         self._thread.start()
 
     def stop(self) -> None:
-        """Signal the vision polling thread to stop."""
+        """Signal the vision polling thread to stop and wait briefly for it to exit."""
         self._stop_event.set()
+        thread = self._thread
         self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
         """Drain up to max_items queued local vision observations without blocking."""
@@ -193,11 +202,11 @@ class VisionBridge:
             except queue.Full:
                 pass
 
-    def _poll_loop(self) -> None:
-        while not self._stop_event.is_set():
+    def _poll_loop(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
             b64 = self.capture_screen_b64()
             description = self.describe_image(b64)
             if description:
                 self._enqueue(description)
-            if self._stop_event.wait(self.poll_interval_sec):
+            if stop_event.wait(self.poll_interval_sec):
                 return

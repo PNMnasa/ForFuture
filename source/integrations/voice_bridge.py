@@ -8,7 +8,8 @@ Configured through environment variables:
 - TTS_ENABLED          Set to 1/true/yes/on to enable local TTS output
 - TTS_BACKEND          "pyttsx3" or "sapi" (Windows built-in System.Speech)
 - TTS_VOICE            Optional voice name/ID for the selected local backend
-- STT_ENABLED          Set to 1/true/yes/on to enable local STT listener
+- STT_ENABLED          Set to 1/true/yes/on to enable local file transcription
+                       (no microphone capture)
 - STT_BACKEND          "faster_whisper" (default, fully local)
 - STT_MODEL            Local Whisper model name or directory path (default "tiny")
 - STT_LANG             Optional language code (default "en")
@@ -44,7 +45,7 @@ def _is_truthy(name: str) -> bool:
 
 
 class VoiceBridge:
-    """Strictly local TTS speaker and STT transcriber with no cloud fallbacks."""
+    """Strictly local TTS speaker and explicit-file STT transcriber (no microphone capture)."""
 
     def __init__(self, max_queue_size: int = 50):
         self.tts_enabled = _is_truthy("TTS_ENABLED")
@@ -132,20 +133,29 @@ class VoiceBridge:
             )
 
     def start(self) -> None:
-        """Start local TTS worker when enabled; raise loudly if local backends are missing."""
-        self._stop_event.clear()
+        """Start local TTS worker or validate STT file transcription; fail loudly if missing."""
         if self.tts_enabled:
             self._require_local_tts()
-            if self._tts_thread is None:
-                self._tts_thread = threading.Thread(target=self._tts_loop, daemon=True, name="voice-tts")
-                self._tts_thread.start()
         if self.stt_enabled:
             self._require_local_stt()
+        if self.tts_enabled and self._tts_thread is None:
+            stop_event = threading.Event()
+            self._stop_event = stop_event
+            self._tts_thread = threading.Thread(
+                target=self._tts_loop,
+                args=(stop_event,),
+                daemon=True,
+                name="voice-tts",
+            )
+            self._tts_thread.start()
 
     def stop(self) -> None:
-        """Signal local voice worker threads to stop."""
+        """Signal local voice worker threads to stop and wait briefly for them."""
         self._stop_event.set()
+        thread = self._tts_thread
         self._tts_thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def speak_async(self, text: str) -> bool:
         """Queue text for asynchronous local speech synthesis; returns False if skipped."""
@@ -198,7 +208,7 @@ class VoiceBridge:
         raise RuntimeError(f"Local TTS backend {backend!r} is unavailable.")
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
-        """Drain up to max_items transcribed local voice messages without blocking."""
+        """Drain up to max_items queued local voice messages (no microphone listener)."""
         items: list[ChatMessage] = []
         for _ in range(max_items):
             try:
@@ -208,7 +218,7 @@ class VoiceBridge:
         return items
 
     def transcribe_file(self, audio_path: str) -> str:
-        """Transcribe an audio file using the strictly local faster-whisper model."""
+        """Transcribe an explicit local audio file using the strictly local model."""
         if not audio_path:
             raise ValueError("audio_path must not be empty.")
         if not Path(audio_path).is_file():
@@ -223,7 +233,7 @@ class VoiceBridge:
             raise RuntimeError(f"Local STT transcription failed: {e}") from e
 
     def _enqueue_stt(self, text: str) -> None:
-        msg = ChatMessage(platform="voice", author="mic", text=text[:240])
+        msg = ChatMessage(platform="voice", author="audio-file", text=text[:240])
         try:
             self._stt_queue.put_nowait(msg)
         except queue.Full:
@@ -236,8 +246,8 @@ class VoiceBridge:
             except queue.Full:
                 pass
 
-    def _tts_loop(self) -> None:
-        while not self._stop_event.is_set():
+    def _tts_loop(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
             try:
                 text = self._tts_queue.get(timeout=0.5)
             except queue.Empty:

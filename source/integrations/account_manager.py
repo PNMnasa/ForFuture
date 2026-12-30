@@ -571,3 +571,19 @@ class AccountManager:
 
         token_data = _post_form_json(spec.token_url, token_params)
         return _build_session(spec.platform, token_data, auth_method="oauth_pkce")
+
+
+def resolve_access_token(manager: AccountManager | None, platform: str) -> str:
+    """Return a valid OAuth access token from manager, or '' when unavailable.
+
+    Manual API keys/tokens in environment variables take precedence in callers;
+    this helper only supplies the Connect Account fallback and never raises into
+    a live integration.
+    """
+    if manager is None:
+        return ""
+    try:
+        return manager.get_valid_access_token(platform) or ""
+    except Exception as e:  # noqa: BLE001 - OAuth refresh failure must not crash a bridge
+        logger.debug("[account_manager] token lookup failed for %s: %s", platform, e)
+        return ""

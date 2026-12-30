@@ -2,10 +2,18 @@ import asyncio
 import json
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
-import websockets
+try:
+    import websockets
+except ImportError:
+    import types as _types
+    from typing import cast as _cast
+
+    websockets = _cast(_types.ModuleType, None)
+    del _cast, _types
 
 from ..config import VTUBER_TOKEN_PATH
 
@@ -22,6 +30,8 @@ class VTubeStudioBridge:
         self.last_sent: str | None = None
         self.connected = False
         self.enabled = (websockets is not None)
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
 
         # Map trạng thái trong AI Studio sang tên Hotkey bạn đặt trong VTube Studio
         self.state_to_hotkey = {
@@ -41,7 +51,30 @@ class VTubeStudioBridge:
         }
 
         if self.enabled:
-            threading.Thread(target=self._run_loop, daemon=True).start()
+            self.start()
+
+    def start(self) -> None:
+        """Start the VTube Studio reconnect loop if websockets is available."""
+        if not self.enabled or self._thread is not None:
+            return
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._run_loop,
+            args=(stop_event,),
+            daemon=True,
+            name="vtuber-ws",
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Signal the VTube Studio reconnect loop to stop and wait briefly for it."""
+        self._stop_event.set()
+        self.connected = False
+        thread = self._thread
+        self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def trigger_state(self, state_name: str) -> None:
         """Gọi hàm này từ bất kỳ luồng nào để đổi biểu cảm VTuber."""
@@ -51,7 +84,7 @@ class VTubeStudioBridge:
 
     def _load_token(self) -> str:
         try:
-            with open(self.token_file, "r", encoding="utf-8") as f:
+            with open(self.token_file, encoding="utf-8") as f:
                 return f.read().strip()
         except (OSError, UnicodeDecodeError):
             return ""
@@ -71,15 +104,27 @@ class VTubeStudioBridge:
             raise RuntimeError(f"unexpected VTS response for {request_id}: {msg.get('requestID')}")
         return msg
 
-    def _run_loop(self) -> None:
+    def _run_loop(self, stop_event: threading.Event) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(self._ws_worker())
+        try:
+            loop.run_until_complete(self._ws_worker(stop_event))
+        finally:
+            loop.close()
 
-    async def _ws_worker(self) -> None:
-        while True:
+    @staticmethod
+    async def _wait_or_stop(stop_event: threading.Event, seconds: float) -> bool:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if stop_event.is_set():
+                return True
+            await asyncio.sleep(0.1)
+        return stop_event.is_set()
+
+    async def _ws_worker(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
             try:
-                async with websockets.connect(self.ws_url, ping_interval=20) as ws:
+                async with websockets.connect(self.ws_url, ping_interval=20, open_timeout=3) as ws:
                     # 1. Xác thực Plugin với VTube Studio (chỉ hiện popup xin phép trên VTS đúng 1 lần đầu)
                     token = self._load_token()
                     if not token:
@@ -99,7 +144,8 @@ class VTubeStudioBridge:
                             self._save_token(token)
 
                     if not token:
-                        await asyncio.sleep(5.0)
+                        if await self._wait_or_stop(stop_event, 5.0):
+                            return
                         continue
 
                     await ws.send(json.dumps({
@@ -117,12 +163,13 @@ class VTubeStudioBridge:
                     self.connected = auth_res.get("data", {}).get("authenticated", False)
 
                     if not self.connected:
-                        await asyncio.sleep(5.0)
+                        if await self._wait_or_stop(stop_event, 5.0):
+                            return
                         continue
 
                     # 2. Chỉ gửi trạng thái mới nhất (tránh replay hàng loạt sau khi reconnect).
                     self.last_sent = None
-                    while self.connected:
+                    while self.connected and not stop_event.is_set():
                         hotkey_id = self.desired_state
                         if hotkey_id and hotkey_id != self.last_sent:
                             await ws.send(json.dumps({
@@ -141,4 +188,5 @@ class VTubeStudioBridge:
             except Exception:  # noqa: BLE001 - reconnect loop must survive any websocket/VTS failure
                 # Nếu chưa bật VTube Studio, tự động thử kết nối lại sau mỗi 5s mà không làm crash app
                 self.connected = False
-                await asyncio.sleep(5.0)
+                if await self._wait_or_stop(stop_event, 5.0):
+                    return

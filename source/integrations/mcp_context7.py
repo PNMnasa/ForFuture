@@ -1,11 +1,11 @@
 import asyncio
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-from mcp.types import TextContent
-
 
 async def _query_context7_async(library_name: str, topic: str) -> str:
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+    from mcp.types import TextContent
+
     server_params = StdioServerParameters(
         command="npx",
         args=["-y", "@upstash/context7-mcp@latest"],

@@ -1,9 +1,10 @@
 """Minimal GitHub REST API integration using Python stdlib only.
 
-Configured entirely through environment variables so nothing runs unless set:
+Configured through environment variables or the in-app Connect Account flow:
 - GITHUB_REPO               Target repository in 'owner/repo' format (required)
 - GITHUB_TOKEN              Optional for reading public repos; required to open
-                            sprint summary issues or read private repos
+                            sprint summary issues or read private repos. When
+                            blank, a connected GitHub OAuth session is used.
 - GITHUB_POLL_INTERVAL_SEC  Poll interval in seconds (default 30, minimum 15)
 """
 import json
@@ -15,6 +16,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+from .account_manager import AccountManager, resolve_access_token
 from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
@@ -78,9 +80,14 @@ def _parse_events(events: list[dict[str, Any]], seen_ids: set[str]) -> list[Chat
 class GitHubBridge:
     """Polls repository events into #lounge and opens summary issues on sprint ship."""
 
-    def __init__(self, max_queue_size: int = 100):
+    def __init__(
+        self,
+        max_queue_size: int = 100,
+        account_manager: AccountManager | None = None,
+    ):
         self.repo = os.getenv("GITHUB_REPO", "").strip().strip("/")
         self.token = os.getenv("GITHUB_TOKEN", "").strip()
+        self.account_manager = account_manager
 
         raw_interval = os.getenv("GITHUB_POLL_INTERVAL_SEC", "30").strip()
         try:
@@ -94,26 +101,38 @@ class GitHubBridge:
         self._seen_ids: set[str] = set()
         self._etag = ""
 
+    def _effective_token(self) -> str:
+        return self.token or resolve_access_token(self.account_manager, "github")
+
     @property
     def can_read(self) -> bool:
         return bool(self.repo and "/" in self.repo)
 
     @property
     def can_post(self) -> bool:
-        return bool(self.can_read and self.token)
+        return bool(self.can_read and self._effective_token())
 
     def start(self) -> None:
         """Start the background event-polling thread if GITHUB_REPO is configured."""
         if not self.can_read or self._thread is not None:
             return
-        self._stop_event.clear()
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True, name="github-events")
+        stop_event = threading.Event()
+        self._stop_event = stop_event
+        self._thread = threading.Thread(
+            target=self._poll_loop,
+            args=(stop_event,),
+            daemon=True,
+            name="github-events",
+        )
         self._thread.start()
 
     def stop(self) -> None:
-        """Signal the polling thread to stop."""
+        """Signal the polling thread to stop and wait briefly for it to exit."""
         self._stop_event.set()
+        thread = self._thread
         self._thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
 
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]:
         """Drain up to max_items queued GitHub events without blocking."""
@@ -131,8 +150,9 @@ class GitHubBridge:
             "User-Agent": _USER_AGENT,
             "X-GitHub-Api-Version": "2022-11-28",
         }
-        if self.token:
-            headers["Authorization"] = f"Bearer {self.token}"
+        token = self._effective_token()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         if extra:
             headers.update(extra)
         return headers
@@ -182,10 +202,10 @@ class GitHubBridge:
             except queue.Full:
                 pass
 
-    def _poll_loop(self) -> None:
+    def _poll_loop(self, stop_event: threading.Event) -> None:
         first_poll = True
         url = f"{_GITHUB_API_BASE}/repos/{self.repo}/events?per_page=15"
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
                 extra = {"If-None-Match": self._etag} if self._etag else None
                 req = urllib.request.Request(url, headers=self._headers(extra))
@@ -209,5 +229,5 @@ class GitHubBridge:
             except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
                 logger.debug("[github_bridge] event poll failed: %s", e)
 
-            if self._stop_event.wait(self.poll_interval_sec):
+            if stop_event.wait(self.poll_interval_sec):
                 return
