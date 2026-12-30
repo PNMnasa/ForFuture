@@ -1,12 +1,25 @@
+import importlib
 import json
+import logging
 import os
 import queue
 import random
 from typing import Any, ClassVar
 
-import numpy as np
-import sounddevice as sd
-import soundfile as sf
+logger = logging.getLogger(__name__)
+
+
+def _optional_module(name: str) -> Any:
+    try:
+        return importlib.import_module(name)
+    except (ImportError, OSError) as exc:
+        logger.warning("[typing_sound] optional dependency %s unavailable: %s", name, exc)
+        return None
+
+
+np: Any = _optional_module("numpy")
+sd: Any = _optional_module("sounddevice")
+sf: Any = _optional_module("soundfile")
 
 CHAR_MAP = {
     ' ': "Space", '\n': "Enter", '\r': "Enter", '\t': "Tab", '\b': "Backspace",
@@ -39,59 +52,82 @@ class AITypingSound:
         self._load(json_path, wav_path)
 
     def _load(self, json_path: str, wav_path: str | None = None) -> None:
-        with open(json_path, "r", encoding="utf-8") as f:
-            config = json.load(f)
+        if np is None or sd is None or sf is None:
+            logger.warning(
+                "[typing_sound] keyboard ASMR disabled: missing audio dependency "
+                "(install numpy, sounddevice and soundfile)"
+            )
+            return
 
-        if wav_path is None:
-            folder = os.path.dirname(os.path.abspath(json_path))
-            sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
-            wav_path = os.path.join(folder, sound_name)
-
-        data, sr = sf.read(wav_path, dtype="float32", always_2d=True)
-        channels = data.shape[1]
-
-        # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
         try:
-            sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
-        except (sd.PortAudioError, ValueError):
-            dev_info = sd.query_devices(kind="output")
-            target_sr = int(dev_info["default_samplerate"])
-            channels = min(channels, int(dev_info["max_output_channels"]))
-            data = data[:, :channels]
+            with open(json_path, "r", encoding="utf-8") as f:
+                config = json.load(f)
 
-            # Nội suy tuyến tính bằng numpy thuần (không cần scipy)
-            old_len = len(data)
-            new_len = int(old_len * target_sr / sr)
-            old_idx = np.linspace(0, old_len - 1, old_len)
-            new_idx = np.linspace(0, old_len - 1, new_len)
-            data = np.column_stack([np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(np.float32)
-            sr = target_sr
+            if wav_path is None:
+                folder = os.path.dirname(os.path.abspath(json_path))
+                sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
+                wav_path = os.path.join(folder, sound_name)
 
-        all_clips = []
-        for key_name, item in config.get("definitions", {}).items():
-            clips = []
-            for start_ms, end_ms in item.get("timing", []):
-                s = int((start_ms / 1000.0) * sr)
-                e = int((end_ms / 1000.0) * sr)
-                clip = np.ascontiguousarray(data[s:e])
-                if len(clip) > 0:
-                    clips.append(clip)
-                    all_clips.append(clip)
-            if clips:
-                self.key_slices[key_name] = tuple(clips)
+            data, sr = sf.read(wav_path, dtype="float32", always_2d=True)
+            channels = int(data.shape[1])
 
-        self.fallback_list = self.key_slices.get("KeyA", tuple(all_clips))
-        self.sample_rate = sr
+            # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
+            try:
+                sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
+            except (sd.PortAudioError, ValueError):
+                dev_info = sd.query_devices(kind="output")
+                target_sr = int(dev_info["default_samplerate"])
+                channels = max(1, min(channels, int(dev_info["max_output_channels"])))
+                data = data[:, :channels]
 
-        # Mở stream mặc định của hệ thống (an toàn nhất, không ép driver/latency)
-        self.stream = sd.OutputStream(
-            samplerate=sr,
-            channels=channels,
-            dtype="float32",
-            callback=self._callback
-        )
-        if self.stream is not None:
-            self.stream.start()
+                # Nội suy tuyến tính bằng numpy thuần (không cần scipy)
+                old_len = len(data)
+                new_len = max(1, int(old_len * target_sr / sr))
+                old_idx = np.linspace(0, old_len - 1, old_len)
+                new_idx = np.linspace(0, old_len - 1, new_len)
+                data = np.column_stack([np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(np.float32)
+                sr = target_sr
+                logger.info("[typing_sound] resampled key sounds to %d Hz (%d channel(s))", sr, channels)
+
+            all_clips = []
+            for key_name, item in config.get("definitions", {}).items():
+                clips = []
+                for start_ms, end_ms in item.get("timing", []):
+                    s = int((start_ms / 1000.0) * sr)
+                    e = int((end_ms / 1000.0) * sr)
+                    clip = np.ascontiguousarray(data[s:e])
+                    if len(clip) > 0:
+                        clips.append(clip)
+                        all_clips.append(clip)
+                if clips:
+                    self.key_slices[key_name] = tuple(clips)
+
+            self.fallback_list = self.key_slices.get("KeyA", tuple(all_clips))
+            self.sample_rate = int(sr)
+
+            # Mở stream mặc định của hệ thống (an toàn nhất, không ép driver/latency)
+            self.stream = sd.OutputStream(
+                samplerate=self.sample_rate,
+                channels=channels,
+                dtype="float32",
+                callback=self._callback
+            )
+            if self.stream is not None:
+                self.stream.start()
+            logger.info(
+                "[typing_sound] loaded %d key slices at %d Hz",
+                len(self.key_slices),
+                self.sample_rate,
+            )
+        except Exception as exc:  # noqa: BLE001 - optional audio must never crash the app
+            logger.warning(
+                "[typing_sound] keyboard ASMR disabled (%s: %s)",
+                type(exc).__name__,
+                exc,
+            )
+            self.stream = None
+            self.key_slices.clear()
+            self.fallback_list = ()
 
     def _callback(self, outdata: Any, frames: int, time_info: Any, status: Any) -> None:
         outdata.fill(0)
@@ -139,7 +175,7 @@ class AITypingSound:
 
     def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
-        if not ch or self.volume <= 0.01 or not self.fallback_list:
+        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:
             return
 
         needs_shift = ch.isupper() or ch in self.SHIFT_CHARS
@@ -156,7 +192,11 @@ class AITypingSound:
         self.cmd_queue.put_nowait((clip, delay))
 
     def close(self) -> None:
-        if self.stream:
-            self.stream.stop()
-            self.stream.close()
-            self.stream = None
+        stream = self.stream
+        self.stream = None
+        if stream is not None:
+            try:
+                stream.stop()
+                stream.close()
+            except Exception as exc:  # noqa: BLE001 - cleanup must never crash shutdown
+                logger.debug("[typing_sound] close failed: %s", exc)

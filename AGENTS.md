@@ -4,13 +4,15 @@ Instructions and project context for AI coding agents working in this repository
 
 ## Project Overview
 
-A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama_cpp` GGUF models pair-program in real time (`@Coder` & `@Reviewer` in `#pair`) while a background worker chats in `#lounge` (`@PM`, `@Intern`, and optional live external feeds). It synthesizes mechanical-keyboard sounds (`sounddevice`), ambient rain audio (Windows `winmm` MCI), simulated weather/clock/git history, and optional VTube Studio avatar hotkeys.
+A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama_cpp` GGUF models pair-program in real time (`@Coder` & `@Reviewer` in `#pair`) while a background worker chats in `#lounge` (`@PM`, `@Intern`, and optional live external feeds). It synthesizes mechanical-keyboard sounds (`sounddevice`), ambient rain audio (Windows `winmm` MCI on Windows, portable `sounddevice`/`soundfile` elsewhere), simulated weather/clock/git history, and optional VTube Studio avatar hotkeys. Logging is configured centrally (stderr + rotating `keysound.log`, `LOG_LEVEL`/`LOG_FILE`).
 
 ## Repository Layout
 
 - `main.py` — Application entry point; initializes audio, weather, optional bridges, Tk root, and `AppRuntime`.
 - `ROADMAP.md` — Project roadmap (shipped, next, open decisions, exploring); mirrored on the static website at `website/roadmap.html`.
-- `source/config.py` — Single source of truth for all absolute file paths (`PROJECT_ROOT`-relative so `main.py` works from any cwd).
+- `CONTRIBUTING.md` — Contributor setup, verification commands, ground rules, commit format, and good first issues.
+- `source/config.py` — Single source of truth for all absolute file paths (`PROJECT_ROOT`-relative so `main.py` works from any cwd), including `LOG_FILE_PATH`.
+- `source/logging_setup.py` — Idempotent root logging setup (`configure_logging()`): stderr handler plus rotating UTF-8 `keysound.log`, controlled by `LOG_LEVEL` and `LOG_FILE`; configured in `main.py`.
 - `source/runtime.py` — `AppRuntime` managing worker threads, shutdown, and live soft restart (`reload_app()` / `Ctrl+R`).
 - `source/core/`
   - `ai_engine.py` — Main coding sprint worker (`stream_ai_coding`) and character-by-character editor streaming (`write_file_stream`); re-exports `close_active_stream`/`init_models_auto` from `llm_engine` and `independent_lounge_chatter` from `lounge_worker`.
@@ -30,7 +32,7 @@ A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama
   - `vtuber_bridge.py` — Optional VTube Studio WS bridge; auto-disables if `websockets` is missing.
   - `mcp_context7.py`, `mcp_bridge.py` — Context7 docs via `npx`; `mcp` imports are lazy and failures degrade to no docs.
   - `voice_bridge.py`, `vision_bridge.py`, `obs_bridge.py` — Strictly local TTS and explicit-file STT transcription (no microphone capture), local vision, and OBS WebSocket v5.
-- `source/shared/` — `audio_player.py` (`WindowsMCIPlayer`), `virtual_clock.py` (`VirtualClock`).
+- `source/shared/` — `audio_player.py` (`WindowsMCIPlayer`, `SoundDevicePlayer`, `create_audio_player()` platform factory), `virtual_clock.py` (`VirtualClock`).
 - `source/ui/` — Three-column Tkinter IDE (`studio_ui.py`), browser pane, account/OAuth dialog, and supporting panes/helpers.
 - `assets/` — Git submodule (`ForFuture-assets`) holding keyboard and rain WAVs (`git submodule update --init --recursive`).
 - `models/` — Gitignored local `.gguf` model files (filenames configured in `source/config.py`).
@@ -88,7 +90,8 @@ python -m compileall -q main.py source/ experiments/
    - Optional feed/posting bridges (`stream_chat`, `x_bridge`, `github_bridge`, `discord_bridge`, `obs_bridge`, `voice_bridge`, `vision_bridge`, `vtuber_bridge`) must stay inactive or degrade safely when credentials, required URLs, or optional libraries (`websockets`, `mcp`, etc.) are absent. Network/subprocess failures must never crash the app.
    - Browser lookup and local SQLite memory are enabled by default and must still degrade safely offline/missing dependencies. VTube Studio is optional: it auto-disables when `websockets` is unavailable. Context7 imports `mcp` lazily and skips docs when `npx`/MCP is unavailable.
    - Keep stdlib-only bridges (`github_bridge.py`, `x_bridge.py`) free of third-party dependencies.
-   - Platform-specific code (e.g., `winmm` MCI in `source/shared/audio_player.py`) must guard with `os.name == "nt"` so non-Windows environments continue to run cleanly.
+   - Platform-specific code (e.g., `winmm` MCI in `source/shared/audio_player.py`) must guard with `os.name == "nt"` so non-Windows environments continue to run cleanly; non-Windows ambient audio uses the portable `sounddevice` player.
+   - Use module loggers (`logging.getLogger(__name__)`) for info/warnings/errors instead of `print()`; logging setup must stay idempotent across soft reloads.
 
 ## Unresolved Issues
 

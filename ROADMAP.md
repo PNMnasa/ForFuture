@@ -8,7 +8,8 @@ Where **AI Vtuber Coding ASMR** is today and what comes next. This roadmap track
 ## Shipped
 
 - **Local pair-programming loop** — @Coder generates a blueprint, scaffolds a repo, looks up docs, streams every file character by character, @Reviewer audits it with an optional revision pass, then the branch is merged and pushed. Static fallbacks cover unusable model output.
-- **Mechanical keyboard ASMR & ambience** — a 16-voice `sounddevice` mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and occasional corrected typos, alongside simulated weather, ambient rain (Windows `winmm` MCI) and a virtual clock.
+- **Mechanical keyboard ASMR & ambience** — a 16-voice `sounddevice` mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and occasional corrected typos, alongside simulated weather, cross-platform ambient rain and a virtual clock.
+- **Cross-platform audio & structured logging** — ambient rain uses Windows `winmm` MCI on Windows and a portable `sounddevice`/`soundfile` loop player elsewhere, degrading with a logged warning when the file, device or libraries are missing; keyboard ASMR disables safely when its audio dependencies are absent. Root logging writes timestamped `DEBUG`/`INFO`/`WARNING`/`ERROR` lines to stderr and a rotating `keysound.log` (`LOG_LEVEL`/`LOG_FILE`), replacing the remaining `print()` call sites.
 - **Fake git, terminal & local `gh`** — branches, commits, merges, diff stats, `git log --graph` output and a stateful simulated `gh` CLI that persists repos and issues to a local gitignored JSON file and never runs the real binary or GitHub API.
 - **24/7 `#lounge` worker** — @PM and @Intern banter, live-feed draining and viewer commands (`!help`, `!status`, `!weather`, `!rain`, `!coffee`, `!stretch`).
 - **Optional streaming & desktop bridges** — Twitch/YouTube/Kick chat, X, GitHub, Discord, VTube Studio, OBS WebSocket v5, Context7 MCP, strictly local TTS/STT and vision, and read-only browser lookup with headed Firefox tabs. Missing credentials, URLs or libraries degrade cleanly.
@@ -18,8 +19,6 @@ Where **AI Vtuber Coding ASMR** is today and what comes next. This roadmap track
 ## Next
 
 - **Wire local memory recall into prompts** — `StudioMemory` already stores sprint facts and chat lines and ships tested recall helpers, but workers only write today. Feed relevant facts and context snippets into @Coder, @Reviewer and `#lounge` prompts, with tests proving writes become recalled context.
-- **Cross-platform rain audio** — ambient rain currently relies on Windows `winmm` MCI and is silent elsewhere. Add a portable playback fallback (for example through `sounddevice`) while keeping the existing Windows path.
-
 ## Decision needed
 
 These documented unresolved issues block follow-on work until an explicit decision is made and docs/tests are aligned:
@@ -36,4 +35,4 @@ These documented unresolved issues block follow-on work until an explicit decisi
 
 ## Contributing
 
-Have an idea or want to pick something up? Open an issue using the repository's issue templates and mention the roadmap item you want to work on. Keep the architectural invariants and verification commands in [AGENTS.md](AGENTS.md) in mind.
+Have an idea or want to pick something up? Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification commands, ground rules and a few good first issues, then open an issue using the repository's issue templates and mention the roadmap item you want to work on. Keep the architectural invariants in [AGENTS.md](AGENTS.md) in mind.

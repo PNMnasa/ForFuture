@@ -68,6 +68,7 @@ def close_active_stream() -> None:
 # running instance.
 MODULE_ORDER = (
     "source.config",
+    "source.logging_setup",
     "source.shared.audio_player",
     "source.shared.virtual_clock",
     "source.core.delay",
@@ -240,10 +241,12 @@ class AppRuntime:
 
     def start(self) -> None:
         """Start both workers and any configured external integrations."""
+        logger.info("[runtime] starting integrations and workers")
         self._start_integrations()
         with self._state_lock:
             self._start_coding_locked()
             self._start_lounge_locked()
+        logger.info("[runtime] startup complete")
 
     def _start_coding_locked(self) -> None:
         self.coding_stop = threading.Event()
@@ -332,7 +335,8 @@ class AppRuntime:
             globals()["independent_lounge_chatter"] = engine.independent_lounge_chatter
             globals()["close_active_stream"] = engine.close_active_stream
             return True
-        except Exception as e:  # noqa: BLE001 - reload runs freshly edited code; any failure keeps the running app alive
+        except Exception as e:
+            logger.exception("[runtime] code reload failed; keeping the running app alive")
             self.studio.push_term_line(
                 f"[runtime] code reload failed ({e}); restored models and kept current UI/workers.\n",
                 "out",
@@ -381,6 +385,7 @@ class AppRuntime:
             return False
         if threading.current_thread() is not threading.main_thread():
             # Tk widgets may only be touched on the main thread; enqueue a request.
+            logger.info("[runtime] reload requested from worker thread; queued for UI thread")
             self.studio.push_reload_request()
             return True
 
@@ -389,7 +394,9 @@ class AppRuntime:
                 if self.shutdown_event.is_set():
                     return False
 
+            logger.info("[runtime] soft reload starting")
             if not self._stop_workers():
+                logger.warning("[runtime] workers did not stop in time; reload skipped")
                 self.studio.push_term_line(
                     "[runtime] workers did not stop in time; reload skipped.\n", "out"
                 )
@@ -407,6 +414,7 @@ class AppRuntime:
 
             rebuild_ok = self._rebuild_ui()
             if rebuild_ok:
+                logger.info("[runtime] soft reload complete; models kept in memory")
                 self.studio.push_term_line(
                     "[runtime] Reloaded from disk — models kept in memory.\n", "out"
                 )
@@ -425,10 +433,12 @@ class AppRuntime:
 
     def shutdown(self) -> None:
         """Stop workers and integrations and cancel active generation."""
+        logger.info("[runtime] shutdown requested")
         self.shutdown_event.set()
         self._stop_workers()
         self._stop_integrations()
         close_active_stream()
+        logger.info("[runtime] shutdown complete")
 
 
 def set_runtime(runtime: AppRuntime) -> None:

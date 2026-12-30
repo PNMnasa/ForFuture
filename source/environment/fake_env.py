@@ -1,10 +1,13 @@
 import hashlib
+import logging
 import random
 import time
 from dataclasses import dataclass
 from typing import ClassVar, TypedDict
 
-from source.shared.audio_player import WindowsMCIPlayer
+from source.shared.audio_player import create_audio_player
+
+logger = logging.getLogger(__name__)
 
 
 class WeatherDict(TypedDict):
@@ -53,7 +56,7 @@ class VirtualWeather:
         self.index = 0
         self.last_change = time.monotonic()
         self.change_interval_sec = change_interval_sec
-        self.player = WindowsMCIPlayer(rain_sound_path, volume_percent=volume_percent)
+        self.player = create_audio_player(rain_sound_path, volume_percent=volume_percent)
         self.sync_rain_audio()
 
     @property
@@ -63,24 +66,29 @@ class VirtualWeather:
     def sync_rain_audio(self) -> None:
         """Chỉ phát tiếng mưa khi trạng thái hiện tại có mưa."""
         if self.state.is_raining:
-            self.player.play_loop()
+            if not self.player.play_loop():
+                logger.warning("[weather] rain audio unavailable for state %s", self.state.name)
         else:
             self.player.stop()
 
     def stop_audio(self) -> None:
+        logger.info("[weather] stopping ambient audio")
         self.player.close()
 
     def cycle_weather(self) -> WeatherDict:
         """Advance immediately to the next weather state and sync rain audio."""
         self.index = (self.index + 1) % len(self.WEATHER_STATES)
         self.last_change = time.monotonic()
+        logger.info("[weather] state changed to %s (%s)", self.state.name, self.state.temp)
         self.sync_rain_audio()
         return self.current()
 
     def set_rain_enabled(self, enabled: bool) -> None:
         """Manually start or pause the ambient rain loop."""
+        logger.info("[weather] manual rain %s", "enabled" if enabled else "disabled")
         if enabled:
-            self.player.play_loop()
+            if not self.player.play_loop():
+                logger.warning("[weather] rain audio could not be started")
         else:
             self.player.stop()
 
@@ -94,6 +102,7 @@ class VirtualWeather:
         if time.monotonic() - self.last_change > self.change_interval_sec:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)
             self.last_change = time.monotonic()
+            logger.info("[weather] auto-cycled to %s (%s)", self.state.name, self.state.temp)
             self.sync_rain_audio()
 
         s = self.state

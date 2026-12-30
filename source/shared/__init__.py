@@ -1,1 +1,1 @@
-"""Shared utilities: Windows MCI audio player and the virtual studio clock."""
+"""Shared utilities: ambient audio players (MCI/portable) and the virtual studio clock."""

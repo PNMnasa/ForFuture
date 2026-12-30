@@ -1,4 +1,7 @@
 import asyncio
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 async def _query_context7_async(library_name: str, topic: str) -> str:
@@ -47,5 +50,5 @@ def fetch_context7_docs(library_name: str, topic: str) -> str:
     try:
         return asyncio.run(asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0))
     except Exception as e:  # noqa: BLE001 - MCP/subprocess failures all degrade to "no docs" (empty string)
-        print(f"[mcp:context7] fetch failed ({type(e).__name__}): {e}")
+        logger.warning("[mcp:context7] fetch failed (%s): %s", type(e).__name__, e)
         return ""

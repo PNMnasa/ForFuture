@@ -96,7 +96,7 @@ class MCPClientBridge:
             contents = result["result"].get("content", [])
             return "\n".join(c.get("text", "") for c in contents if c.get("type") == "text")
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
-            print(f"[mcp_bridge] call_tool failed ({type(e).__name__}): {e}")
+            logger.warning("[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e)
             return ""
         finally:
             if proc is not None:

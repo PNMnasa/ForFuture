@@ -84,7 +84,12 @@
 
             <article class="roadmap-item">
               <h3>Mechanical keyboard ASMR &amp; ambience</h3>
-              <p>A 16-voice <code>sounddevice</code> mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and corrected typos, alongside simulated weather, ambient rain (Windows <code>winmm</code> MCI) and a virtual clock.</p>
+              <p>A 16-voice <code>sounddevice</code> mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and corrected typos, alongside simulated weather, cross-platform ambient rain and a virtual clock.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Cross-platform audio &amp; structured logging</h3>
+              <p>Ambient rain plays through Windows <code>winmm</code> MCI on Windows and a portable <code>sounddevice</code>/<code>soundfile</code> loop player elsewhere. Root logging writes timestamped <code>INFO</code>/<code>WARNING</code>/<code>ERROR</code> lines to stderr and a rotating <code>keysound.log</code> (<code>LOG_LEVEL</code>/<code>LOG_FILE</code>).</p>
             </article>
 
             <article class="roadmap-item">
@@ -125,11 +130,6 @@
             <article class="roadmap-item">
               <h3>Wire local memory recall into prompts</h3>
               <p><code>StudioMemory</code> already stores sprint facts and chat lines and ships tested recall helpers, but workers only write today. Feed relevant facts and context snippets into @Coder, @Reviewer and <code>#lounge</code> prompts, with tests proving writes become recalled context.</p>
-            </article>
-
-            <article class="roadmap-item">
-              <h3>Cross-platform rain audio</h3>
-              <p>Ambient rain currently relies on Windows <code>winmm</code> MCI and is silent elsewhere. Add a portable playback fallback (for example through <code>sounddevice</code>) while keeping the existing Windows path.</p>
             </article>
           </div>
         </div>
@@ -189,6 +189,8 @@
           Read more:
           <a href="https://github.com/PNMnasa/ForFuture/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a>
           ·
+          <a href="https://github.com/PNMnasa/ForFuture/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING.md</a>
+          ·
           <a href="https://github.com/PNMnasa/ForFuture/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
           ·
           <a href="https://github.com/PNMnasa/ForFuture/issues/new/choose" target="_blank" rel="noopener">Open an issue</a>
@@ -240,6 +242,7 @@
         <a href="roadmap.html">Roadmap</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/ROADMAP.md" target="_blank" rel="noopener">Roadmap docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">VTube setup</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">License</a>

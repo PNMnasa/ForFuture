@@ -22,5 +22,6 @@ websockets
 
 # External, non-Python requirements:
 # - Node.js + npx: fetches @upstash/context7-mcp@latest at runtime
-# - Windows: winmm (mciSendString) for rain audio in source/environment/fake_env.py
+# - Rain audio: Windows uses built-in winmm (mciSendString); other platforms use
+#   sounddevice/soundfile (on Linux install PortAudio, e.g. libportaudio2)
 # - The .gguf model files in ./models (gitignored)

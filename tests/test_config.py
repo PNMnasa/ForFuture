@@ -23,6 +23,7 @@ class TestConfigPaths(unittest.TestCase):
             config.CODE_MODEL_PATH,
             config.CHAT_MODEL_PATH,
             config.VTUBER_TOKEN_PATH,
+            config.LOG_FILE_PATH,
         ]
         for path in paths:
             self.assertTrue(path.is_absolute(), f"{path} should be absolute")

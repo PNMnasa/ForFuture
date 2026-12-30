@@ -18,6 +18,8 @@ RAIN_WAV_PATH = RAIN_DIR / "WE Heavy Inside Rain 1.wav"
 CODE_MODEL_PATH = MODELS_DIR / "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
 CHAT_MODEL_PATH = MODELS_DIR / "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 
+LOG_FILE_PATH = PROJECT_ROOT / "keysound.log"
+
 VTUBER_TOKEN_PATH = PROJECT_ROOT / "vts_token.txt"
 MEMORY_DB_PATH = PROJECT_ROOT / "memory.db"
 FAKE_GH_STATE_PATH = PROJECT_ROOT / "fake_gh_state.json"

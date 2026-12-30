@@ -21,7 +21,7 @@ git submodule update --init --recursive
 - The GGUF models in `models/` (gitignored — download separately)
 - Node.js + `npx` for Context7 docs via MCP (optional — lookup is skipped if unavailable)
 - Mozilla Firefox for visible headed browser lookup searches (optional — lookups still run without opening tabs)
-- Windows for the simulated rain audio (`winmm` MCI); other platforms run without it
+- Cross-platform rain audio: Windows uses `winmm` MCI, other platforms use `sounddevice`/`soundfile` (on Linux install PortAudio)
 - VTube Studio (optional — the bridge disables itself if `websockets` is absent or VTS is offline)
 
 ## Model
@@ -54,8 +54,10 @@ python experiments/sd15_cpu.py
 .
 ├── main.py                  # application entry point
 ├── ROADMAP.md               # shipped, next, open decisions, exploring
+├── CONTRIBUTING.md          # setup, checks, ground rules, good first issues
 ├── source/                  # application package
-│   ├── config.py            # all absolute paths (assets, models, token)
+│   ├── config.py            # all absolute paths (assets, models, log file, token)
+│   ├── logging_setup.py     # console + rotating file logging (LOG_LEVEL, LOG_FILE)
 │   ├── runtime.py           # AppRuntime: worker threads + reload_app()
 │   ├── core/                # ai_engine, ai_typing_sound, delay, fake_gh_cli,
 │   │                        # llm_engine, lounge_worker, memory, sprint_agents,
@@ -65,7 +67,7 @@ python experiments/sd15_cpu.py
 │   │                        # github_bridge, discord_bridge, vtuber_bridge,
 │   │                        # mcp_bridge, mcp_context7, voice_bridge,
 │   │                        # vision_bridge, obs_bridge
-│   ├── shared/              # audio_player (Windows MCI), virtual_clock
+│   ├── shared/              # audio_player (Windows MCI / portable sounddevice), virtual_clock
 │   └── ui/                  # studio_ui (Tkinter IDE), browser pane, accounts dialog
 ├── assets/
 │   ├── keyboard/            # key-sound config + concatenated WAV
@@ -182,9 +184,27 @@ Call it from the main thread; calls from another thread are marshalled onto the 
 
 All runtime paths are centralized in `source/config.py`, so `main.py` works from any current directory. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for threading and data flow.
 
+## Logging
+
+`main.py` calls `source.logging_setup.configure_logging()`, which writes timestamped
+`DEBUG`/`INFO`/`WARNING`/`ERROR` lines to stderr and to a rotating UTF-8
+`keysound.log` (1 MB, 3 backups) in the project root. Configure it with environment
+variables:
+
+- `LOG_LEVEL` — `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, `CRITICAL`, or a numeric level.
+- `LOG_FILE` — custom log path; set to `off`/`0` to log to stderr only.
+
+Optional bridges, audio, and integrations log warnings and degrade gracefully instead
+of printing to stdout or crashing the app.
+
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) for what ships today, what is next, the open decisions still blocking follow-on work, and ideas being explored. The same roadmap is published on the [project website](https://pnmnasa.github.io/ForFuture/roadmap.html).
+
+## Contributing
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the verification
+commands, architectural ground rules, and a few labeled good first issues.
 
 ## License
 

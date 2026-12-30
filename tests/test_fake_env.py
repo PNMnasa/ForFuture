@@ -29,7 +29,7 @@ class TestFakeGitRepo(unittest.TestCase):
 
 class TestVirtualWeather(unittest.TestCase):
     def test_cycle_weather_and_volume_clamping(self) -> None:
-        with patch("source.environment.fake_env.WindowsMCIPlayer") as mock_player_cls:
+        with patch("source.environment.fake_env.create_audio_player") as mock_player_cls:
             weather = VirtualWeather("rain.wav", volume_percent=20, change_interval_sec=600.0)
             mock_player = mock_player_cls.return_value
 

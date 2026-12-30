@@ -1,4 +1,6 @@
 """Entry point for the AI Coding ASMR Studio."""
+import logging
+import sys
 import tkinter as tk
 
 from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
@@ -15,11 +17,17 @@ from source.integrations.vision_bridge import VisionBridge
 from source.integrations.voice_bridge import VoiceBridge
 from source.integrations.vtuber_bridge import VTubeStudioBridge
 from source.integrations.x_bridge import XBridge
+from source.logging_setup import configure_logging
 from source.runtime import AppRuntime, set_runtime
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
 
+logger = logging.getLogger("keysound.main")
+
 if __name__ == "__main__":
+    configure_logging()
+    logger.info("Starting AI Vtuber Coding ASMR Studio on %s", sys.platform)
+
     sfx = AITypingSound(
         json_path=str(KEYBOARD_CONFIG_PATH),
         wav_path=str(KEYBOARD_WAV_PATH),
@@ -62,6 +70,7 @@ if __name__ == "__main__":
     set_runtime(runtime)
 
     def shutdown_app() -> None:
+        logger.info("Shutting down AI Vtuber Coding ASMR Studio")
         runtime.shutdown()
         sfx.close()
         weather.stop_audio()
@@ -69,9 +78,12 @@ if __name__ == "__main__":
         root.destroy()
 
     root.protocol("WM_DELETE_WINDOW", shutdown_app)
+    logger.info("Runtime and UI initialized; starting workers")
     runtime.start()
 
     try:
         root.mainloop()
     except KeyboardInterrupt:
+        logger.warning("Keyboard interrupt received; shutting down")
         shutdown_app()
+    logger.info("Studio stopped")
