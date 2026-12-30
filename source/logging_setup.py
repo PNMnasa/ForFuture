@@ -8,8 +8,6 @@ Environment variables:
 - ``LOG_FILE``   Optional log file path. Set to ``off``/``0``/empty to disable
                  the file handler; defaults to ``source.config.LOG_FILE_PATH``.
 """
-from __future__ import annotations
-
 import logging
 import os
 import sys

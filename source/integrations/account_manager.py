@@ -459,7 +459,7 @@ class AccountManager:
             raise RuntimeError(f"Invalid device-code response from {spec.display_name}.")
 
         logger.info(
-            "[account_manager] %s device code %s — opening browser at %s",
+            "[account_manager] %s device code %s - opening browser at %s",
             spec.display_name,
             user_code,
             verify_url,

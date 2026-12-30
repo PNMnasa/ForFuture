@@ -27,7 +27,6 @@ try:
     _ENGINE_ERRORS = (OSError, ValueError, chess.engine.EngineError)
 except ImportError:
     HAS_PYTHON_CHESS = False
-    chess = None  # type: ignore[assignment]
     _ENGINE_ERRORS = (OSError, ValueError)
 
 
@@ -604,14 +603,14 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple:
 
 
 # ==============================================================================
-# VÒNG LẶP LEO THÁP: AI (TRẮNG) VS CÁ KHO (ĐEN) — AI THẮNG THÌ TĂNG LEVEL
+# VÒNG LẶP LEO THÁP: AI (TRẮNG) VS CÁ KHO (ĐEN) - AI THẮNG THÌ TĂNG LEVEL
 # ==============================================================================
 def run_gauntlet():
     boss = CaKhoBoss(level=START_CA_KHO_LEVEL)
     ai_wins, boss_wins, draws = 0, 0, 0
 
     print("=" * 68)
-    print(f"🔥 AI ({MODEL_NAME}) VS CÁ KHO — LEO THÁP TĂNG CẤP")
+    print(f"🔥 AI ({MODEL_NAME}) VS CÁ KHO - LEO THÁP TĂNG CẤP")
     print(f"🐟 Boss khởi điểm: {boss.engine_label}")
     print("=" * 68)
 

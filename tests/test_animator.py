@@ -1,6 +1,5 @@
-from __future__ import annotations
-
-from typing import Any
+import tkinter as tk
+from typing import Any, cast
 
 from source.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
 
@@ -27,7 +26,7 @@ class Clock:
 def make(enabled: bool = True) -> tuple[Animator, Clock, FakeRoot]:
     clock = Clock()
     root = FakeRoot()
-    return Animator(root, clock=clock, enabled=enabled), clock, root  # type: ignore[arg-type]
+    return Animator(cast(tk.Misc, root), clock=clock, enabled=enabled), clock, root
 
 
 def test_easing_bounds() -> None:

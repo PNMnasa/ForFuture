@@ -24,7 +24,7 @@ class AICodingASMRStudio:
         self.root = root
         self.fake_clock = fake_clock
         self.weather = weather
-        self.root.title("AI Coding ASMR Studio — Fake Git & Dev Team")
+        self.root.title("AI Coding ASMR Studio - Fake Git & Dev Team")
         self.root.geometry("1360x760")
         self.root.configure(bg="#18181b")
 

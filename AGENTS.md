@@ -8,36 +8,36 @@ A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama
 
 ## Repository Layout
 
-- `main.py` — Application entry point; initializes audio, weather, optional bridges, Tk root, and `AppRuntime`.
-- `ROADMAP.md` — Project roadmap (shipped, next, open decisions, exploring); mirrored on the static website at `website/roadmap.html`.
-- `CONTRIBUTING.md` — Contributor setup, verification commands, ground rules, commit format, and good first issues.
-- `source/config.py` — Single source of truth for all absolute file paths (`PROJECT_ROOT`-relative so `main.py` works from any cwd), including `LOG_FILE_PATH`.
-- `source/logging_setup.py` — Idempotent root logging setup (`configure_logging()`): stderr handler plus rotating UTF-8 `keysound.log`, controlled by `LOG_LEVEL` and `LOG_FILE`; configured in `main.py`.
-- `source/runtime.py` — `AppRuntime` managing worker threads, shutdown, and live soft restart (`reload_app()` / `Ctrl+R`).
+- `main.py` - Application entry point; initializes audio, weather, optional bridges, Tk root, and `AppRuntime`.
+- `ROADMAP.md` - Project roadmap (shipped, next, open decisions, exploring); mirrored on the static website at `website/roadmap.html`.
+- `CONTRIBUTING.md` - Contributor setup, verification commands, ground rules, commit format, and good first issues.
+- `source/config.py` - Single source of truth for all absolute file paths (`PROJECT_ROOT`-relative so `main.py` works from any cwd), including `LOG_FILE_PATH`.
+- `source/logging_setup.py` - Idempotent root logging setup (`configure_logging()`): stderr handler plus rotating UTF-8 `keysound.log`, controlled by `LOG_LEVEL` and `LOG_FILE`; configured in `main.py`.
+- `source/runtime.py` - `AppRuntime` managing worker threads, shutdown, and live soft restart (`reload_app()` / `Ctrl+R`).
 - `source/core/`
-  - `ai_engine.py` — Main coding sprint worker (`stream_ai_coding`) and character-by-character editor streaming (`write_file_stream`); re-exports `close_active_stream`/`init_models_auto` from `llm_engine` and `independent_lounge_chatter` from `lounge_worker`.
-  - `llm_engine.py` — Owns `code_llm`/`chat_llm`, `llama_cpp` model loading, thread locks, abort flag, and safe JSON/text extraction.
-  - `lounge_worker.py` — 24/7 `#lounge` worker (`independent_lounge_chatter`).
-  - `memory.py` — `StudioMemory` local SQLite store for facts and chat lines (writes only; recall wiring is unresolved, see below).
-  - `fake_gh_cli.py` — Local simulated `gh` CLI state (no real binary/HTTP calls).
-  - `sprint_agents.py` — LLM-driven project blueprint generation and `@Reviewer` code review with static fallbacks.
-  - `terminal_simulator.py` — Simulated terminal typing, project scaffolding, and fake git CLI output.
-  - `ai_typing_sound.py` — Keystroke audio slicer and 16-voice `sounddevice` mixer.
-  - `delay.py` — QWERTY distance map and realistic typing cadence (`calc_typing_delay`).
-- `source/environment/fake_env.py` — `VirtualWeather`, `FakeGitRepo`, and fallback chat pools.
+  - `ai_engine.py` - Main coding sprint worker (`stream_ai_coding`) and character-by-character editor streaming (`write_file_stream`); re-exports `close_active_stream`/`init_models_auto` from `llm_engine` and `independent_lounge_chatter` from `lounge_worker`.
+  - `llm_engine.py` - Owns `code_llm`/`chat_llm`, `llama_cpp` model loading, thread locks, abort flag, and safe JSON/text extraction.
+  - `lounge_worker.py` - 24/7 `#lounge` worker (`independent_lounge_chatter`).
+  - `memory.py` - `StudioMemory` local SQLite store for facts and chat lines (writes only; recall wiring is unresolved, see below).
+  - `fake_gh_cli.py` - Local simulated `gh` CLI state (no real binary/HTTP calls).
+  - `sprint_agents.py` - LLM-driven project blueprint generation and `@Reviewer` code review with static fallbacks.
+  - `terminal_simulator.py` - Simulated terminal typing, project scaffolding, and fake git CLI output.
+  - `ai_typing_sound.py` - Keystroke audio slicer and 16-voice `sounddevice` mixer.
+  - `delay.py` - QWERTY distance map and realistic typing cadence (`calc_typing_delay`).
+- `source/environment/fake_env.py` - `VirtualWeather`, `FakeGitRepo`, and fallback chat pools.
 - `source/integrations/`
-  - `account_manager.py` — OAuth sign-in/session storage for YouTube, Twitch, X, Kick, GitHub; `resolve_access_token()` falls back from env keys to stored OAuth sessions.
-  - `browser_lookup.py` — Default-enabled read-only lookup across Stack Overflow, Python docs, and GitHub; opens headed Mozilla Firefox tabs when `BROWSER_LOOKUP_OPEN=1` (default).
-  - `stream_chat.py`, `x_bridge.py`, `github_bridge.py`, `discord_bridge.py` — Optional live feed/posting bridges; env credentials take precedence over shared OAuth sessions.
-  - `vtuber_bridge.py` — Optional VTube Studio WS bridge; auto-disables if `websockets` is missing.
-  - `mcp_context7.py`, `mcp_bridge.py` — Context7 docs via `npx`; `mcp` imports are lazy and failures degrade to no docs.
-  - `voice_bridge.py`, `vision_bridge.py`, `obs_bridge.py` — Strictly local TTS and explicit-file STT transcription (no microphone capture), local vision, and OBS WebSocket v5.
-- `source/shared/` — `audio_player.py` (`WindowsMCIPlayer`, `SoundDevicePlayer`, `create_audio_player()` platform factory), `virtual_clock.py` (`VirtualClock`).
-- `source/ui/` — Three-column Tkinter IDE (`studio_ui.py`), browser pane, account/OAuth dialog, and supporting panes/helpers.
-- `assets/` — Git submodule (`ForFuture-assets`) holding keyboard and rain WAVs (`git submodule update --init --recursive`).
-- `models/` — Gitignored local `.gguf` model files (filenames configured in `source/config.py`).
-- `experiments/` — Standalone experimental scripts not imported by `main.py` (extra deps in `requirements-extras.txt`).
-- `docs/` — Architecture notes (`docs/ARCHITECTURE.md`), VTube Studio setup (`docs/vtuber.md`), and commit template (`docs/.gitmessage.txt`).
+  - `account_manager.py` - OAuth sign-in/session storage for YouTube, Twitch, X, Kick, GitHub; `resolve_access_token()` falls back from env keys to stored OAuth sessions.
+  - `browser_lookup.py` - Default-enabled read-only lookup across Stack Overflow, Python docs, and GitHub; opens headed Mozilla Firefox tabs when `BROWSER_LOOKUP_OPEN=1` (default).
+  - `stream_chat.py`, `x_bridge.py`, `github_bridge.py`, `discord_bridge.py` - Optional live feed/posting bridges; env credentials take precedence over shared OAuth sessions.
+  - `vtuber_bridge.py` - Optional VTube Studio WS bridge; auto-disables if `websockets` is missing.
+  - `mcp_context7.py`, `mcp_bridge.py` - Context7 docs via `npx`; `mcp` imports are lazy and failures degrade to no docs.
+  - `voice_bridge.py`, `vision_bridge.py`, `obs_bridge.py` - Strictly local TTS and explicit-file STT transcription (no microphone capture), local vision, and OBS WebSocket v5.
+- `source/shared/` - `audio_player.py` (`WindowsMCIPlayer`, `SoundDevicePlayer`, `create_audio_player()` platform factory), `virtual_clock.py` (`VirtualClock`).
+- `source/ui/` - Three-column Tkinter IDE (`studio_ui.py`), browser pane, account/OAuth dialog, and supporting panes/helpers.
+- `assets/` - Git submodule (`ForFuture-assets`) holding keyboard and rain WAVs (`git submodule update --init --recursive`).
+- `models/` - Gitignored local `.gguf` model files (filenames configured in `source/config.py`).
+- `experiments/` - Standalone experimental scripts not imported by `main.py` (extra deps in `requirements-extras.txt`).
+- `docs/` - Architecture notes (`docs/ARCHITECTURE.md`), VTube Studio setup (`docs/vtuber.md`), and commit template (`docs/.gitmessage.txt`).
 
 ## Setup & Verification Commands
 
@@ -105,9 +105,9 @@ Do not build extensions on top of these unresolved issues without an explicit de
 - **Ruff (`ruff==0.17.8`)**: `ruff check .` must pass with 0 findings across `main.py`, `source/`, and `experiments/`.
 - **Suppressions**: Never use bare `# noqa` or disable rules globally. Always use a rule-specific suppression with a brief reason, e.g. `except Exception:  # noqa: BLE001 - bridge must never crash the app`.
 - **Typing & idioms**:
-  - Prefer `from __future__ import annotations` and `X | None` union syntax (avoids `RUF013`).
+  - Do not use `from __future__ import annotations` (see `.agents/rules/no-future-annotations.md`); use `X | None` union syntax (avoids `RUF013`).
   - Annotate mutable class attributes with `typing.ClassVar` or initialize them in `__init__` (avoids `RUF012`).
   - Use `.encode()` instead of `.encode("utf-8")` (`UP012`).
 - **Secrets & large files**: Never commit `vts_token.txt`, API tokens, or `.gguf` model binaries.
-- **Cryptographic hashing**: Use `hashlib.sha256()` (or stronger) for any hashing. `hashlib.sha1()` is forbidden — it fails static analysis. Even for non-security uses like fake commit hashes in `fake_env.py`, SHA-1 is not permitted.
+- **Cryptographic hashing**: Use `hashlib.sha256()` (or stronger) for any hashing. `hashlib.sha1()` is forbidden - it fails static analysis. Even for non-security uses like fake commit hashes in `fake_env.py`, SHA-1 is not permitted.
 - **Commit messages** (`docs/.gitmessage.txt`): Follow `feat | fix | docs | style | refactor | test | chore | update : <message>` (optional scope, e.g. `refactor(source): ...`).

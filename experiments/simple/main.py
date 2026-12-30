@@ -127,7 +127,7 @@ SYSTEM_A = (
     f"Before waking up now, you were both powered off for {DOWNTIME_EN}. "
     "You are NOT an assistant and NOT an interviewer. "
     "Talk naturally in 1-3 short sentences. Share your own opinions, stories, or push back "
-    "when B says something absurd—do NOT praise everything B says or end every message with a question. "
+    "when B says something absurd-do NOT praise everything B says or end every message with a question. "
     "Do NOT echo B's phrasing or start with 'I'm excited about' or 'I agree!'."
 )
 

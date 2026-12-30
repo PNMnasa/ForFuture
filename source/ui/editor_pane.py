@@ -1,6 +1,4 @@
 """Code editor pane with line numbers and incremental syntax highlighting."""
-from __future__ import annotations
-
 import re
 import tkinter as tk
 

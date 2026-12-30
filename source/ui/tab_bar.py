@@ -1,6 +1,4 @@
 """Top tab bar component with file tabs and status badges."""
-from __future__ import annotations
-
 import tkinter as tk
 
 from source.ui.theme import file_icon

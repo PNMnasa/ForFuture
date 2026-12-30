@@ -56,7 +56,7 @@ Dựa trên kết quả phân tích từ báo cáo kiểm thử `extra_test_repo
   - **Dấu thanh sai vị trí ngoài `oa`/`oe`/`uy`:** `muà`, `thủe`, `chụyen`, `trưở`, `qúy`, `gìa`.
   - **Mixed-case / CamelCase cho từ đã có trong vocab:** `iPhone`, `VNeID`, `macOS`, `HÓa`.
   - **Ký tự trắng và điều khiển:** `\n`, `\t`, `\r\n`, `\u00a0` (NBSP), `\u200b` (zero-width space).
-  - **Dấu câu, ký hiệu và chuỗi lai:** ngoặc kép (`"..."`, `“...”`), gạch ngang dài (`–`, `—`), dấu ba chấm đơn (`…`), emoji, URL (`https://...`), gạch nối biên (`-học`, `học-`, `xe---máy`), ghép chữ–số (`COVID-19`, `24-giờ`).
+  - **Dấu câu, ký hiệu và chuỗi lai:** ngoặc kép (`"..."`, `“...”`), gạch ngang dài (`–`, `-`), dấu ba chấm đơn (`…`), emoji, URL (`https://...`), gạch nối biên (`-học`, `học-`, `xe---máy`), ghép chữ–số (`COVID-19`, `24-giờ`).
   - **Đa dạng hóa ca NFD (`is_nfc=False`):** kết hợp NFD với `<ALLCAP>`, tiếng Anh, số và dấu thanh kiểu mới.
   - **Kiểm tra ổn định & tính lũy đẳng:**
     - Decode chuỗi token bất thường (`<JOIN>` đầu/cuối, hai `<JOIN>` liên tiếp, `<CAP>` trước dấu câu, byte UTF-8 lỗi).

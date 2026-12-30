@@ -1,4 +1,5 @@
 """OBS-style 'Connect Account' dialog for # Manager OAuth account linking."""
+import functools
 import logging
 import queue
 import threading
@@ -32,7 +33,7 @@ class AccountsDialog:
         self._poll_timer: str | None = None
 
         self.win = tk.Toplevel(root)
-        self.win.title("Manager — Connect Accounts")
+        self.win.title("Manager - Connect Accounts")
         self.win.geometry("500x360")
         self.win.configure(bg="#18181b")
         self.win.transient(root)
@@ -97,7 +98,7 @@ class AccountsDialog:
                 cursor="hand2",
                 padx=8,
                 pady=3,
-                command=lambda p=platform: self._disconnect(p),  # type: ignore[misc]
+                command=functools.partial(self._disconnect, platform),
             )
             disconnect_btn.pack(side="right", padx=(6, 0))
 
@@ -112,7 +113,7 @@ class AccountsDialog:
                 cursor="hand2",
                 padx=10,
                 pady=3,
-                command=lambda p=platform: self._connect_async(p),  # type: ignore[misc]
+                command=functools.partial(self._connect_async, platform),
             )
             connect_btn.pack(side="right")
 

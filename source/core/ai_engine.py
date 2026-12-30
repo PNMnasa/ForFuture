@@ -65,7 +65,7 @@ def _maybe_take_micro_break(
     hour, _ = fake_clock.current_time()
     if hour < 5 and random.random() < 0.4:
         state, badge, color, msg, duration = (
-            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn — grabbing one more sip of coffee*", 2.4
+            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn - grabbing one more sip of coffee*", 2.4
         )
     else:
         state, badge, color, msg, duration = random.choice(MICRO_BREAKS)
@@ -484,7 +484,7 @@ def stream_ai_coding(
                     last_c = git_repo.recent_logs(1)[0]
                     ping_pair = (
                         f"Does `{base_name}` match the interfaces merged in `{last_c['hash']}`?",
-                        f"Checked `{last_c['hash']}` — importing directly from it now.",
+                        f"Checked `{last_c['hash']}` - importing directly from it now.",
                     )
 
                 if is_markdown:
@@ -623,10 +623,10 @@ def stream_ai_coding(
             latest = git_repo.recent_logs(1)[0]
             studio.push_chat_msg(
                 "pair", "reviewer", "@Reviewer",
-                f"Verified `git log --graph` — `main` is up to date at `{latest['hash']}`!",
+                f"Verified `git log --graph` - `main` is up to date at `{latest['hash']}`!",
                 auto_focus=True,
             )
-            studio.push_chat_msg("lounge", "pm", "@PM", f"Shoutout to @Coder & @Reviewer — `{proj_name}` (`{latest['hash']}`) is pushed to `main`! 🎉", auto_focus=False)
+            studio.push_chat_msg("lounge", "pm", "@PM", f"Shoutout to @Coder & @Reviewer - `{proj_name}` (`{latest['hash']}`) is pushed to `main`! 🎉", auto_focus=False)
             studio.push_role_badge("● PROJECT PUSHED TO MAIN", "#50FA7B")
             if x_bridge is not None and x_bridge.can_post:
                 x_bridge.post_tweet_async(
@@ -651,7 +651,7 @@ def stream_ai_coding(
                     f"**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}"
                 )
             if memory is not None:
-                memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} — {project['idea']}", category="sprint")
+                memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} - {project['idea']}", category="sprint")
                 memory.log_message("pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})")
             if stop_event.wait(3.5):
                 return

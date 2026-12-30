@@ -1,6 +1,4 @@
 """In-IDE browser lookup pane displaying @Coder's live web searches and loaded knowledge."""
-from __future__ import annotations
-
 import tkinter as tk
 
 from source.integrations.browser_lookup import BrowserLookupResult, launch_firefox_url

@@ -1,6 +1,4 @@
 """Right-hand two-channel messenger pane (#pair-dev and #lounge)."""
-from __future__ import annotations
-
 import tkinter as tk
 from typing import TypedDict
 

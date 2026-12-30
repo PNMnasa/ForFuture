@@ -2,21 +2,21 @@
 
 ## Packages
 
-- `source/core/llm_engine.py` — owns `code_llm`/`chat_llm`, loads the GGUF models with `llama_cpp`, and provides thread locks, abort flag, and safe JSON/text extraction.
-- `source/core/ai_engine.py` — generates the project blueprint, streams each file character-by-character, runs fake git operations, hosts the coding worker loop (`stream_ai_coding`), and re-exports worker helpers for runtime compatibility.
-- `source/core/lounge_worker.py` — hosts the continuous `#lounge` worker loop (`independent_lounge_chatter`).
-- `source/core/memory.py` — local SQLite store for facts and chat lines (`StudioMemory`); recall helpers exist, but workers currently only write (recall wiring is listed as unresolved in `AGENTS.md`).
-- `source/core/fake_gh_cli.py` — stateful local simulation of `gh` without invoking the real CLI or GitHub API.
-- `source/core/ai_typing_sound.py` — slices a concatenated WAV into per-key clips and plays up to 16 overlapping voices through `sounddevice`. Shift + key clicks are staggered by ~25 ms.
-- `source/core/delay.py` — QWERTY key positions and `calc_typing_delay()` for realistic typing cadence.
-- `source/environment/fake_env.py` — simulated weather (ambient rain audio via `source/shared/audio_player.py`, which uses Windows `winmm` MCI on Windows and a portable `sounddevice`/`soundfile` player elsewhere), `FakeGitRepo` history, and fallback chat pools; `source/shared/virtual_clock.py` owns the accelerated studio clock.
-- `source/integrations/account_manager.py` — OAuth sign-in and session storage for YouTube, Twitch, X, Kick, and GitHub; manual environment keys take precedence and stored OAuth sessions fill blanks.
-- `source/integrations/browser_lookup.py` — read-only lookup across Stack Overflow, Python docs, and GitHub; opens headed Mozilla Firefox tabs when enabled, then Context7 supplements afterward.
-- `source/integrations/stream_chat.py`, `x_bridge.py`, `github_bridge.py`, `discord_bridge.py` — optional live feed/posting bridges sharing the `AccountManager`.
-- `source/integrations/vtuber_bridge.py`, `mcp_context7.py`, `mcp_bridge.py`, `voice_bridge.py`, `vision_bridge.py`, `obs_bridge.py` — optional VTube Studio, Context7 MCP, local voice (TTS plus explicit-file STT with no microphone capture), local vision, and OBS WebSocket bridges.
-- `source/ui/studio_ui.py` — three-column Tkinter IDE (Explorer/Tasks, Editor/Terminal, two chat channels), plus browser pane and account dialog modules.
-- `source/config.py` — single source of truth for paths; derived from `__file__`.
-- `source/logging_setup.py` — idempotent root logging setup used by `main.py`: stderr console handler plus rotating UTF-8 `keysound.log`, controlled by `LOG_LEVEL` and `LOG_FILE`.
+- `source/core/llm_engine.py` - owns `code_llm`/`chat_llm`, loads the GGUF models with `llama_cpp`, and provides thread locks, abort flag, and safe JSON/text extraction.
+- `source/core/ai_engine.py` - generates the project blueprint, streams each file character-by-character, runs fake git operations, hosts the coding worker loop (`stream_ai_coding`), and re-exports worker helpers for runtime compatibility.
+- `source/core/lounge_worker.py` - hosts the continuous `#lounge` worker loop (`independent_lounge_chatter`).
+- `source/core/memory.py` - local SQLite store for facts and chat lines (`StudioMemory`); recall helpers exist, but workers currently only write (recall wiring is listed as unresolved in `AGENTS.md`).
+- `source/core/fake_gh_cli.py` - stateful local simulation of `gh` without invoking the real CLI or GitHub API.
+- `source/core/ai_typing_sound.py` - slices a concatenated WAV into per-key clips and plays up to 16 overlapping voices through `sounddevice`. Shift + key clicks are staggered by ~25 ms.
+- `source/core/delay.py` - QWERTY key positions and `calc_typing_delay()` for realistic typing cadence.
+- `source/environment/fake_env.py` - simulated weather (ambient rain audio via `source/shared/audio_player.py`, which uses Windows `winmm` MCI on Windows and a portable `sounddevice`/`soundfile` player elsewhere), `FakeGitRepo` history, and fallback chat pools; `source/shared/virtual_clock.py` owns the accelerated studio clock.
+- `source/integrations/account_manager.py` - OAuth sign-in and session storage for YouTube, Twitch, X, Kick, and GitHub; manual environment keys take precedence and stored OAuth sessions fill blanks.
+- `source/integrations/browser_lookup.py` - read-only lookup across Stack Overflow, Python docs, and GitHub; opens headed Mozilla Firefox tabs when enabled, then Context7 supplements afterward.
+- `source/integrations/stream_chat.py`, `x_bridge.py`, `github_bridge.py`, `discord_bridge.py` - optional live feed/posting bridges sharing the `AccountManager`.
+- `source/integrations/vtuber_bridge.py`, `mcp_context7.py`, `mcp_bridge.py`, `voice_bridge.py`, `vision_bridge.py`, `obs_bridge.py` - optional VTube Studio, Context7 MCP, local voice (TTS plus explicit-file STT with no microphone capture), local vision, and OBS WebSocket bridges.
+- `source/ui/studio_ui.py` - three-column Tkinter IDE (Explorer/Tasks, Editor/Terminal, two chat channels), plus browser pane and account dialog modules.
+- `source/config.py` - single source of truth for paths; derived from `__file__`.
+- `source/logging_setup.py` - idempotent root logging setup used by `main.py`: stderr console handler plus rotating UTF-8 `keysound.log`, controlled by `LOG_LEVEL` and `LOG_FILE`.
 
 ## Threading
 

@@ -3,14 +3,15 @@
 Run: python experiments/animation_preview.py [--no-anim]
 Keys: Space = replay the demo, Esc = quit.
 """
-from __future__ import annotations
-
 import sys
 import tkinter as tk
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from source.environment.fake_env import VirtualWeather
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
 
@@ -24,11 +25,11 @@ class StubWeather:
         return "🌧 Rain · 18°C"
 
 
-def build_script(studio: AICodingASMRStudio) -> list[tuple[int, object]]:
+def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], object]]]:
     """Return (delay_ms_after_previous, callable) steps."""
-    steps: list[tuple[int, object]] = []
+    steps: list[tuple[int, Callable[[], object]]] = []
 
-    def add(delay: int, fn: object) -> None:
+    def add(delay: int, fn: Callable[[], object]) -> None:
         steps.append((delay, fn))
 
     add(300, lambda: studio.push_role_badge("● @Coder: WRITING app.py", "#50FA7B"))
@@ -50,7 +51,7 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, object]]:
 
 def main() -> None:
     root = tk.Tk()
-    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), StubWeather())  # type: ignore[arg-type]
+    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast(VirtualWeather, StubWeather()))
     if "--no-anim" in sys.argv:
         studio.animator.enabled = False
     running = {"on": False}
@@ -69,7 +70,7 @@ def main() -> None:
                 return
             delay, fn = steps[i]
             def step() -> None:
-                fn()  # type: ignore[operator]
+                fn()
                 run(i + 1)
 
             root.after(delay, step)

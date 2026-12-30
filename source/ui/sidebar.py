@@ -1,6 +1,4 @@
 """Left sidebar component containing the file explorer and agent tasks list."""
-from __future__ import annotations
-
 import tkinter as tk
 
 from source.ui.theme import file_icon

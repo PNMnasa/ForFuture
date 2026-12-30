@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import os
 import unittest
 from unittest.mock import patch
@@ -18,7 +16,7 @@ _SAMPLE_DDG_HTML = """
   <body>
     <div class="result">
       <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.python.org%2F3%2Flibrary%2Fasyncio.html">
-        asyncio — Asynchronous I/O
+        asyncio - Asynchronous I/O
       </a>
       <a class="result__snippet">
         asyncio is a library to write <b>concurrent</b> code using async/await.
@@ -82,7 +80,7 @@ class TestBrowserLookup(unittest.TestCase):
             results,
             [
                 BrowserLookupResult(
-                    title="asyncio — Asynchronous I/O",
+                    title="asyncio - Asynchronous I/O",
                     url="https://docs.python.org/3/library/asyncio.html",
                     snippet="asyncio is a library to write concurrent code using async/await.",
                 ),
@@ -104,7 +102,7 @@ class TestBrowserLookup(unittest.TestCase):
         ):
             lookup = BrowserLookup()
             text = lookup.lookup("python asyncio")
-            self.assertIn("asyncio — Asynchronous I/O", text)
+            self.assertIn("asyncio - Asynchronous I/O", text)
             self.assertIn("https://docs.python.org/3/library/asyncio.html", text)
             opened = [call.args[0] for call in mock_ff.call_args_list]
             self.assertEqual(

@@ -200,7 +200,7 @@ def _handle_chat_command(
             studio.push_chat_msg("lounge", "coder", "@Coder", f"*sips coffee for {msg.author}* ☕", auto_focus=False)
         else:
             vtuber.trigger_state("STRETCH")
-            studio.push_chat_msg("lounge", "coder", "@Coder", f"*takes a quick stretch — thanks {msg.author}!*", auto_focus=False)
+            studio.push_chat_msg("lounge", "coder", "@Coder", f"*takes a quick stretch - thanks {msg.author}!*", auto_focus=False)
         return True
 
     return False

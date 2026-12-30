@@ -1,6 +1,4 @@
 """Bottom keycap ASMR on-screen display component."""
-from __future__ import annotations
-
 import tkinter as tk
 
 from source.ui.theme import SHIFT_CHARS

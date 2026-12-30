@@ -18,11 +18,11 @@ git submodule update --init --recursive
 ## Requirements
 
 - Python 3.15
-- The GGUF models in `models/` (gitignored — download separately)
-- Node.js + `npx` for Context7 docs via MCP (optional — lookup is skipped if unavailable)
-- Mozilla Firefox for visible headed browser lookup searches (optional — lookups still run without opening tabs)
+- The GGUF models in `models/` (gitignored - download separately)
+- Node.js + `npx` for Context7 docs via MCP (optional - lookup is skipped if unavailable)
+- Mozilla Firefox for visible headed browser lookup searches (optional - lookups still run without opening tabs)
 - Cross-platform rain audio: Windows uses `winmm` MCI, other platforms use `sounddevice`/`soundfile` (on Linux install PortAudio)
-- VTube Studio (optional — the bridge disables itself if `websockets` is absent or VTS is offline)
+- VTube Studio (optional - the bridge disables itself if `websockets` is absent or VTS is offline)
 
 ## Model
 
@@ -87,7 +87,7 @@ python experiments/sd15_cpu.py
 Linting is static analysis: it catches import-order problems, unused names, typing
 mistakes and suspicious patterns **without launching the app or its models**.
 The project uses [Ruff](https://docs.astral.sh/ruff/). Lint rule selection, ignores
-and per-file exceptions live in `[tool.ruff.lint]` in `pyproject.toml` — pin the tool
+and per-file exceptions live in `[tool.ruff.lint]` in `pyproject.toml` - pin the tool
 version to keep results reproducible across machines and CI (see
 `requirements-dev.txt`).
 
@@ -145,7 +145,7 @@ Autofix in two passes so the risky changes stay visible in the diff:
 ruff check --fix .                    # safe fixes only: imports, unused names, .encode
 git diff                              # review what changed
 ruff check --fix --unsafe-fixes .     # also rewrites implicit Optionals
-git diff                              # review again — these can change typing behavior
+git diff                              # review again - these can change typing behavior
 ```
 
 The remaining findings (`BLE001`, `S110`, `RUF012`, `SIM102`, `SIM117`) need manual
@@ -159,7 +159,7 @@ Before committing:
 
 1. `ruff check .` exits 0.
 2. Every suppression is rule-specific (`# noqa: CODE`) and has a reason.
-3. The autofix diff has been reviewed — no exception handling was made stricter or
+3. The autofix diff has been reviewed - no exception handling was made stricter or
    looser by accident.
 4. New files were included in the check (running `ruff check .`, not a single path,
    guarantees this).
@@ -170,7 +170,7 @@ can tell whether the count is going down.
 
 ## Reload
 
-`reload_app()` performs a full soft restart — it behaves like launching the app from scratch, but keeps the GGUF models in memory:
+`reload_app()` performs a full soft restart - it behaves like launching the app from scratch, but keeps the GGUF models in memory:
 
 Press **Ctrl+R** in the app window, or call it from Python in the same process:
 
@@ -179,7 +179,7 @@ from source.runtime import reload_app
 reload_app()
 ```
 
-It stops and joins **both** workers and the integration threads, re-imports every `source/` module from disk (the modules listed in `MODULE_ORDER` in `source/runtime.py` — all application modules except `runtime.py` itself — so edited code takes effect), destroys and rebuilds the whole Tkinter UI, resets project/tasks/chat/terminal, then restarts integration threads and fresh workers. The loaded `Llama` instances are saved from `source/core/llm_engine.py` before the re-import and restored into it afterwards (even if the re-import fails), so `init_models_auto()` never reads the models from disk again. Shared objects created in `main.py` are reused across reloads rather than recreated: the audio/weather/VTube Studio hardware bridges (`sfx`, `weather`, `vtuber`), the shared `AccountManager`, local memory, browser lookup, and the stream/social/OBS/voice/vision bridge instances. If code reload fails, the current UI/workers keep running with the restored models and integrations are restarted safely; if only the UI rebuild fails, the runtime logs it, tries the previous UI class, and restarts integrations/workers on the available studio.
+It stops and joins **both** workers and the integration threads, re-imports every `source/` module from disk (the modules listed in `MODULE_ORDER` in `source/runtime.py` - all application modules except `runtime.py` itself - so edited code takes effect), destroys and rebuilds the whole Tkinter UI, resets project/tasks/chat/terminal, then restarts integration threads and fresh workers. The loaded `Llama` instances are saved from `source/core/llm_engine.py` before the re-import and restored into it afterwards (even if the re-import fails), so `init_models_auto()` never reads the models from disk again. Shared objects created in `main.py` are reused across reloads rather than recreated: the audio/weather/VTube Studio hardware bridges (`sfx`, `weather`, `vtuber`), the shared `AccountManager`, local memory, browser lookup, and the stream/social/OBS/voice/vision bridge instances. If code reload fails, the current UI/workers keep running with the restored models and integrations are restarted safely; if only the UI rebuild fails, the runtime logs it, tries the previous UI class, and restarts integrations/workers on the available studio.
 
 Call it from the main thread; calls from another thread are marshalled onto the Tk thread through `studio.push_reload_request()`. `source/runtime.py` itself is not re-imported (it owns the live restart logic). Use `AppRuntime.shutdown()` for a full stop.
 
@@ -192,8 +192,8 @@ All runtime paths are centralized in `source/config.py`, so `main.py` works from
 `keysound.log` (1 MB, 3 backups) in the project root. Configure it with environment
 variables:
 
-- `LOG_LEVEL` — `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, `CRITICAL`, or a numeric level.
-- `LOG_FILE` — custom log path; set to `off`/`0` to log to stderr only.
+- `LOG_LEVEL` - `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, `CRITICAL`, or a numeric level.
+- `LOG_FILE` - custom log path; set to `off`/`0` to log to stderr only.
 
 Optional bridges, audio, and integrations log warnings and degrade gracefully instead
 of printing to stdout or crashing the app.
@@ -209,4 +209,4 @@ commands, architectural ground rules, and a few labeled good first issues.
 
 ## License
 
-Source-available for personal, non-commercial, and educational use until December 31, 2026. Commercial and competitive use is prohibited — see [LICENSE](LICENSE) for full terms.
+Source-available for personal, non-commercial, and educational use until December 31, 2026. Commercial and competitive use is prohibited - see [LICENSE](LICENSE) for full terms.

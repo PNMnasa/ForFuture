@@ -5,8 +5,6 @@ workers and restarts integration threads, and rebuilds the UI. The already-loade
 Llama instances (and hardware/shared singleton objects) are preserved, so GGUF
 models and audio devices are not reopened.
 """
-from __future__ import annotations
-
 import importlib
 import logging
 import sys
@@ -63,7 +61,7 @@ def close_active_stream() -> None:
         close_stream()
 
 # Reloaded in dependency order: every application module under source/ except
-# source.runtime itself, which is deliberately excluded — it owns the live
+# source.runtime itself, which is deliberately excluded - it owns the live
 # restart logic and reloading it mid-call would replace the class of the
 # running instance.
 MODULE_ORDER = (
@@ -345,7 +343,7 @@ class AppRuntime:
         finally:
             llm = sys.modules.get("source.core.llm_engine")
             if llm is not None and saved_models is not None:
-                # Module-global models were reset to None by the reload — restore them.
+                # Module-global models were reset to None by the reload - restore them.
                 saved_code_llm, saved_chat_llm = saved_models
                 llm.__dict__["code_llm"] = saved_code_llm
                 llm.__dict__["chat_llm"] = saved_chat_llm
@@ -416,7 +414,7 @@ class AppRuntime:
             if rebuild_ok:
                 logger.info("[runtime] soft reload complete; models kept in memory")
                 self.studio.push_term_line(
-                    "[runtime] Reloaded from disk — models kept in memory.\n", "out"
+                    "[runtime] Reloaded from disk - models kept in memory.\n", "out"
                 )
             else:
                 logger.error("[runtime] UI rebuild failed; restarting workers on the available studio")

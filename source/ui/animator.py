@@ -1,6 +1,4 @@
 """Shared tween engine for Tk UI animations (main-thread only, single `after` loop)."""
-from __future__ import annotations
-
 import os
 import time
 import tkinter as tk

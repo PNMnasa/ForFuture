@@ -1,6 +1,4 @@
 """Shared constants and styling definitions for the Studio IDE UI."""
-from __future__ import annotations
-
 SHIFT_CHARS = set('~!@#$%^&*()_+{}|:"<>?')
 
 BUBBLE_STYLES = {

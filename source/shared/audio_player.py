@@ -6,8 +6,6 @@ any other platform supported by PortAudio. Both expose the same small interface:
 ``play_loop()``, ``play_once()``, ``set_volume()``, ``stop()``, ``close()`` and
 ``is_playing``.
 """
-from __future__ import annotations
-
 import contextlib
 import ctypes
 import importlib

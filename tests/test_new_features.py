@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import base64
 import hashlib
 import os
@@ -16,7 +14,7 @@ class TestStudioMemory(unittest.TestCase):
     def test_facts_crud_and_context(self) -> None:
         with StudioMemory(db_path=":memory:", enabled=True) as mem:
             self.assertTrue(mem.remember_fact("theme", "dracula", category="ui"))
-            self.assertTrue(mem.remember_fact("sprint:demo", "abc1234 — demo app", category="sprint"))
+            self.assertTrue(mem.remember_fact("sprint:demo", "abc1234 - demo app", category="sprint"))
             facts = mem.recall_facts(limit=10)
             self.assertEqual(len(facts), 2)
             self.assertEqual(mem.recall_facts(category="ui"), [{"key": "theme", "value": "dracula", "category": "ui"}])
