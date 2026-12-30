@@ -2,9 +2,16 @@
 
 Derived from this file's location so the app can be launched from any cwd.
 """
+import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Frozen (PyInstaller onedir) builds keep assets/, models/ and writable files
+# next to the executable; source runs derive the root from this file.
+PROJECT_ROOT = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent.parent
+)
 
 ASSETS_DIR = PROJECT_ROOT / "assets"
 KEYBOARD_DIR = ASSETS_DIR / "keyboard"
