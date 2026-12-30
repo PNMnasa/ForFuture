@@ -34,6 +34,8 @@ class AICodingASMRStudio:
         self.project_files: list[str] = []
         self.tasks: list[dict[str, str]] = []
         self.key_timestamps: list[float] = []
+        self._disposed = False
+        self._reload_after_id: str | None = None
 
         self.animator = Animator(self.root)
         self._role_color = "#50FA7B"
@@ -140,16 +142,32 @@ class AICodingASMRStudio:
 
     def dispose(self) -> None:
         """Hủy các timer trước khi dựng lại UI trong một soft restart."""
+        self._disposed = True
         self.keycap_bar.dispose()
         self.animator.cancel_all()
-        for timer in (self._poll_timer, self._clock_timer):
+        for timer in (self._poll_timer, self._clock_timer, self._reload_after_id):
             if timer:
-                self.root.after_cancel(timer)
-        self._poll_timer = self._clock_timer = None
+                try:
+                    self.root.after_cancel(timer)
+                except tk.TclError:
+                    pass
+        self._poll_timer = self._clock_timer = self._reload_after_id = None
+
+    def _refresh_runtime_accounts(self, _platform: str) -> None:
+        from source.runtime import get_runtime
+
+        runtime = get_runtime()
+        if runtime is not None:
+            runtime.refresh_integrations()
 
     def _open_accounts_dialog(self) -> None:
+        from source.runtime import get_runtime
         from source.ui.accounts_dialog import AccountsDialog
-        AccountsDialog(self.root)
+
+        runtime = get_runtime()
+        manager = runtime.account_manager if runtime is not None else None
+        on_change = self._refresh_runtime_accounts if runtime is not None else None
+        AccountsDialog(self.root, manager=manager, on_change=on_change)
 
     def _switch_center_view(self, view: str) -> None:
         self.active_center_view = view
@@ -229,9 +247,14 @@ class AICodingASMRStudio:
     def push_browser_clear(self) -> None:
         self.ui_queue.put_nowait(("BROWSER_CLEAR", None))
 
+    def push_reload_request(self) -> None:
+        """Ask the Tk main thread to run a soft reload (safe from worker threads)."""
+        self.ui_queue.put_nowait(("RELOAD", None))
+
     def _poll_ui_queue(self) -> None:
         key_updated = False
         text_updated = False
+        reload_requested = False
 
         while not self.ui_queue.empty():
             try:
@@ -322,8 +345,27 @@ class AICodingASMRStudio:
                     self.browser.show_results(query, results, preview_text)
                 elif event_type == "BROWSER_CLEAR":
                     self.browser.clear()
+                elif event_type == "RELOAD":
+                    reload_requested = True
             except queue.Empty:
                 break
+
+        if reload_requested:
+            if self._reload_after_id is None:
+                def _run_reload() -> None:
+                    self._reload_after_id = None
+                    if self._disposed:
+                        return
+                    from source.runtime import reload_app
+
+                    if not reload_app() and not self._disposed:
+                        try:
+                            self._poll_timer = self.root.after(15, self._poll_ui_queue)
+                        except tk.TclError:
+                            pass
+
+                self._reload_after_id = self.root.after_idle(_run_reload)
+            return
 
         if text_updated:
             self.editor.refresh_view()

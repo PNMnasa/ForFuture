@@ -1,9 +1,9 @@
 """Application runtime: owns worker threads and supports a full soft restart.
 
-``reload()`` behaves like launching the app from scratch — code is re-imported
-from disk, both workers are stopped and restarted, and the UI is rebuilt — but
-the already-loaded Llama instances are preserved, so the GGUF models are never
-loaded twice.
+``reload()`` re-imports every application module from disk, stops/joins both
+workers and restarts integration threads, and rebuilds the UI. The already-loaded
+Llama instances (and hardware/shared singleton objects) are preserved, so GGUF
+models and audio devices are not reopened.
 """
 import importlib
 import logging
@@ -17,6 +17,7 @@ from .core.llm_engine import close_active_stream
 from .core.lounge_worker import independent_lounge_chatter
 from .core.memory import StudioMemory
 from .environment.fake_env import VirtualWeather
+from .integrations.account_manager import AccountManager
 from .integrations.browser_lookup import BrowserLookup
 from .integrations.discord_bridge import DiscordBridge
 from .integrations.github_bridge import GitHubBridge
@@ -74,7 +75,7 @@ MODULE_ORDER = (
     "source.core.ai_engine",
 )
 
-_active_runtime: AppRuntime | None = None  # noqa: F821 - forward reference defined below
+_active_runtime: AppRuntime | None = None
 _runtime_registry_lock = threading.Lock()
 
 
@@ -98,6 +99,7 @@ class AppRuntime:
         vision_bridge: VisionBridge | None = None,
         obs_bridge: OBSBridge | None = None,
         browser_lookup: BrowserLookup | None = None,
+        account_manager: AccountManager | None = None,
     ) -> None:
         self.studio = studio
         self.fake_clock = fake_clock
@@ -114,6 +116,12 @@ class AppRuntime:
         self.vision_bridge = vision_bridge
         self.obs_bridge = obs_bridge
         self.browser_lookup = browser_lookup
+        self.account_manager = account_manager if account_manager is not None else AccountManager()
+
+        # Share the single OAuth session manager with every bridge that supports it.
+        for bridge in (self.stream_chat, self.x_bridge, self.github_bridge):
+            if bridge is not None and getattr(bridge, "account_manager", None) is None:
+                bridge.account_manager = self.account_manager
 
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
@@ -123,9 +131,9 @@ class AppRuntime:
         self._state_lock = threading.Lock()
         self._reload_lock = threading.Lock()
 
-    def start(self) -> None:
-        """Start both workers and any configured external integrations."""
-        for integration in (
+    def _start_integrations(self) -> None:
+        integrations: tuple[object | None, ...] = (
+            self.vtuber,
             self.stream_chat,
             self.x_bridge,
             self.github_bridge,
@@ -134,12 +142,75 @@ class AppRuntime:
             self.voice_bridge,
             self.vision_bridge,
             self.obs_bridge,
-        ):
-            if integration is not None:
-                try:
-                    integration.start()
-                except Exception:  # one bridge must not prevent others from starting
-                    logger.exception("[runtime] failed to start %s; continuing with remaining integrations", type(integration).__name__)
+        )
+        for integration in integrations:
+            if integration is None:
+                continue
+            start = getattr(integration, "start", None)
+            if not callable(start):
+                continue
+            try:
+                start()
+            except Exception:  # one bridge must not prevent others from starting
+                logger.exception(
+                    "[runtime] failed to start %s; continuing with remaining integrations",
+                    type(integration).__name__,
+                )
+
+    def _stop_integrations(self) -> None:
+        integrations: tuple[object | None, ...] = (
+            self.stream_chat,
+            self.x_bridge,
+            self.github_bridge,
+            self.discord_bridge,
+            self.voice_bridge,
+            self.vision_bridge,
+            self.obs_bridge,
+            self.vtuber,
+            self.memory,
+        )
+        for integration in integrations:
+            if integration is None:
+                continue
+            stop = getattr(integration, "stop", None)
+            if not callable(stop):
+                continue
+            try:
+                stop()
+            except Exception:  # one bridge must not prevent others from stopping
+                logger.exception(
+                    "[runtime] failed to stop %s; continuing shutdown",
+                    type(integration).__name__,
+                )
+
+    def refresh_integrations(self) -> None:
+        """Restart OAuth-aware bridge threads after an account connects/disconnects."""
+        if self.shutdown_event.is_set():
+            return
+        integrations: tuple[object | None, ...] = (
+            self.stream_chat,
+            self.x_bridge,
+            self.github_bridge,
+        )
+        for integration in integrations:
+            if integration is None:
+                continue
+            stop = getattr(integration, "stop", None)
+            start = getattr(integration, "start", None)
+            try:
+                if callable(stop):
+                    stop()
+                if callable(start) and not self.shutdown_event.is_set():
+                    start()
+            except Exception:  # account changes must never crash the runtime
+                logger.exception(
+                    "[runtime] failed to refresh %s after account change",
+                    type(integration).__name__,
+                )
+
+    def start(self) -> None:
+        """Start both workers and any configured external integrations."""
+        self._start_integrations()
         with self._state_lock:
             self._start_coding_locked()
             self._start_lounge_locked()
@@ -202,10 +273,10 @@ class AppRuntime:
         )
 
     def _reload_code(self) -> bool:
-        """Re-import changed source files while keeping the loaded models."""
+        """Re-import every MODULE_ORDER module while keeping the loaded models."""
         # The Llama instances live in llm_engine (ai_engine only re-exports its
         # functions); reloading llm_engine resets its globals to None, so save
-        # them first and restore them into the reloaded module below.
+        # them first and restore them into the reloaded module even on failure.
         llm = sys.modules.get("source.core.llm_engine")
         saved_models = (
             (getattr(llm, "code_llm", None), getattr(llm, "chat_llm", None))
@@ -218,28 +289,32 @@ class AppRuntime:
                 module = sys.modules.get(name)
                 if module is not None:
                     importlib.reload(module)
+                else:
+                    # Lazy modules that were never imported yet still need to load fresh.
+                    importlib.import_module(name)
+
+            engine = sys.modules.get("source.core.ai_engine")
+            if engine is None:
+                raise RuntimeError("source.core.ai_engine missing after reload")
+
+            # runtime imported these functions once; rebind to the fresh versions.
+            globals()["stream_ai_coding"] = engine.stream_ai_coding
+            globals()["independent_lounge_chatter"] = engine.independent_lounge_chatter
+            globals()["close_active_stream"] = engine.close_active_stream
+            return True
         except Exception as e:  # noqa: BLE001 - reload runs freshly edited code; any failure keeps the running app alive
             self.studio.push_term_line(
-                f"[runtime] code reload failed ({e}); keeping previously loaded code.\n", "out"
+                f"[runtime] code reload failed ({e}); restored models and kept current UI/workers.\n",
+                "out",
             )
             return False
-
-        engine = sys.modules.get("source.core.ai_engine")
-        if engine is None:
-            self.studio.push_term_line("[runtime] ai_engine missing; reload aborted.\n", "out")
-            return False
-        llm = sys.modules.get("source.core.llm_engine")
-        if llm is not None and saved_models is not None:
-            # Module-global models were reset to None by the reload — restore them.
-            saved_code_llm, saved_chat_llm = saved_models
-            llm.__dict__["code_llm"] = saved_code_llm
-            llm.__dict__["chat_llm"] = saved_chat_llm
-
-        # runtime imported these functions once; rebind to the fresh versions.
-        globals()["stream_ai_coding"] = engine.stream_ai_coding
-        globals()["independent_lounge_chatter"] = engine.independent_lounge_chatter
-        globals()["close_active_stream"] = engine.close_active_stream
-        return True
+        finally:
+            llm = sys.modules.get("source.core.llm_engine")
+            if llm is not None and saved_models is not None:
+                # Module-global models were reset to None by the reload — restore them.
+                saved_code_llm, saved_chat_llm = saved_models
+                llm.__dict__["code_llm"] = saved_code_llm
+                llm.__dict__["chat_llm"] = saved_chat_llm
 
     def _rebuild_ui(self) -> bool:
         """Recreate the whole IDE from the freshly reloaded class."""
@@ -256,18 +331,28 @@ class AppRuntime:
         clock_module = sys.modules.get("source.shared.virtual_clock")
         clock_cls = clock_module.VirtualClock if clock_module is not None else type(self.fake_clock)
         self.fake_clock = clock_cls(start_hour=1, start_minute=15)
-        self.studio = ui_module.AICodingASMRStudio(
-            self.root, self.fake_clock, self.weather
-        )
-        return True
+        new_studio_cls = ui_module.AICodingASMRStudio
+        previous_studio_cls = type(old_studio)
+        try:
+            self.studio = new_studio_cls(self.root, self.fake_clock, self.weather)
+            return True
+        except Exception:
+            logger.exception("[runtime] failed to rebuild the studio UI after reload; trying previous UI class")
+        try:
+            self.studio = previous_studio_cls(self.root, self.fake_clock, self.weather)
+        except Exception:
+            logger.exception("[runtime] previous UI class fallback also failed")
+            return False
+        return False
 
     def reload(self) -> bool:
         """Full soft restart: fresh code + fresh UI + fresh workers, same models."""
-        if threading.current_thread() is not threading.main_thread():
-            self.root.after(0, self.reload)
-            return True
         if self.shutdown_event.is_set():
             return False
+        if threading.current_thread() is not threading.main_thread():
+            # Tk widgets may only be touched on the main thread; enqueue a request.
+            self.studio.push_reload_request()
+            return True
 
         with self._reload_lock:
             with self._state_lock:
@@ -280,41 +365,39 @@ class AppRuntime:
                 )
                 return False
 
-            self._reload_code()
-            try:
-                self._rebuild_ui()
-            except Exception as e:  # noqa: BLE001 - UI rebuild after reload must not crash the app
-                self.studio.push_term_line(
-                    f"[runtime] UI rebuild failed ({e}); continuing with available widgets.\n", "out"
-                )
-            self.studio.push_term_line(
-                "[runtime] Reloaded from disk — models kept in memory.\n", "out"
-            )
+            self._stop_integrations()
+            if not self._reload_code():
+                if not self.shutdown_event.is_set():
+                    self._start_integrations()
+                    with self._state_lock:
+                        if not self.shutdown_event.is_set():
+                            self._start_coding_locked()
+                            self._start_lounge_locked()
+                return False
 
+            rebuild_ok = self._rebuild_ui()
+            if rebuild_ok:
+                self.studio.push_term_line(
+                    "[runtime] Reloaded from disk — models kept in memory.\n", "out"
+                )
+            else:
+                logger.error("[runtime] UI rebuild failed; restarting workers on the available studio")
+
+            if self.shutdown_event.is_set():
+                return False
+            self._start_integrations()
             with self._state_lock:
                 if self.shutdown_event.is_set():
                     return False
                 self._start_coding_locked()
                 self._start_lounge_locked()
-        return True
+            return rebuild_ok
 
     def shutdown(self) -> None:
-        """Signal all workers and integrations to stop and cancel active generation."""
+        """Stop workers and integrations and cancel active generation."""
         self.shutdown_event.set()
-        self.coding_stop.set()
-        self.lounge_stop.set()
-        for integration in (
-            self.stream_chat,
-            self.x_bridge,
-            self.github_bridge,
-            self.discord_bridge,
-            self.voice_bridge,
-            self.vision_bridge,
-            self.obs_bridge,
-            self.memory,
-        ):
-            if integration is not None:
-                integration.stop()
+        self._stop_workers()
+        self._stop_integrations()
         close_active_stream()
 
 

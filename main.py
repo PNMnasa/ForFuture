@@ -5,6 +5,7 @@ from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
 from source.core.ai_typing_sound import AITypingSound
 from source.core.memory import StudioMemory
 from source.environment.fake_env import VirtualWeather
+from source.integrations.account_manager import AccountManager
 from source.integrations.browser_lookup import BrowserLookup
 from source.integrations.discord_bridge import DiscordBridge
 from source.integrations.github_bridge import GitHubBridge
@@ -26,9 +27,10 @@ if __name__ == "__main__":
     )
     weather = VirtualWeather(str(RAIN_WAV_PATH), volume_percent=20)
     vtuber = VTubeStudioBridge()
-    stream_chat = StreamChatReader()
-    x_bridge = XBridge()
-    github_bridge = GitHubBridge()
+    account_manager = AccountManager()
+    stream_chat = StreamChatReader(account_manager=account_manager)
+    x_bridge = XBridge(account_manager=account_manager)
+    github_bridge = GitHubBridge(account_manager=account_manager)
     discord_bridge = DiscordBridge()
     memory = StudioMemory()
     voice_bridge = VoiceBridge()
@@ -55,6 +57,7 @@ if __name__ == "__main__":
         vision_bridge=vision_bridge,
         obs_bridge=obs_bridge,
         browser_lookup=browser_lookup,
+        account_manager=account_manager,
     )
     set_runtime(runtime)
 
