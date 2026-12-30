@@ -1,0 +1,77 @@
+name: Feature request
+description: Suggest a new feature, integration, or improvement for AI Vtuber Coding ASMR.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make the studio better? Describe the problem it solves and how you imagine it working.
+
+        Looking for setup help or have a general question? Start a [Discussion](https://github.com/PNMnasa/ForFuture/discussions) instead.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What problem would this feature solve, or what would it make better?
+      placeholder: During long sprints, I would like ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, UI, or integration you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or different approaches you have tried or thought about.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the project would this affect?
+      multiple: true
+      options:
+        - Studio UI / Tkinter window
+        - Coding worker / local LLMs
+        - Key sounds / typing audio
+        - Fake environment / rain / weather
+        - Terminal / fake git
+        - "#lounge worker"
+        - Stream chat (Twitch / YouTube / Kick)
+        - X / GitHub / Discord bridges
+        - VTube Studio / OBS
+        - Voice / vision / browser / MCP
+        - Website
+        - New integration
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Mockups, screenshots, links, or anything else that helps explain the idea.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions and this idea has not been suggested yet.
+          required: true
+        - label: I am willing to open a pull request to help implement this.
+          required: false

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/PNMnasa/ForFuture/security/advisories/new
+    about: Please report security vulnerabilities privately, not as public issues. See SECURITY.md.
+  - name: Questions & discussions
+    url: https://github.com/PNMnasa/ForFuture/discussions
+    about: Ask setup questions, share ideas, or discuss the project with the community.
+  - name: Setup guide & documentation
+    url: https://github.com/PNMnasa/ForFuture/blob/main/README.md
+    about: Clone instructions, model downloads, requirements, and lint/testing steps.
