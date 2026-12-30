@@ -53,6 +53,7 @@ python experiments/sd15_cpu.py
 ```
 .
 ├── main.py                  # application entry point
+├── ROADMAP.md               # shipped, next, open decisions, exploring
 ├── source/                  # application package
 │   ├── config.py            # all absolute paths (assets, models, token)
 │   ├── runtime.py           # AppRuntime: worker threads + reload_app()
@@ -71,6 +72,7 @@ python experiments/sd15_cpu.py
 │   └── rain/                # ambient rain/thunder WAVs
 ├── models/                  # GGUF files (gitignored)
 ├── experiments/             # standalone scripts (not part of the app)
+├── website/                 # static GitHub Pages site (incl. roadmap.html)
 ├── docs/
 │   ├── ARCHITECTURE.md      # design notes
 │   └── preview.png          # README screenshot
@@ -179,6 +181,10 @@ It stops and joins **both** workers and the integration threads, re-imports ever
 Call it from the main thread; calls from another thread are marshalled onto the Tk thread through `studio.push_reload_request()`. `source/runtime.py` itself is not re-imported (it owns the live restart logic). Use `AppRuntime.shutdown()` for a full stop.
 
 All runtime paths are centralized in `source/config.py`, so `main.py` works from any current directory. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for threading and data flow.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for what ships today, what is next, the open decisions still blocking follow-on work, and ideas being explored. The same roadmap is published on the [project website](https://pnmnasa.github.io/ForFuture/roadmap.html).
 
 ## License
 

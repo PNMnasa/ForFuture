@@ -862,6 +862,7 @@ kbd {
   transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 .explore-card.span-3 { grid-column: span 3; }
+.explore-card.span-6 { grid-column: span 6; }
 .explore-card:hover {
   text-decoration: none;
   transform: translateY(-3px);
@@ -896,6 +897,53 @@ kbd {
 .explore-more span { display: inline-block; transition: transform 0.2s ease; }
 .explore-card:hover .explore-more { color: var(--green); }
 .explore-card:hover .explore-more span { transform: translateX(3px); }
+
+/* ==========================================================================
+   ROADMAP
+   ========================================================================== */
+.roadmap-groups { display: grid; gap: 56px; }
+
+.roadmap-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 20px;
+}
+.roadmap-group-head h2 { font-size: clamp(1.35rem, 2.6vw, 1.85rem); font-weight: 800; }
+.roadmap-group-head p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.roadmap-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+.roadmap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.roadmap-item:hover { transform: translateY(-2px); border-color: var(--border); }
+.roadmap-item h3 { font-size: 1rem; font-weight: 700; }
+.roadmap-item p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+.roadmap-item code { overflow-wrap: anywhere; }
 
 /* ==========================================================================
    CTA + FOOTER
@@ -963,8 +1011,10 @@ kbd {
   .stats { grid-template-columns: repeat(3, 1fr); row-gap: 20px; }
   .explore-grid { grid-template-columns: repeat(2, 1fr); }
   .explore-card,
-  .explore-card.span-3 { grid-column: span 1; }
-  .explore-card:last-child { grid-column: span 2; }
+  .explore-card.span-3,
+  .explore-card.span-6 { grid-column: span 1; }
+  .roadmap-grid,
+  .roadmap-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 860px) {
@@ -1008,7 +1058,8 @@ kbd {
   .page-hero { padding: 40px 0 34px; }
   .page-body { padding: 40px 0 32px; }
   .explore-grid { grid-template-columns: 1fr; }
-  .explore-card:last-child { grid-column: span 1; }
+  .roadmap-grid,
+  .roadmap-grid.cols-2 { grid-template-columns: 1fr; }
   .pager { grid-template-columns: 1fr; }
   .pager-next { text-align: left; }
 }

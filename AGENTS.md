@@ -9,6 +9,7 @@ A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama
 ## Repository Layout
 
 - `main.py` — Application entry point; initializes audio, weather, optional bridges, Tk root, and `AppRuntime`.
+- `ROADMAP.md` — Project roadmap (shipped, next, open decisions, exploring); mirrored on the static website at `website/roadmap.html`.
 - `source/config.py` — Single source of truth for all absolute file paths (`PROJECT_ROOT`-relative so `main.py` works from any cwd).
 - `source/runtime.py` — `AppRuntime` managing worker threads, shutdown, and live soft restart (`reload_app()` / `Ctrl+R`).
 - `source/core/`
