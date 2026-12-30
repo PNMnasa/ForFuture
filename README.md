@@ -86,9 +86,10 @@ python experiments/sd15_cpu.py
 
 Linting is static analysis: it catches import-order problems, unused names, typing
 mistakes and suspicious patterns **without launching the app or its models**.
-The project uses [Ruff](https://docs.astral.sh/ruff/). There is no `ruff.toml` in the
-repo, so the rule set is Ruff's default one — pin the tool version to keep results
-reproducible across machines and CI (see `requirements-dev.txt`).
+The project uses [Ruff](https://docs.astral.sh/ruff/). Lint rule selection, ignores
+and per-file exceptions live in `[tool.ruff.lint]` in `pyproject.toml` — pin the tool
+version to keep results reproducible across machines and CI (see
+`requirements-dev.txt`).
 
 ### 1. Install the linter (once)
 

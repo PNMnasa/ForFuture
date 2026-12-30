@@ -29,6 +29,34 @@ addopts = "-q"
 [tool.ruff]
 target-version = "py315"
 
+[tool.ruff.lint]
+# Core rule families plus the specific rules referenced by existing noqa guards.
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "RUF",
+    "BLE001",
+    "S110",
+    "TRY401",
+    "PYI034",
+]
+ignore = [
+    "E501",    # long UI strings and Vietnamese comments exceed 88 chars
+    "RUF001",  # ambiguous unicode in Vietnamese UI strings is intentional
+    "RUF003",  # ambiguous unicode in Vietnamese comments is intentional
+    "RUF005",  # explicit collection concatenation stays readable here
+    "SIM105",  # try/except/pass cleanup paths intentionally swallow errors
+    "UP015",   # explicit open modes are clearer for encoding handling
+    "B905",    # zip() without strict= is intentional/established
+]
+
+[tool.ruff.lint.per-file-ignores]
+"experiments/sandwitch/vn_tokenizer.py" = ["E402"]  # adjusts sys.path before imports
+
 [tool.mypy]
 python_version = "3.15"
 strict = true

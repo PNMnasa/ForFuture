@@ -79,7 +79,7 @@ The full architectural invariants live in [AGENTS.md](AGENTS.md). The short vers
 
 ### Code style
 
-- Ruff (`ruff==0.17.8`, default rule set) must pass with zero findings.
+- Ruff (`ruff==0.17.8`, rules configured in `[tool.ruff.lint]` in `pyproject.toml`) must pass with zero findings.
 - Never use bare `# noqa` or disable rules globally; use a rule-specific suppression
   with a brief reason, e.g. `except Exception:  # noqa: BLE001 - bridge must never crash the app`.
 - Prefer `from __future__ import annotations` and `X | None` unions.

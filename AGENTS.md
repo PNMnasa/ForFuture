@@ -45,7 +45,7 @@ A Tkinter desktop app (Python 3.15) that simulates an IDE where two local `llama
 # Core runtime dependencies
 python -m pip install -r requirements.txt
 
-# Dev linter (pinned Ruff 0.17.8; no ruff.toml — default rule set applies, target py315 in pyproject.toml)
+# Dev linter (pinned Ruff 0.17.8; rules configured in [tool.ruff.lint] in pyproject.toml, target py315)
 python -m pip install -r requirements-dev.txt
 
 # Run the application
