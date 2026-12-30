@@ -1,9 +1,12 @@
 """Optional stdlib-only browser lookup bridge for @Coder.
 
+Searches Stack Overflow, Python documentation, and GitHub read-only, and can
+show those searches in visible (headed) Mozilla Firefox windows.
+
 Configured through environment variables:
 - BROWSER_LOOKUP_ENABLED      Set to 0/false/no to disable web lookups (default: 1)
-- BROWSER_LOOKUP_OPEN         Set to 1/true/yes to also open the search/result URL
-                              in the default system browser (default: 0)
+- BROWSER_LOOKUP_OPEN         Set to 0/false/no to skip opening the search/result
+                              URLs in headed Mozilla Firefox (default: 1)
 - BROWSER_LOOKUP_TIMEOUT_SEC  HTTP timeout in seconds (default: 8, minimum: 2)
 - BROWSER_LOOKUP_MAX_CHARS    Maximum reference text length returned (default: 1000)
 """
@@ -15,7 +18,6 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
-import webbrowser
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -51,6 +53,26 @@ def find_firefox_binary() -> str | None:
         if Path(candidate).is_file():
             return candidate
     return None
+
+
+def launch_firefox_url(url: str) -> bool:
+    """Launch a visible (headed, never headless) Firefox tab for read-only viewing."""
+    if not url.startswith(("http://", "https://")):
+        return False
+    firefox_bin = find_firefox_binary()
+    if not firefox_bin:
+        logger.debug("[browser_lookup] Firefox executable not found on this machine.")
+        return False
+    try:
+        subprocess.Popen(
+            [firefox_bin, "--new-tab", url],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return True
+    except OSError as e:
+        logger.debug("[browser_lookup] failed to launch Firefox: %s", e)
+        return False
 
 
 def build_site_search_url(site: str, query: str) -> str:
@@ -231,7 +253,7 @@ class BrowserLookup:
 
     def __init__(self) -> None:
         self.enabled = _env_flag("BROWSER_LOOKUP_ENABLED", default=True)
-        self.open_in_browser = _env_flag("BROWSER_LOOKUP_OPEN", default=False)
+        self.open_in_browser = _env_flag("BROWSER_LOOKUP_OPEN", default=True)
 
         raw_timeout = os.getenv("BROWSER_LOOKUP_TIMEOUT_SEC", "8").strip()
         try:
@@ -280,35 +302,14 @@ class BrowserLookup:
             return ""
 
     def open_url(self, url: str) -> bool:
-        """Open an http/https URL in a visible (headed) Firefox window, else system browser."""
+        """Open an http/https URL in a visible (headed) Mozilla Firefox window."""
         if not url.startswith(("http://", "https://")):
             return False
-        if self.open_in_firefox(url):
-            return True
-        try:
-            return bool(webbrowser.open(url))
-        except Exception as e:  # noqa: BLE001 - browser launch failure must never crash the app
-            logger.debug("[browser_lookup] webbrowser.open failed: %s", e)
-            return False
+        return self.open_in_firefox(url)
 
     def open_in_firefox(self, url: str) -> bool:
         """Launch a visible (headed, never headless) Firefox tab for read-only viewing."""
-        if not url.startswith(("http://", "https://")):
-            return False
-        firefox_bin = find_firefox_binary()
-        if not firefox_bin:
-            logger.debug("[browser_lookup] Firefox executable not found on this machine.")
-            return False
-        try:
-            subprocess.Popen(
-                [firefox_bin, "--new-tab", url],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return True
-        except OSError as e:
-            logger.debug("[browser_lookup] failed to launch Firefox: %s", e)
-            return False
+        return launch_firefox_url(url)
 
     def search_site(
         self,
@@ -354,18 +355,26 @@ class BrowserLookup:
         max_results: int = 3,
         open_browser: bool | None = None,
     ) -> str:
-        """Search for query, optionally open it in the system browser, and return reference text."""
+        """Search the three read-only dev sources and return formatted reference text.
+
+        When ``open_browser`` (or ``BROWSER_LOOKUP_OPEN``) is enabled, each scoped
+        site search URL is opened in visible (headed) Mozilla Firefox.
+        """
         cleaned = _normalize_whitespace(query)
         if not self.enabled or not cleaned:
             return ""
 
         should_open = self.open_in_browser if open_browser is None else open_browser
-        results = self.search(cleaned, max_results=max_results)
-
-        if should_open:
-            target_url = results[0].url if results else build_search_url(cleaned)
-            self.open_url(target_url)
-
+        results_by_site = self.search_dev_sources(
+            cleaned,
+            max_results_per_site=max_results,
+            open_firefox=should_open,
+        )
+        results = [
+            item
+            for site in READ_ONLY_SITES
+            for item in results_by_site.get(site, [])
+        ]
         if not results:
             return ""
         return format_lookup_results(results, max_chars=self.max_chars)

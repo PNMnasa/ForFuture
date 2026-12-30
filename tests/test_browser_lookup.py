@@ -40,7 +40,7 @@ class TestBrowserLookup(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             lookup = BrowserLookup()
             self.assertTrue(lookup.is_enabled)
-            self.assertFalse(lookup.open_in_browser)
+            self.assertTrue(lookup.open_in_browser)
 
         with patch.dict(os.environ, {"BROWSER_LOOKUP_ENABLED": "0"}, clear=True):
             disabled = BrowserLookup()
@@ -94,19 +94,28 @@ class TestBrowserLookup(unittest.TestCase):
             ],
         )
 
-    def test_lookup_returns_formatted_results_and_optionally_opens_browser(self) -> None:
+    def test_lookup_returns_formatted_results_and_opens_firefox_searches(self) -> None:
         env = {"BROWSER_LOOKUP_ENABLED": "1", "BROWSER_LOOKUP_OPEN": "1"}
         with (
             patch.dict(os.environ, env, clear=True),
             patch.object(BrowserLookup, "_fetch_html", return_value=_SAMPLE_DDG_HTML),
-            patch.object(BrowserLookup, "open_in_firefox", return_value=False),
-            patch("source.integrations.browser_lookup.webbrowser.open", return_value=True) as mock_open,
+            patch.object(BrowserLookup, "open_in_firefox", return_value=True) as mock_ff,
+            patch("source.integrations.browser_lookup.launch_firefox_url") as mock_conv,
         ):
             lookup = BrowserLookup()
             text = lookup.lookup("python asyncio")
             self.assertIn("asyncio — Asynchronous I/O", text)
             self.assertIn("https://docs.python.org/3/library/asyncio.html", text)
-            mock_open.assert_called_once_with("https://docs.python.org/3/library/asyncio.html")
+            opened = [call.args[0] for call in mock_ff.call_args_list]
+            self.assertEqual(
+                opened,
+                [
+                    "https://stackoverflow.com/search?q=python+asyncio",
+                    "https://docs.python.org/3/search.html?q=python+asyncio",
+                    "https://github.com/search?q=python+asyncio",
+                ],
+            )
+            mock_conv.assert_not_called()
 
     def test_lookup_handles_network_failure_gracefully(self) -> None:
         env = {"BROWSER_LOOKUP_ENABLED": "1", "BROWSER_LOOKUP_OPEN": "0"}
@@ -119,10 +128,20 @@ class TestBrowserLookup(unittest.TestCase):
 
     def test_open_url_rejects_non_http_schemes(self) -> None:
         lookup = BrowserLookup()
-        with patch("source.integrations.browser_lookup.webbrowser.open") as mock_open:
+        with patch("source.integrations.browser_lookup.launch_firefox_url") as mock_launch:
             self.assertFalse(lookup.open_url("file:///etc/passwd"))
             self.assertFalse(lookup.open_url("javascript:alert(1)"))
-            mock_open.assert_not_called()
+            mock_launch.assert_not_called()
+
+    def test_firefox_not_found_returns_false_without_fallback_browser(self) -> None:
+        from source.integrations.browser_lookup import launch_firefox_url
+
+        with (
+            patch("source.integrations.browser_lookup.find_firefox_binary", return_value=None),
+            patch("source.integrations.browser_lookup.webbrowser", create=True) as mock_wb,
+        ):
+            self.assertFalse(launch_firefox_url("https://example.com"))
+            mock_wb.open.assert_not_called()
 
     def test_format_lookup_results_respects_max_chars(self) -> None:
         results = [

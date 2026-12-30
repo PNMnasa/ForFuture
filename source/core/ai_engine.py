@@ -8,8 +8,9 @@ from source.shared.virtual_clock import VirtualClock
 
 from ..environment.fake_env import FakeGitRepo
 from ..integrations.browser_lookup import (
+    READ_ONLY_SITES,
     BrowserLookup,
-    build_search_url,
+    build_site_search_url,
     format_lookup_results,
 )
 from ..integrations.discord_bridge import DiscordBridge
@@ -391,20 +392,31 @@ def stream_ai_coding(
             active_browser = browser_lookup if browser_lookup is not None else BrowserLookup()
             target_lib = "fastapi" if "api" in proj_name else ("aiosqlite" if "sqlite" in proj_name else "pydantic")
             browser_query = f"python {target_lib} {project['idea']}"
-            search_url = build_search_url(browser_query)
+            search_url = build_site_search_url("stackoverflow", browser_query)
 
             browser_docs = ""
             if active_browser.is_enabled:
                 vtuber.trigger_state("READING")
                 studio.push_role_badge("● @Coder: BROWSING WEB", "#8BE9FD")
                 studio.push_browser_searching(browser_query, search_url)
-                studio.push_term_line(f"[browser:lookup] searching '{browser_query}'...\n", "out")
+                studio.push_term_line(
+                    f"[browser:lookup] searching '{browser_query}' across Stack Overflow, "
+                    "Python docs, and GitHub...\n",
+                    "out",
+                )
 
-                results = active_browser.search(browser_query, max_results=3)
+                dev_results = active_browser.search_dev_sources(
+                    browser_query,
+                    max_results_per_site=2,
+                    open_firefox=active_browser.open_in_browser,
+                )
+                results = [
+                    item
+                    for site in READ_ONLY_SITES
+                    for item in dev_results.get(site, [])
+                ]
                 preview_text = ""
                 if results:
-                    if active_browser.open_in_browser:
-                        active_browser.open_url(results[0].url)
                     preview_text = active_browser.fetch_page(results[0].url, max_chars=700)
                     browser_docs = format_lookup_results(results, max_chars=active_browser.max_chars)
                     if preview_text:
@@ -413,8 +425,6 @@ def stream_ai_coding(
                         f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n", "out"
                     )
                 else:
-                    if active_browser.open_in_browser:
-                        active_browser.open_url(search_url)
                     studio.push_term_line("[browser:lookup] no results (offline or blocked).\n", "out")
 
                 studio.push_browser_results(browser_query, results, preview_text)

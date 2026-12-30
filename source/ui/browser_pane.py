@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 import tkinter as tk
-import webbrowser
 
-from source.integrations.browser_lookup import BrowserLookupResult
+from source.integrations.browser_lookup import BrowserLookupResult, launch_firefox_url
 
 
 class BrowserPane:
@@ -98,7 +97,7 @@ class BrowserPane:
     def _open_current_url(self) -> None:
         url = self.url_var.get().strip()
         if url.startswith(("http://", "https://")):
-            webbrowser.open(url)
+            launch_firefox_url(url)
 
     def _set_text(self, chunks: list[tuple[str, str]]) -> None:
         self.content.configure(state="normal")
