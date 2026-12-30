@@ -6,12 +6,12 @@ import tempfile
 import threading
 import time
 import tkinter as tk
+import types
 import unittest
 from pathlib import Path
 from typing import Any, cast
 from unittest.mock import patch
 
-from source.core.ai_typing_sound import AITypingSound
 from source.environment.fake_env import VirtualWeather
 from source.integrations.account_manager import (
     AccountManager,
@@ -70,7 +70,7 @@ def _make_runtime(studio: _DummyStudio) -> AppRuntime:
         studio=cast(AICodingASMRStudio, studio),
         fake_clock=cast(VirtualClock, object()),
         weather=cast(VirtualWeather, object()),
-        sfx=cast(AITypingSound, object()),
+        sfx=cast(Any, object()),
         vtuber=cast(VTubeStudioBridge, object()),
         root=cast(tk.Tk, object()),
     )
@@ -194,22 +194,19 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
     def test_reload_code_failure_restores_models_and_logs(self) -> None:
         studio = _DummyStudio()
         runtime = _make_runtime(studio)
-        llm: Any = sys.modules["source.core.llm_engine"]
-        old_code = llm.code_llm
-        old_chat = llm.chat_llm
         sentinel_code = object()
         sentinel_chat = object()
-        llm.code_llm = sentinel_code
-        llm.chat_llm = sentinel_chat
-        try:
-            with patch("source.runtime.importlib.reload", side_effect=RuntimeError("syntax error")):
-                self.assertFalse(runtime._reload_code())
-            self.assertIs(llm.code_llm, sentinel_code)
-            self.assertIs(llm.chat_llm, sentinel_chat)
-            self.assertTrue(any("code reload failed" in line for line in studio.lines))
-        finally:
-            llm.code_llm = old_code
-            llm.chat_llm = old_chat
+        fake_llm: Any = types.ModuleType("source.core.llm_engine")
+        fake_llm.code_llm = sentinel_code
+        fake_llm.chat_llm = sentinel_chat
+        with (
+            patch.dict(sys.modules, {"source.core.llm_engine": fake_llm}),
+            patch("source.runtime.importlib.reload", side_effect=RuntimeError("syntax error")),
+        ):
+            self.assertFalse(runtime._reload_code())
+        self.assertIs(fake_llm.code_llm, sentinel_code)
+        self.assertIs(fake_llm.chat_llm, sentinel_chat)
+        self.assertTrue(any("code reload failed" in line for line in studio.lines))
 
     def test_refresh_integrations_restarts_oauth_aware_bridges(self) -> None:
         studio = _DummyStudio()

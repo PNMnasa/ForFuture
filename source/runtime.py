@@ -5,32 +5,62 @@ workers and restarts integration threads, and rebuilds the UI. The already-loade
 Llama instances (and hardware/shared singleton objects) are preserved, so GGUF
 models and audio devices are not reopened.
 """
+from __future__ import annotations
+
 import importlib
 import logging
 import sys
 import threading
 import tkinter as tk
+from typing import TYPE_CHECKING, Any
 
-from .core.ai_engine import stream_ai_coding
-from .core.ai_typing_sound import AITypingSound
-from .core.llm_engine import close_active_stream
-from .core.lounge_worker import independent_lounge_chatter
-from .core.memory import StudioMemory
-from .environment.fake_env import VirtualWeather
 from .integrations.account_manager import AccountManager
-from .integrations.browser_lookup import BrowserLookup
-from .integrations.discord_bridge import DiscordBridge
-from .integrations.github_bridge import GitHubBridge
-from .integrations.obs_bridge import OBSBridge
-from .integrations.stream_chat import StreamChatReader
-from .integrations.vision_bridge import VisionBridge
-from .integrations.voice_bridge import VoiceBridge
-from .integrations.vtuber_bridge import VTubeStudioBridge
-from .integrations.x_bridge import XBridge
-from .shared.virtual_clock import VirtualClock
-from .ui.studio_ui import AICodingASMRStudio
+
+if TYPE_CHECKING:
+    from .core.ai_typing_sound import AITypingSound
+    from .core.memory import StudioMemory
+    from .environment.fake_env import VirtualWeather
+    from .integrations.browser_lookup import BrowserLookup
+    from .integrations.discord_bridge import DiscordBridge
+    from .integrations.github_bridge import GitHubBridge
+    from .integrations.obs_bridge import OBSBridge
+    from .integrations.stream_chat import StreamChatReader
+    from .integrations.vision_bridge import VisionBridge
+    from .integrations.voice_bridge import VoiceBridge
+    from .integrations.vtuber_bridge import VTubeStudioBridge
+    from .integrations.x_bridge import XBridge
+    from .shared.virtual_clock import VirtualClock
+    from .ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
+
+
+def stream_ai_coding(*args: Any, **kwargs: Any) -> None:
+    """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
+    from .core.ai_engine import stream_ai_coding as run_stream_ai_coding
+
+    run_stream_ai_coding(*args, **kwargs)
+
+
+def independent_lounge_chatter(*args: Any, **kwargs: Any) -> None:
+    """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
+    from .core.lounge_worker import independent_lounge_chatter as run_lounge_chatter
+
+    run_lounge_chatter(*args, **kwargs)
+
+
+def close_active_stream() -> None:
+    """Cancel any active stream without importing the heavy LLM stack on shutdown."""
+    engine = sys.modules.get("source.core.ai_engine")
+    if engine is None:
+        llm = sys.modules.get("source.core.llm_engine")
+        if llm is None:
+            return
+        close_stream = getattr(llm, "close_active_stream", None)
+    else:
+        close_stream = getattr(engine, "close_active_stream", None)
+    if callable(close_stream):
+        close_stream()
 
 # Reloaded in dependency order: every application module under source/ except
 # source.runtime itself, which is deliberately excluded — it owns the live
