@@ -4,7 +4,7 @@
 # ruff: noqa: PLR2004 - magic numbers are readable here
 # ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
 # ruff: noqa: S101 - asserts are standard in tests/experiments
-# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0913, PLR0915 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0917 - complexity limits are not enforced for these flows
 # pyright: reportMissingImports=false, reportImplicitRelativeImport=false
@@ -13,7 +13,6 @@ import json
 import math
 import random
 import re
-from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -172,12 +171,6 @@ def load_documents(data_files: dict[str, int]) -> list[str]:
     if not all_docs:
         msg = "Không có đoạn văn bản hợp lệ nào từ các file đã chọn."
         raise ValueError(msg)
-
-    if not any(v > 1 for v in data_files.values()):
-        counts = Counter(all_docs)
-        dup_lines = sum(c - 1 for c in counts.values() if c > 1)
-        if dup_lines > 0:
-            pass
 
     return all_docs
 
@@ -613,9 +606,6 @@ def train(cfg: TrainConfig) -> None:
         block_size=cfg.block_size,
         hyphenated_input=cfg.hyphenated_input,
     )
-    if full_ds.split_docs > 0:
-        pass
-
     collate_fn = make_collate_fn(pad_id)
     val_loader = None
     if cfg.val_ratio > 0.0 and len(full_ds) >= 2:
@@ -650,9 +640,6 @@ def train(cfg: TrainConfig) -> None:
         label_smoothing=cfg.label_smoothing,
     )
     model = MiniGPT(model_cfg).to(cfg.device)
-    sum(p.numel() for p in model.parameters())
-    _ = 100.0 * full_ds.byte_fallback_tokens / max(1, full_ds.total_tokens)
-
     optimizer = build_optimizer(model, lr=cfg.lr, weight_decay=cfg.weight_decay)
     total_steps = max(1, cfg.epochs * len(train_loader))
     warmup_steps = int(total_steps * cfg.warmup_ratio) if total_steps > 1 else 0
@@ -670,8 +657,6 @@ def train(cfg: TrainConfig) -> None:
     for epoch in range(1, cfg.epochs + 1):
         epoch_loss_sum = 0.0
         epoch_tokens = 0
-        epoch_body_loss_sum = 0.0
-        epoch_body_tokens = 0
 
         for x, y in train_loader:
             x_dev, y_dev = x.to(cfg.device), y.to(cfg.device)
@@ -679,7 +664,7 @@ def train(cfg: TrainConfig) -> None:
             for pg in optimizer.param_groups:
                 pg["lr"] = lr_now
 
-            logits, loss = model(x_dev, y_dev, pad_id=pad_id)
+            _, loss = model(x_dev, y_dev, pad_id=pad_id)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
@@ -688,34 +673,15 @@ def train(cfg: TrainConfig) -> None:
             batch_tokens = int((y_dev != pad_id).sum().item())
             epoch_loss_sum += loss.item() * batch_tokens
             epoch_tokens += batch_tokens
-
-            # Tính thêm body_loss (bỏ qua vị trí dự đoán đầu tiên ngay sau <BOS>)
-            if y_dev.size(1) > 1:
-                with torch.no_grad():
-                    body_y = y_dev[:, 1:]
-                    body_logits = logits[:, 1:, :]
-                    body_sum = functional.cross_entropy(
-                        body_logits.reshape(-1, body_logits.size(-1)),
-                        body_y.reshape(-1),
-                        ignore_index=pad_id,
-                        label_smoothing=cfg.label_smoothing,
-                        reduction="sum",
-                    ).item()
-                    epoch_body_loss_sum += body_sum
-                    epoch_body_tokens += int((body_y != pad_id).sum().item())
-
             step += 1
 
         train_loss = epoch_loss_sum / max(1, epoch_tokens)
-        _ = epoch_body_loss_sum / max(1, epoch_body_tokens)
         should_log = epoch == 1 or epoch % cfg.log_every == 0 or epoch == cfg.epochs
 
         if val_loader is None:
             if train_loss < best_metric:
                 best_metric = train_loss
                 best_state = snapshot_state()
-            if should_log:
-                math.exp(min(train_loss, 20.0))
         elif should_log:
             val_loss = evaluate_loss(model, val_loader, cfg.device, pad_id)
             if val_loss < best_metric:
