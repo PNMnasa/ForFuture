@@ -34,14 +34,22 @@ addopts = "-q --cov=source --cov=main --cov-branch --cov-report=term"
 
 [tool.ruff]
 target-version = "py315"
+line-length = 100
 
 [tool.ruff.lint]
 # Enforce the full stable rule set; project-specific exceptions are documented
 # as rule-scoped inline `# ruff: noqa` directives with reasons.
 select = ["ALL"]
 
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
+
 [tool.bandit]
-exclude_dirs = ["experiments", "tests", ".git"]
+exclude_dirs = ["tests", ".git"]
 skips = ["B101", "B601"]
 
 [tool.mypy]
