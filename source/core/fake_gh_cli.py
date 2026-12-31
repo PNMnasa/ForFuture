@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D101, D107 - pydocstyle is not enforced
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
+# ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Stateful local simulation of gh-cli commands for # AI.
 
 Strictly isolated from real GitHub: never invokes the real ``gh`` binary and

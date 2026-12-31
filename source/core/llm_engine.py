@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
+# ruff: noqa: PLC0415 - lazy imports are intentional
+# ruff: noqa: PLW0603 - module-level state is part of the design
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
 import atexit
 import contextlib
@@ -50,7 +55,8 @@ class _LlamaLoadConfig(TypedDict):
 
 
 def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
-    """Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp):
+    """Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp).
+
     - use_mmap=False: Nạp toàn bộ model vào RAM/VRAM 1 lần, không đọc lắt nhắt từ disk.
     - use_mlock=True: Khóa model trong RAM vật lý, hạn chế OS đẩy xuống file swap.
     - n_gpu_layers=-1: Tự động đẩy lên GPU/iGPU nếu hỗ trợ, fallback về CPU nếu thiếu bộ nhớ.

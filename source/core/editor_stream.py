@@ -1,3 +1,12 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001 - established boolean APIs/call sites
+# ruff: noqa: S311 - non-cryptographic randomness for simulation
+# ruff: noqa: C901, PLR0911 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0912, PLR0913 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0915, PLR0917 - complexity limits are not enforced for these flows
 import logging
 import random
 import time

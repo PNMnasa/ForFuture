@@ -1,3 +1,9 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D102, D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: S311 - non-cryptographic randomness for simulation
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 import importlib
 import json
 import logging

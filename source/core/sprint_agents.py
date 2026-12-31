@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D101 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001 - established boolean APIs/call sites
+# ruff: noqa: S311 - non-cryptographic randomness for simulation
+# ruff: noqa: TRY301 - existing error-handling structure is intentional
 """Các tác nhân AI sinh blueprint dự án và review code."""
 import logging
 import random
