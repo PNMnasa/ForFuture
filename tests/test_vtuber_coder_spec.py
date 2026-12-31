@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from source.core.fake_gh_cli import FakeGHCLI
 from source.integrations.account_manager import (
     SUPPORTED_PLATFORMS,
@@ -31,53 +33,44 @@ class TestFakeGHCLI(unittest.TestCase):
             cli = FakeGHCLI(state_path=state_file, owner="vtuber-ai")
 
             code, out = cli.execute("gh --help")
-            self.assertEqual(code, 0)
-            self.assertIn("repo:", out)
-            self.assertIn("issue:", out)
+            assert code == 0
+            assert "repo:" in out
+            assert "issue:" in out
 
             code, out = cli.execute('gh repo create demo-app -d "Sample app" --public')
-            self.assertEqual(code, 0)
-            self.assertIn("vtuber-ai/demo-app", out)
+            assert code == 0
+            assert "vtuber-ai/demo-app" in out
 
             code, out = cli.execute('gh issue create -t "Add parser" -b "Parse inputs" -l feat')
-            self.assertEqual(code, 0)
-            self.assertIn("#1", out)
+            assert code == 0
+            assert "#1" in out
 
             code, out = cli.execute("gh issue list --state open")
-            self.assertEqual(code, 0)
-            self.assertIn("Add parser", out)
+            assert code == 0
+            assert "Add parser" in out
 
             code, out = cli.execute("gh issue view 1")
-            self.assertEqual(code, 0)
-            self.assertIn("Parse inputs", out)
-            self.assertIn("OPEN", out)
+            assert code == 0
+            assert "Parse inputs" in out
+            assert "OPEN" in out
 
             code, out = cli.execute("gh issue close 1")
-            self.assertEqual(code, 0)
-            self.assertIn("Closed issue #1", out)
+            assert code == 0
+            assert "Closed issue #1" in out
 
             # Reload from persisted JSON in a brand new instance
             reloaded = FakeGHCLI(state_path=state_file, owner="vtuber-ai")
             code, out = reloaded.execute("gh issue list --state closed")
-            self.assertEqual(code, 0)
-            self.assertIn("Add parser", out)
-            self.assertTrue(state_file.is_file())
+            assert code == 0
+            assert "Add parser" in out
+            assert state_file.is_file()
 
 
 class TestFirefoxReadOnlySearch(unittest.TestCase):
     def test_site_search_urls_for_all_three_sources(self) -> None:
-        self.assertEqual(
-            build_site_search_url("stackoverflow", "python asyncio"),
-            "https://stackoverflow.com/search?q=python+asyncio",
-        )
-        self.assertEqual(
-            build_site_search_url("python_docs", "pathlib"),
-            "https://docs.python.org/3/search.html?q=pathlib",
-        )
-        self.assertEqual(
-            build_site_search_url("github", "tkinter"),
-            "https://github.com/search?q=tkinter",
-        )
+        assert build_site_search_url("stackoverflow", "python asyncio") == "https://stackoverflow.com/search?q=python+asyncio"
+        assert build_site_search_url("python_docs", "pathlib") == "https://docs.python.org/3/search.html?q=pathlib"
+        assert build_site_search_url("github", "tkinter") == "https://github.com/search?q=tkinter"
 
     def test_open_in_firefox_is_headed_never_headless(self) -> None:
         lookup = BrowserLookup()
@@ -85,11 +78,11 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
             patch("source.integrations.browser_lookup.find_firefox_binary", return_value="/usr/bin/firefox"),
             patch("source.integrations.browser_lookup.subprocess.Popen") as mock_popen,
         ):
-            self.assertTrue(lookup.open_in_firefox("https://docs.python.org/3/search.html?q=dict"))
+            assert lookup.open_in_firefox("https://docs.python.org/3/search.html?q=dict")
             args = mock_popen.call_args.args[0]
-            self.assertEqual(args[0], "/usr/bin/firefox")
-            self.assertNotIn("--headless", args)
-            self.assertNotIn("-headless", args)
+            assert args[0] == "/usr/bin/firefox"
+            assert "--headless" not in args
+            assert "-headless" not in args
 
     def test_search_dev_sources_covers_all_three_sites(self) -> None:
         sample = [BrowserLookupResult(title="Result", url="https://example.com", snippet="Info")]
@@ -100,9 +93,9 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
         ):
             lookup = BrowserLookup()
             results = lookup.search_dev_sources("asyncio", open_firefox=True)
-            self.assertEqual(set(results.keys()), {"stackoverflow", "python_docs", "github"})
-            self.assertEqual(mock_search.call_count, 3)
-            self.assertEqual(mock_ff.call_count, 3)
+            assert set(results.keys()) == {"stackoverflow", "python_docs", "github"}
+            assert mock_search.call_count == 3
+            assert mock_ff.call_count == 3
 
 
 class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
@@ -110,9 +103,9 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
         env = {"TTS_ENABLED": "1", "TTS_BACKEND": "openai", "STT_ENABLED": "1", "STT_BACKEND": "google"}
         with patch.dict(os.environ, env, clear=True):
             vb = VoiceBridge()
-            with self.assertRaises(RuntimeError):
+            with pytest.raises(RuntimeError):
                 vb.speak("hello")
-            with self.assertRaises(RuntimeError):
+            with pytest.raises(RuntimeError):
                 vb.start()
 
         with (
@@ -120,20 +113,20 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
             patch("source.integrations.voice_bridge.WhisperModel", new=None),
         ):
             vb2 = VoiceBridge()
-            with self.assertRaises(RuntimeError):
+            with pytest.raises(RuntimeError):
                 vb2.start()
 
     def test_voice_has_no_external_http_imports(self) -> None:
         text = Path("source/integrations/voice_bridge.py").read_text(encoding="utf-8")
-        self.assertNotIn("urllib", text)
-        self.assertNotIn("OPENAI_API_KEY", text)
-        self.assertNotIn("recognize_google", text)
+        assert "urllib" not in text
+        assert "OPENAI_API_KEY" not in text
+        assert "recognize_google" not in text
 
     def test_vision_fails_loudly_without_local_model_and_has_no_cloud_api(self) -> None:
         text = Path("source/integrations/vision_bridge.py").read_text(encoding="utf-8")
-        self.assertNotIn("urllib", text)
-        self.assertNotIn("VISION_API_KEY", text)
-        self.assertNotIn("OPENAI_API_KEY", text)
+        assert "urllib" not in text
+        assert "VISION_API_KEY" not in text
+        assert "OPENAI_API_KEY" not in text
 
         with tempfile.TemporaryDirectory() as tmp:
             missing_model = Path(tmp) / "missing-vision.gguf"
@@ -143,26 +136,26 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
                 clear=True,
             ):
                 vb = VisionBridge()
-                with self.assertRaises(FileNotFoundError):
+                with pytest.raises(FileNotFoundError):
                     vb.describe_image("aGVsbG8=")
 
 
 class TestSpecMarkdownPlainLanguage(unittest.TestCase):
     def test_spec_md_has_no_code_blocks(self) -> None:
         spec_path = Path("spec.md")
-        self.assertTrue(spec_path.is_file())
+        assert spec_path.is_file()
         content = spec_path.read_text(encoding="utf-8")
-        self.assertNotIn("```", content)
-        self.assertNotIn("~~~", content)
+        assert "```" not in content
+        assert "~~~" not in content
 
 
 class TestManagerOAuthIsolation(unittest.TestCase):
     def test_supported_platforms_and_pkce(self) -> None:
-        self.assertEqual(SUPPORTED_PLATFORMS, ("youtube", "twitch", "x", "kick", "github"))
+        assert SUPPORTED_PLATFORMS == ("youtube", "twitch", "x", "kick", "github")
         verifier, challenge = generate_pkce_pair()
-        self.assertGreater(len(verifier), 32)
-        self.assertNotEqual(verifier, challenge)
-        self.assertNotIn("=", challenge)
+        assert len(verifier) > 32
+        assert verifier != challenge
+        assert "=" not in challenge
 
     def test_load_oauth_config_from_env_and_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -173,8 +166,8 @@ class TestManagerOAuthIsolation(unittest.TestCase):
             )
             with patch.dict(os.environ, {"TWITCH_CLIENT_ID": "env-id"}, clear=True):
                 loaded = load_oauth_app_config("twitch", config_path=cfg)
-                self.assertEqual(loaded["client_id"], "env-id")
-                self.assertEqual(loaded["client_secret"], "file-secret")
+                assert loaded["client_id"] == "env-id"
+                assert loaded["client_secret"] == "file-secret"
 
     def test_session_store_persists_and_auto_refreshes_tokens(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -193,7 +186,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                     "auth_method": "device_flow",
                 }
                 store.save(expired)
-                self.assertEqual(manager.status("twitch"), "connected")
+                assert manager.status("twitch") == "connected"
 
                 refreshed: AccountSession = {
                     **expired,
@@ -202,13 +195,13 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                 }
                 with patch.object(manager, "_refresh_session", return_value=refreshed) as mock_refresh:
                     token = manager.get_valid_access_token("twitch")
-                    self.assertEqual(token, "new-tok")
+                    assert token == "new-tok"
                     mock_refresh.assert_called_once()
 
                 manager.disconnect("twitch")
-                self.assertEqual(manager.status("twitch"), "disconnected")
+                assert manager.status("twitch") == "disconnected"
 
     def test_account_manager_never_imports_fake_gh_cli(self) -> None:
         text = Path("source/integrations/account_manager.py").read_text(encoding="utf-8")
-        self.assertNotIn("from source.core.fake_gh_cli", text)
-        self.assertNotIn("import fake_gh_cli", text)
+        assert "from source.core.fake_gh_cli" not in text
+        assert "import fake_gh_cli" not in text

@@ -7,22 +7,22 @@ from source.environment.fake_env import FakeGitRepo, VirtualWeather
 class TestFakeGitRepo(unittest.TestCase):
     def test_commit_branch_recent_logs_and_reset(self) -> None:
         repo = FakeGitRepo()
-        self.assertEqual(repo.branch, "main")
+        assert repo.branch == "main"
 
         repo.checkout_branch("feat/ui")
-        self.assertEqual(repo.branch, "feat/ui")
+        assert repo.branch == "feat/ui"
 
         c1 = repo.commit("a.py", "first", "01:15")
         c2 = repo.commit("b.py", "second", "01:16", is_merge=True)
-        self.assertEqual(len(c1["hash"]), 7)
-        self.assertTrue(c2["is_merge"])
+        assert len(c1["hash"]) == 7
+        assert c2["is_merge"]
 
         logs = repo.recent_logs(limit=2)
-        self.assertEqual([c["file"] for c in logs], ["b.py", "a.py"])
+        assert [c["file"] for c in logs] == ["b.py", "a.py"]
 
         repo.reset()
-        self.assertEqual(repo.branch, "main")
-        self.assertEqual(repo.commits, [])
+        assert repo.branch == "main"
+        assert repo.commits == []
 
 
 class TestVirtualWeather(unittest.TestCase):
@@ -31,16 +31,16 @@ class TestVirtualWeather(unittest.TestCase):
             weather = VirtualWeather("rain.wav", volume_percent=20, change_interval_sec=600.0)
             mock_player = mock_player_cls.return_value
 
-            self.assertIn("°C", weather.badge_text())
-            self.assertEqual(weather.set_rain_volume(-5), 0)
-            self.assertEqual(weather.set_rain_volume(150), 100)
+            assert "°C" in weather.badge_text()
+            assert weather.set_rain_volume(-5) == 0
+            assert weather.set_rain_volume(150) == 100
 
             weather.set_rain_enabled(False)
             mock_player.stop.assert_called()
 
             first_name = weather.state.name
             nxt = weather.cycle_weather()
-            self.assertNotEqual(nxt["name"], first_name)
+            assert nxt["name"] != first_name
 
             weather.stop_audio()
             mock_player.close.assert_called_once()

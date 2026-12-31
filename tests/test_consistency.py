@@ -3,16 +3,14 @@ import sys
 import tempfile
 import threading
 import time
-import tkinter as tk
 import types
 import unittest
 from pathlib import Path
 from typing import Any, cast
 from unittest.mock import patch
+lazy import tkinter as tk
 
 from source.context import Bridges, Services
-from source.core.ai_typing_sound import AITypingSound
-from source.environment.fake_env import VirtualWeather
 from source.integrations.account_manager import (
     AccountManager,
     AccountSession,
@@ -29,8 +27,10 @@ from source.runtime import (
     discover_module_order,
     module_dependencies,
 )
-from source.shared.virtual_clock import VirtualClock
-from source.ui.studio_ui import AICodingASMRStudio
+lazy from source.core.ai_typing_sound import AITypingSound
+lazy from source.environment.fake_env import VirtualWeather
+lazy from source.shared.virtual_clock import VirtualClock
+lazy from source.ui.studio_ui import AICodingASMRStudio
 
 
 def _session(platform: str, token: str) -> AccountSession:
@@ -50,7 +50,7 @@ class _DummyStudio:
         self.lines: list[str] = []
         self.reload_requests = 0
 
-    def push_term_line(self, text: str, tag: str = "out") -> None:
+    def push_term_line(self, text: str, _tag: str = "out") -> None:
         self.lines.append(text)
 
     def push_reload_request(self) -> None:
@@ -72,14 +72,14 @@ class _BridgeRecorder:
 
 def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRuntime:
     return AppRuntime(
-        studio=cast(AICodingASMRStudio, studio),
-        fake_clock=cast(VirtualClock, object()),
-        root=cast(tk.Tk, object()),
+        studio=cast("AICodingASMRStudio", studio),
+        fake_clock=cast("VirtualClock", object()),
+        root=cast("tk.Tk", object()),
         services=Services(
-            sfx=cast(AITypingSound, object()),
-            weather=cast(VirtualWeather, object()),
-            vtuber=cast(VTubeStudioBridge, object()),
-            account_manager=cast(AccountManager, object()),
+            sfx=cast("AITypingSound", object()),
+            weather=cast("VirtualWeather", object()),
+            vtuber=cast("VTubeStudioBridge", object()),
+            account_manager=cast("AccountManager", object()),
         ),
         bridges=bridges,
     )
@@ -98,10 +98,10 @@ class TestOAuthBridgeFallback(unittest.TestCase):
             manager = self._manager_with_session(tmp, "x", "oauth-x")
             with patch.dict(os.environ, {"X_USER_ID": "42"}, clear=True):
                 bridge = XBridge(account_manager=manager)
-                self.assertTrue(bridge.can_read)
-                self.assertTrue(bridge.can_post)
-                self.assertEqual(bridge._read_token(), "oauth-x")
-                self.assertEqual(bridge._post_token(), "oauth-x")
+                assert bridge.can_read
+                assert bridge.can_post
+                assert bridge._read_token() == "oauth-x"
+                assert bridge._post_token() == "oauth-x"
 
             env = {
                 "X_USER_ID": "42",
@@ -110,65 +110,62 @@ class TestOAuthBridgeFallback(unittest.TestCase):
             }
             with patch.dict(os.environ, env, clear=True):
                 bridge = XBridge(account_manager=manager)
-                self.assertEqual(bridge._read_token(), "manual-read")
-                self.assertEqual(bridge._post_token(), "manual-post")
+                assert bridge._read_token() == "manual-read"
+                assert bridge._post_token() == "manual-post"
 
     def test_github_bridge_uses_oauth_for_posting_when_env_token_blank(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "github", "oauth-gh")
             with patch.dict(os.environ, {"GITHUB_REPO": "owner/repo"}, clear=True):
                 bridge = GitHubBridge(account_manager=manager)
-                self.assertTrue(bridge.can_post)
-                self.assertEqual(bridge._headers()["Authorization"], "Bearer oauth-gh")
+                assert bridge.can_post
+                assert bridge._headers()["Authorization"] == "Bearer oauth-gh"
 
             env = {"GITHUB_REPO": "owner/repo", "GITHUB_TOKEN": "manual-gh"}
             with patch.dict(os.environ, env, clear=True):
                 bridge = GitHubBridge(account_manager=manager)
-                self.assertEqual(bridge._headers()["Authorization"], "Bearer manual-gh")
+                assert bridge._headers()["Authorization"] == "Bearer manual-gh"
 
     def test_stream_chat_uses_youtube_oauth_when_api_key_blank(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "youtube", "oauth-yt")
             with patch.dict(os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True):
                 reader = StreamChatReader(account_manager=manager)
-                self.assertEqual(reader.active_platforms(), ["youtube"])
-                self.assertEqual(reader._youtube_api_token(), "oauth-yt")
-                self.assertEqual(
-                    reader._youtube_headers(),
-                    {"Authorization": "Bearer oauth-yt"},
-                )
+                assert reader.active_platforms() == ["youtube"]
+                assert reader._youtube_api_token() == "oauth-yt"
+                assert reader._youtube_headers() == {"Authorization": "Bearer oauth-yt"}
 
             env = {"YOUTUBE_LIVE_CHAT_ID": "live-chat", "YOUTUBE_API_KEY": "manual-key"}
             with patch.dict(os.environ, env, clear=True):
                 reader = StreamChatReader(account_manager=manager)
-                self.assertEqual(reader._youtube_api_token(), "")
-                self.assertIsNone(reader._youtube_headers())
+                assert reader._youtube_api_token() == ""
+                assert reader._youtube_headers() is None
 
     def test_resolve_access_token_degrades_when_manager_fails(self) -> None:
-        self.assertEqual(resolve_access_token(None, "x"), "")
+        assert resolve_access_token(None, "x") == ""
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "x", "token")
             with patch.object(manager, "get_valid_access_token", side_effect=RuntimeError("expired")):
-                self.assertEqual(resolve_access_token(manager, "x"), "")
+                assert resolve_access_token(manager, "x") == ""
 
 
 class TestOptionalDependencies(unittest.TestCase):
     def test_vtuber_bridge_disables_itself_without_websockets(self) -> None:
         with patch("source.integrations.vtuber_bridge.websockets", None):
             bridge = VTubeStudioBridge()
-            self.assertFalse(bridge.enabled)
+            assert not bridge.enabled
             bridge.start()
             bridge.trigger_state("WRITING")
             bridge.stop()
-            self.assertIsNone(bridge._thread)
+            assert bridge._thread is None
 
     def test_mcp_context7_imports_mcp_lazily_and_degrades(self) -> None:
         from source.integrations import mcp_context7
 
         source = Path("source/integrations/mcp_context7.py").read_text(encoding="utf-8")
-        self.assertNotIn("\nfrom mcp", source)
+        assert "\nfrom mcp" not in source
         with patch.dict(sys.modules, {"mcp": None}):
-            self.assertEqual(mcp_context7.fetch_context7_docs("fastapi", "routing"), "")
+            assert mcp_context7.fetch_context7_docs("fastapi", "routing") == ""
 
 
 class TestRuntimeReloadAndRefresh(unittest.TestCase):
@@ -182,20 +179,20 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             name = ".".join(relative.parts)
             if name != "source.runtime":
                 expected.add(name)
-        self.assertEqual(set(MODULE_ORDER) - expected, set())
-        self.assertEqual(expected - set(MODULE_ORDER), set())
-        self.assertNotIn("source.runtime", MODULE_ORDER)
+        assert set(MODULE_ORDER) - expected == set()
+        assert expected - set(MODULE_ORDER) == set()
+        assert "source.runtime" not in MODULE_ORDER
 
     def test_module_order_places_dependencies_first(self) -> None:
         position = {name: index for index, name in enumerate(MODULE_ORDER)}
         for module, deps in module_dependencies().items():
             for dep in deps:
-                self.assertLess(position[dep], position[module], f"{dep} must reload before {module}")
+                assert position[dep] < position[module], f"{dep} must reload before {module}"
 
     def test_module_order_is_derived_not_hardcoded(self) -> None:
-        self.assertEqual(MODULE_ORDER, discover_module_order())
-        self.assertLess(MODULE_ORDER.index("source.core.editor_stream"), MODULE_ORDER.index("source.core.ai_engine"))
-        self.assertLess(MODULE_ORDER.index("source.context"), MODULE_ORDER.index("source.core.lounge_worker"))
+        assert discover_module_order() == MODULE_ORDER
+        assert MODULE_ORDER.index("source.core.editor_stream") < MODULE_ORDER.index("source.core.ai_engine")
+        assert MODULE_ORDER.index("source.context") < MODULE_ORDER.index("source.core.lounge_worker")
 
     def test_non_main_thread_reload_is_marshalled_to_ui_queue(self) -> None:
         studio = _DummyStudio()
@@ -208,8 +205,8 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         thread = threading.Thread(target=worker)
         thread.start()
         thread.join(timeout=2.0)
-        self.assertEqual(results, [True])
-        self.assertEqual(studio.reload_requests, 1)
+        assert results == [True]
+        assert studio.reload_requests == 1
 
     def test_reload_code_failure_restores_models_and_logs(self) -> None:
         studio = _DummyStudio()
@@ -223,10 +220,10 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             patch.dict(sys.modules, {"source.core.llm_engine": fake_llm}),
             patch("source.runtime.importlib.reload", side_effect=RuntimeError("syntax error")),
         ):
-            self.assertFalse(runtime._reload_code())
-        self.assertIs(fake_llm.code_llm, sentinel_code)
-        self.assertIs(fake_llm.chat_llm, sentinel_chat)
-        self.assertTrue(any("code reload failed" in line for line in studio.lines))
+            assert not runtime._reload_code()
+        assert fake_llm.code_llm is sentinel_code
+        assert fake_llm.chat_llm is sentinel_chat
+        assert any("code reload failed" in line for line in studio.lines)
 
     def test_refresh_integrations_restarts_oauth_aware_bridges(self) -> None:
         studio = _DummyStudio()
@@ -234,23 +231,13 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(
             studio,
             Bridges(
-                stream_chat=cast(Any, _BridgeRecorder(events, "stream")),
-                x_bridge=cast(Any, _BridgeRecorder(events, "x")),
-                github_bridge=cast(Any, _BridgeRecorder(events, "github")),
+                stream_chat=cast("Any", _BridgeRecorder(events, "stream")),
+                x_bridge=cast("Any", _BridgeRecorder(events, "x")),
+                github_bridge=cast("Any", _BridgeRecorder(events, "github")),
             ),
         )
         runtime.refresh_integrations()
-        self.assertEqual(
-            events,
-            [
-                "stop:stream",
-                "start:stream",
-                "stop:x",
-                "start:x",
-                "stop:github",
-                "start:github",
-            ],
-        )
+        assert events == ["stop:stream", "start:stream", "stop:x", "start:x", "stop:github", "start:github"]
 
     def test_reload_restarts_integrations_and_workers_after_rebuild(self) -> None:
         studio = _DummyStudio()
@@ -273,19 +260,8 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             patch.object(runtime, "_start_coding_locked", side_effect=record("start_coding", True)),
             patch.object(runtime, "_start_lounge_locked", side_effect=record("start_lounge", True)),
         ):
-            self.assertTrue(runtime.reload())
-        self.assertEqual(
-            events,
-            [
-                "stop_workers",
-                "stop_integrations",
-                "reload_code",
-                "rebuild_ui",
-                "start_integrations",
-                "start_coding",
-                "start_lounge",
-            ],
-        )
+            assert runtime.reload()
+        assert events == ["stop_workers", "stop_integrations", "reload_code", "rebuild_ui", "start_integrations", "start_coding", "start_lounge"]
 
     def test_reload_failure_restarts_existing_integrations_and_workers(self) -> None:
         studio = _DummyStudio()
@@ -308,18 +284,8 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             patch.object(runtime, "_start_coding_locked", side_effect=record("start_coding", True)),
             patch.object(runtime, "_start_lounge_locked", side_effect=record("start_lounge", True)),
         ):
-            self.assertFalse(runtime.reload())
-        self.assertEqual(
-            events,
-            [
-                "stop_workers",
-                "stop_integrations",
-                "reload_code",
-                "start_integrations",
-                "start_coding",
-                "start_lounge",
-            ],
-        )
+            assert not runtime.reload()
+        assert events == ["stop_workers", "stop_integrations", "reload_code", "start_integrations", "start_coding", "start_lounge"]
 
 
 if __name__ == "__main__":

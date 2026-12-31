@@ -1,5 +1,5 @@
-import tkinter as tk
 from typing import Any, cast
+lazy import tkinter as tk
 
 from source.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
 
@@ -8,7 +8,7 @@ class FakeRoot:
     def __init__(self) -> None:
         self.cancelled: list[str] = []
 
-    def after(self, ms: int, fn: Any) -> str:
+    def after(self, _ms: int, _fn: Any) -> str:
         return "after#1"
 
     def after_cancel(self, ident: str) -> None:
@@ -26,7 +26,7 @@ class Clock:
 def make(enabled: bool = True) -> tuple[Animator, Clock, FakeRoot]:
     clock = Clock()
     root = FakeRoot()
-    return Animator(cast(tk.Misc, root), clock=clock, enabled=enabled), clock, root
+    return Animator(cast("tk.Misc", root), clock=clock, enabled=enabled), clock, root
 
 
 def test_easing_bounds() -> None:
@@ -59,8 +59,8 @@ def test_tween_runs_to_completion() -> None:
 
 def test_same_key_replaces_tween() -> None:
     anim, _, _ = make()
-    anim.animate("k", 100, lambda v: None)
-    anim.animate("k", 100, lambda v: None)
+    anim.animate("k", 100, lambda _v: None)
+    anim.animate("k", 100, lambda _v: None)
     assert anim.active_count() == 1
 
 
@@ -74,7 +74,7 @@ def test_disabled_jumps_to_end() -> None:
 
 def test_cancel_all() -> None:
     anim, _, root = make()
-    anim.animate("k", 100, lambda v: None)
+    anim.animate("k", 100, lambda _v: None)
     anim.cancel_all()
     assert anim.active_count() == 0
     assert root.cancelled == ["after#1"]

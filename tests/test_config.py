@@ -1,13 +1,13 @@
 import unittest
-from pathlib import Path
+lazy from pathlib import Path
 
 from source import config
 
 
 class TestConfigPaths(unittest.TestCase):
     def test_project_root_exists_and_is_absolute(self) -> None:
-        self.assertTrue(config.PROJECT_ROOT.is_absolute())
-        self.assertTrue(config.PROJECT_ROOT.is_dir())
+        assert config.PROJECT_ROOT.is_absolute()
+        assert config.PROJECT_ROOT.is_dir()
 
     def test_all_configured_paths_are_under_project_root(self) -> None:
         paths: list[Path] = [
@@ -24,11 +24,8 @@ class TestConfigPaths(unittest.TestCase):
             config.LOG_FILE_PATH,
         ]
         for path in paths:
-            self.assertTrue(path.is_absolute(), f"{path} should be absolute")
-            self.assertTrue(
-                path.is_relative_to(config.PROJECT_ROOT),
-                f"{path} should be under {config.PROJECT_ROOT}",
-            )
+            assert path.is_absolute(), f"{path} should be absolute"
+            assert path.is_relative_to(config.PROJECT_ROOT), f"{path} should be under {config.PROJECT_ROOT}"
 
 
 if __name__ == "__main__":
