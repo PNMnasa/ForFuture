@@ -4,6 +4,7 @@
 # ruff: noqa: PLR2004 - magic numbers are readable here
 # ruff: noqa: S311 - non-cryptographic randomness for simulation
 # ruff: noqa: C901 - complexity limits are not enforced for these flows
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Read-only live chat readers for Twitch, YouTube Live, and Kick.
 
 Configured through environment variables or the in-app Connect Account flow,
@@ -32,14 +33,13 @@ lazy from collections.abc import Callable
 
 from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
 
+_websockets: Any
 try:
-    import websockets
+    import websockets as _websockets
 except ImportError:
-    import types as _types
-    from typing import cast as _cast
+    _websockets = None
 
-    websockets = _cast("_types.ModuleType", None)
-    del _cast, _types
+websockets: Any = _websockets
 
 try:
     import pytchat
@@ -304,6 +304,8 @@ class StreamChatReader:
         )
 
     def _youtube_pytchat_worker(self, stop_event: threading.Event) -> None:
+        if pytchat is None:
+            return
         while not stop_event.is_set():
             try:
                 chat = pytchat.create(video_id=self.youtube_video_id)

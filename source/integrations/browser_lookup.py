@@ -26,6 +26,7 @@ import urllib.request
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import override
 
 logger = logging.getLogger(__name__)
 
@@ -140,14 +141,19 @@ class _TextExtractor(HTMLParser):
         self._skip_depth = 0
         self._parts: list[str] = []
 
-    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+    @override
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]],
+    ) -> None:
         if tag.lower() in _SKIP_TAGS:
             self._skip_depth += 1
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() in _SKIP_TAGS and self._skip_depth > 0:
             self._skip_depth -= 1
 
+    @override
     def handle_data(self, data: str) -> None:
         if self._skip_depth == 0:
             stripped = data.strip()
@@ -192,20 +198,22 @@ class _DDGResultParser(HTMLParser):
         self._current_title = []
         self._current_snippet = []
 
-    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if len(self.results) >= self.max_results:
             return
         tag_lower = tag.lower()
-        if tag_lower == "a" and self._has_class(_attrs, "result__a"):
+        if tag_lower == "a" and self._has_class(attrs, "result__a"):
             self._flush_current()
-            href = dict(_attrs).get("href") or ""
+            href = dict(attrs).get("href") or ""
             self._current_url = _unwrap_ddg_redirect(href)
             self._current_title = []
             self._current_snippet = []
             self._in_link = True
-        elif tag_lower in ("a", "div", "span") and self._has_class(_attrs, "result__snippet"):
+        elif tag_lower in ("a", "div", "span") and self._has_class(attrs, "result__snippet"):
             self._in_snippet = True
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         tag_lower = tag.lower()
         if tag_lower == "a" and self._in_link:
@@ -214,6 +222,7 @@ class _DDGResultParser(HTMLParser):
             self._in_snippet = False
             self._flush_current()
 
+    @override
     def handle_data(self, data: str) -> None:
         if self._in_link:
             self._current_title.append(data)

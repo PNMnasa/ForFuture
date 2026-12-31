@@ -5,6 +5,7 @@
 # ruff: noqa: FBT001 - established boolean APIs/call sites
 # ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 # ruff: noqa: TRY300 - existing error-handling structure is intentional
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Optional OBS WebSocket v5 bridge for automated scene switching.
 
 Configured entirely through environment variables so nothing connects unless set:
@@ -24,14 +25,13 @@ import threading
 import uuid
 from typing import Any
 
+_websockets: Any
 try:
-    import websockets
+    import websockets as _websockets
 except ImportError:
-    import types as _types
-    from typing import cast as _cast
+    _websockets = None
 
-    websockets = _cast("_types.ModuleType", None)
-    del _cast, _types
+websockets: Any = _websockets
 
 logger = logging.getLogger(__name__)
 

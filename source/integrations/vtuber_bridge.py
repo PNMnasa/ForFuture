@@ -3,6 +3,7 @@
 # ruff: noqa: D100, D107 - pydocstyle is not enforced
 # ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 # ruff: noqa: C901 - complexity limits are not enforced for these flows
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
 import json
 import logging
@@ -11,16 +12,15 @@ import time
 from typing import Any
 lazy from pathlib import Path
 
-try:
-    import websockets
-except ImportError:
-    import types as _types
-    from typing import cast as _cast
-
-    websockets = _cast("_types.ModuleType", None)
-    del _cast, _types
-
 from source.config import VTUBER_TOKEN_PATH
+
+_websockets: Any
+try:
+    import websockets as _websockets
+except ImportError:
+    _websockets = None
+
+websockets: Any = _websockets
 
 logger = logging.getLogger(__name__)
 

@@ -3,6 +3,7 @@
 # ruff: noqa: D102, D107 - pydocstyle is not enforced
 # ruff: noqa: PLC0415 - lazy imports are intentional
 # ruff: noqa: TRY301 - existing error-handling structure is intentional
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Strictly local screen-vision bridge (no external APIs or cloud fallbacks).
 
 Configured through environment variables:
@@ -22,6 +23,7 @@ import os
 import queue
 import threading
 from pathlib import Path
+from typing import Any
 
 from source.config import LOCAL_VISION_MODEL_PATH
 
@@ -199,10 +201,11 @@ class VisionBridge:
             msg = f"Local vision inference failed: {e}"
             raise RuntimeError(msg) from e
 
-        if not isinstance(res, dict):
+        raw: Any = res
+        if not isinstance(raw, dict):
             msg = "Local vision model returned an unexpected response format."
             raise TypeError(msg)
-        choices = res.get("choices") or []
+        choices = raw.get("choices") or []
         if not choices or not isinstance(choices, list):
             return ""
         first = choices[0]

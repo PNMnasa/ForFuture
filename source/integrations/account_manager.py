@@ -4,6 +4,7 @@
 # ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 # ruff: noqa: C901 - complexity limits are not enforced for these flows
 # ruff: noqa: PLC0415 - lazy imports are intentional
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 """OBS-style OAuth account linking for # Manager (YouTube, Twitch, X, Kick, GitHub).
 
 Strictly isolated from # AI's simulated ``gh-cli``: this module never imports
@@ -36,7 +37,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass
-from typing import Any, TypedDict
+from typing import Any, TypedDict, override
 lazy from pathlib import Path
 
 from source.config import MANAGER_OAUTH_CONFIG_PATH, MANAGER_SESSIONS_PATH
@@ -528,16 +529,15 @@ class AccountManager:
                     self.send_header("Content-Type", "text/html; charset=utf-8")
                     self.end_headers()
                     self.wfile.write(
-                        b"<html><body><h2>Account connected.</h2>"
-                        b"<p>You can close this window and return to AI Coding ASMR Studio.</p>"
-                        b"</body></html>",
+                        b"<html><body><h2>Account connected.</h2><p>You can close this window and return to AI Coding ASMR Studio.</p></body></html>",
                     )
                     received.set()
                 else:
                     self.send_response(404)
                     self.end_headers()
 
-            def log_message(self, _fmt: str, *_args: object) -> None:
+            @override
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
