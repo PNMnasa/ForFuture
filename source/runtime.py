@@ -101,6 +101,7 @@ MODULE_ORDER = (
     "source.core.sprint_agents",
     "source.core.fake_gh_cli",
     "source.core.terminal_simulator",
+    "source.core.editor_stream",
     "source.core.ai_engine",
 )
 
