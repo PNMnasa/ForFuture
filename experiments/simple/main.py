@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D103 - pydocstyle is not enforced
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: PLW0603 - module-level state is part of the design
 import json
 import signal
 import time

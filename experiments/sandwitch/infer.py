@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: D100 - pydocstyle is not enforced
 from pathlib import Path
 
 import torch

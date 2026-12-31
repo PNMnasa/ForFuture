@@ -1,7 +1,15 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D101, D102, D103, D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0915 - complexity limits are not enforced for these flows
 import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 lazy from collections.abc import Iterable
 
@@ -34,9 +42,6 @@ def _move_tone(match: re.Match[str], to_new: bool) -> str:
     tone = tones[0]
     raw = (base1 + base2 + tone) if to_new else (base1 + tone + base2)
     return unicodedata.normalize("NFC", raw)
-
-
-from pathlib import Path
 
 
 def load_word_list(path: str) -> set[str]:

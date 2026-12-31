@@ -1,3 +1,12 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D101, D102, D103, D105, D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: S101 - asserts are standard in tests/experiments
+# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0913, PLR0915 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0917 - complexity limits are not enforced for these flows
 import json
 import math
 import random

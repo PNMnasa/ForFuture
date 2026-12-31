@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D103 - pydocstyle is not enforced
+# ruff: noqa: FBT003 - established boolean APIs/call sites
 """Animation preview: opens the real Studio UI with scripted events and no models.
 
 Run: python experiments/animation_preview.py [--no-anim]

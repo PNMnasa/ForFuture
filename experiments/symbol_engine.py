@@ -1,3 +1,9 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D102, D103, D107 - pydocstyle is not enforced
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
+# ruff: noqa: PLR0913, PLR0917 - complexity limits are not enforced for these flows
 import json
 import re
 from pathlib import Path
@@ -66,7 +72,8 @@ def prepare_fit_docs(
     symbol_table: dict[str, dict[str, str]],
     inject_result: bool = True,
 ) -> list[str]:
-    """Làm sạch tài liệu trước khi gọi tok.fit():
+    """Làm sạch tài liệu trước khi gọi tok.fit().
+
     - Bỏ tag '[NameOf]' để tokenizer không học rác '[', 'Name', 'Of', ']'.
     - Khi inject_result=True, chèn sẵn giá trị ('Sắt', ...) để vocab có token của chúng.
     """
@@ -117,7 +124,8 @@ def encode_with_symbol_mask(
     add_special_tokens: bool = True,
     strict: bool = True,
 ) -> tuple[list[int], list[int]]:
-    """Trả về (ids, loss_mask):
+    """Trả về (ids, loss_mask).
+
     - loss_mask = 1: model phải học sinh token này (gồm cả '[NameOf]' và tham số 'Fe').
     - loss_mask = 0: token do symbol trả về ('Sắt') -> giữ ở x, mask khỏi y.
     """
