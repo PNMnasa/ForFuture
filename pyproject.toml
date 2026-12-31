@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "sounddevice",
     "soundfile",
+    "SQLAlchemy>=2.0,<3.0",
     "mcp",
     "websockets",
 ]
@@ -55,3 +56,19 @@ module = [
     "mss",
 ]
 ignore_missing_imports = true
+
+
+[tool.basedpyright]
+pythonVersion = "3.15"
+# Keep basedpyright's recommended checks for actionable type errors, but not the
+# strict unknown/Any/noise diagnostics that this dynamic Tkinter codebase
+# intentionally triggers at GUI and optional-dependency boundaries.
+typeCheckingMode = "recommended"
+reportAny = "none"
+reportExplicitAny = "none"
+reportUnknownArgumentType = "none"
+reportUnknownMemberType = "none"
+reportUnknownParameterType = "none"
+reportUnknownVariableType = "none"
+reportUnannotatedClassAttribute = "none"
+reportUnusedCallResult = "none"
