@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: FBT001 - established boolean APIs/call sites
+# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0915 - complexity limits are not enforced for these flows
 """Centralized logging configuration for AI Vtuber Coding ASMR.
 
 Logs go to stderr and a rotating UTF-8 log file so INFO, WARNING and ERROR

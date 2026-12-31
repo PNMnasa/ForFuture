@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: FBT003 - established boolean APIs/call sites
 """Simulated bash/git terminal pane component."""
 import tkinter as tk
 

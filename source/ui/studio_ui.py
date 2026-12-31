@@ -1,3 +1,11 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001, FBT002, FBT003 - established boolean APIs/call sites
+# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
+# ruff: noqa: PLR0915 - complexity limits are not enforced for these flows
+# ruff: noqa: PLC0415 - lazy imports are intentional
 """Main three-column Studio IDE orchestrating UI components and the thread-safe event queue."""
 import contextlib
 import queue

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: D103 - pydocstyle is not enforced
 """Entry point for the AI Coding ASMR Studio."""
 import logging
 import sys

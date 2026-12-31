@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D105, D107 - pydocstyle is not enforced
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
+# ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Audio players for ambient sounds (rain): Windows MCI plus a portable fallback.
 
 ``WindowsMCIPlayer`` uses winmm on Windows without extra dependencies.
@@ -12,9 +17,12 @@ import importlib
 import logging
 import os
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any, Self
 
 logger = logging.getLogger(__name__)
+
+IS_WINDOWS = os.name == "nt"
 
 
 def _optional_module(name: str) -> Any:
@@ -34,8 +42,8 @@ class AudioPlayer(ABC):
     """Common interface and shared lifecycle for all ambient audio players."""
 
     def __init__(self, file_path: str) -> None:
-        self.file_path = os.path.abspath(file_path)
-        self._display_name = os.path.basename(self.file_path)
+        self.file_path = str(Path(file_path).absolute())
+        self._display_name = Path(self.file_path).name
         self._playing = False
 
     @property
@@ -78,7 +86,7 @@ class WindowsMCIPlayer(AudioPlayer):
         self._opened = False
 
     def _mci(self, cmd: str) -> int:
-        if os.name != "nt":
+        if not IS_WINDOWS:
             return -1
         windll = getattr(ctypes, "windll", None)
         if windll is None:
@@ -88,11 +96,11 @@ class WindowsMCIPlayer(AudioPlayer):
     def _ensure_opened(self) -> bool:
         if self._opened:
             return True
-        if not os.path.exists(self.file_path):
+        if not Path(self.file_path).exists():
             logger.warning("[audio] file not found: %s", self.file_path)
             return False
 
-        ext = os.path.splitext(self.file_path)[1].lower()
+        ext = Path(self.file_path).suffix.lower()
         mci_type = "waveaudio" if ext in (".wav", ".wave") else "mpegvideo"
         if self._mci(f'open "{self.file_path}" type {mci_type} alias {self._alias}') != 0:
             logger.warning("[audio] MCI failed to open %s", self.file_path)
@@ -178,7 +186,7 @@ class SoundDevicePlayer(AudioPlayer):
         if self._load_failed:
             return False
 
-        if not os.path.exists(self.file_path):
+        if not Path(self.file_path).exists():
             logger.warning("[audio] file not found: %s", self.file_path)
             self._load_failed = True
             return False
@@ -363,8 +371,8 @@ class SoundDevicePlayer(AudioPlayer):
 
 def create_audio_player(file_path: str, volume_percent: int = 50) -> AudioPlayer:
     """Pick the best ambient audio backend for the current platform."""
-    if os.name == "nt":
-        logger.debug("[audio] selecting Windows MCI backend for %s", os.path.basename(file_path))
+    if IS_WINDOWS:
+        logger.debug("[audio] selecting Windows MCI backend for %s", Path(file_path).name)
         return WindowsMCIPlayer(file_path, volume_percent=volume_percent)
-    logger.debug("[audio] selecting portable sounddevice backend for %s", os.path.basename(file_path))
+    logger.debug("[audio] selecting portable sounddevice backend for %s", Path(file_path).name)
     return SoundDevicePlayer(file_path, volume_percent=volume_percent)

@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D103, D107 - pydocstyle is not enforced
+# ruff: noqa: C901, PLR0911 - complexity limits are not enforced for these flows
+# ruff: noqa: PLC0415 - lazy imports are intentional
+# ruff: noqa: TRY300, TRY301 - existing error-handling structure is intentional
+# ruff: noqa: PLW0603 - module-level state is part of the design
 """Application runtime: owns worker threads and supports a full soft restart.
 
 ``reload()`` re-imports every application module from disk, stops/joins both

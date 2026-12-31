@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 """Centralized, absolute paths shared by the whole application.
 
 Derived from this file's location so the app can be launched from any cwd.

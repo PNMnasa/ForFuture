@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
 """In-IDE browser lookup pane displaying @Coder's live web searches and loaded knowledge."""
 import tkinter as tk
 

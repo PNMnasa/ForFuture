@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: FBT003 - established boolean APIs/call sites
 """Top tab bar component with file tabs and status badges."""
 import tkinter as tk
 
@@ -55,7 +59,7 @@ class TopTabBar:
             icon = file_icon(base_name)
             tab = tk.Label(
                 self.tabs_container,
-                text=f" {icon} {base_name} × ",
+                text=f" {icon} {base_name} \u00d7 ",
                 font=("Segoe UI", 9, "bold" if is_active else "normal"),
                 bg="#1e1e24" if is_active else "#121214",
                 fg="#f4f4f5" if is_active else "#71717a",

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
 """Code editor pane with line numbers and incremental syntax highlighting."""
 import re
 import tkinter as tk
