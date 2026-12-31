@@ -166,6 +166,7 @@ def write_file_stream(
 
             while True:
                 if not in_think_block:
+                    line_buffer = ""
                     if "<think>" not in raw_buffer:
                         if is_done:
                             line_buffer += raw_buffer

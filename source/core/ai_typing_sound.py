@@ -12,6 +12,8 @@ import random
 from pathlib import Path
 from typing import Any, ClassVar
 
+lazy from numpy.typing import NDArray
+
 logger = logging.getLogger(__name__)
 
 
@@ -94,9 +96,9 @@ class AITypingSound:
                 sr = target_sr
                 logger.info("[typing_sound] resampled key sounds to %d Hz (%d channel(s))", sr, channels)
 
-            all_clips = []
+            all_clips: list[NDArray[Any]] = []
             for key_name, item in config.get("definitions", {}).items():
-                clips = []
+                clips: list[NDArray[Any]] = []
                 for start_ms, end_ms in item.get("timing", []):
                     s = int((start_ms / 1000.0) * sr)
                     e = int((end_ms / 1000.0) * sr)
