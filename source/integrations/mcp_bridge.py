@@ -21,7 +21,7 @@ class MCPClientBridge:
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
     def call_tool(
-        self, tool_name: str, arguments: dict[str, object], timeout: int = 12
+        self, tool_name: str, arguments: dict[str, object], timeout: int = 12,
     ) -> str:
         """Khởi chạy MCP server, handshake đúng chuẩn, gọi 1 tool rồi đóng tiến trình."""
         proc: subprocess.Popen[str] | None = None
@@ -87,9 +87,9 @@ class MCPClientBridge:
                             "capabilities": {},
                             "clientInfo": {"name": "asmr-studio", "version": "1.0.0"},
                         },
-                    }
+                    },
                 )
-                + "\n"
+                + "\n",
             )
             proc.stdin.flush()
             if read_response(1, deadline) is None:
@@ -101,9 +101,9 @@ class MCPClientBridge:
                     {
                         "jsonrpc": "2.0",
                         "method": "notifications/initialized",
-                    }
+                    },
                 )
-                + "\n"
+                + "\n",
             )
             proc.stdin.write(
                 json.dumps(
@@ -112,9 +112,9 @@ class MCPClientBridge:
                         "id": 2,
                         "method": "tools/call",
                         "params": {"name": tool_name, "arguments": arguments},
-                    }
+                    },
                 )
-                + "\n"
+                + "\n",
             )
             proc.stdin.flush()
 
@@ -128,7 +128,7 @@ class MCPClientBridge:
             )
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
             logger.warning(
-                "[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e
+                "[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e,
             )
             return ""
         finally:

@@ -87,25 +87,25 @@ class BrowserPane:
         self.content.bind("<Key>", lambda _e: "break")
 
         self.content.tag_configure(
-            "heading", foreground="#8BE9FD", font=("Segoe UI", 11, "bold")
+            "heading", foreground="#8BE9FD", font=("Segoe UI", 11, "bold"),
         )
         self.content.tag_configure(
-            "query", foreground="#F1FA8C", font=("Consolas", 10, "bold")
+            "query", foreground="#F1FA8C", font=("Consolas", 10, "bold"),
         )
         self.content.tag_configure(
-            "title", foreground="#50FA7B", font=("Segoe UI", 10, "bold")
+            "title", foreground="#50FA7B", font=("Segoe UI", 10, "bold"),
         )
         self.content.tag_configure(
-            "url", foreground="#6272A4", font=("Consolas", 9, "underline")
+            "url", foreground="#6272A4", font=("Consolas", 9, "underline"),
         )
         self.content.tag_configure(
-            "snippet", foreground="#d4d4d8", font=("Segoe UI", 9)
+            "snippet", foreground="#d4d4d8", font=("Segoe UI", 9),
         )
         self.content.tag_configure(
-            "muted", foreground="#71717a", font=("Segoe UI", 9, "italic")
+            "muted", foreground="#71717a", font=("Segoe UI", 9, "italic"),
         )
         self.content.tag_configure(
-            "preview", foreground="#f4f4f5", font=("Consolas", 10)
+            "preview", foreground="#f4f4f5", font=("Consolas", 10),
         )
 
         self._show_placeholder()
@@ -131,7 +131,7 @@ class BrowserPane:
                     "When @Coder starts a sprint, web lookup results and loaded reference knowledge appear here automatically.\n",
                     "muted",
                 ),
-            ]
+            ],
         )
 
     def clear(self) -> None:
@@ -153,7 +153,7 @@ class BrowserPane:
                     "Fetching results and loading reference knowledge for @Coder...\n",
                     "muted",
                 ),
-            ]
+            ],
         )
 
     def show_results(
@@ -172,7 +172,7 @@ class BrowserPane:
                         "Web lookup returned no results (offline or blocked). Continuing with available knowledge.\n",
                         "muted",
                     ),
-                ]
+                ],
             )
             return
 

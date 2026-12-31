@@ -72,7 +72,7 @@ class VirtualWeather:
             False,
         ),
         WeatherState(
-            "🌅", "Cool Dawn", "21°C", "soft early morning light peeking through", False
+            "🌅", "Cool Dawn", "21°C", "soft early morning light peeking through", False,
         ),
     ]
 
@@ -86,7 +86,7 @@ class VirtualWeather:
         self.last_change = time.monotonic()
         self.change_interval_sec = change_interval_sec
         self.player = create_audio_player(
-            rain_sound_path, volume_percent=volume_percent
+            rain_sound_path, volume_percent=volume_percent,
         )
         self.sync_rain_audio()
 
@@ -99,7 +99,7 @@ class VirtualWeather:
         if self.state.is_raining:
             if not self.player.play_loop():
                 logger.warning(
-                    "[weather] rain audio unavailable for state %s", self.state.name
+                    "[weather] rain audio unavailable for state %s", self.state.name,
                 )
         else:
             self.player.stop()
@@ -113,7 +113,7 @@ class VirtualWeather:
         self.index = (self.index + 1) % len(self.WEATHER_STATES)
         self.last_change = time.monotonic()
         logger.info(
-            "[weather] state changed to %s (%s)", self.state.name, self.state.temp
+            "[weather] state changed to %s (%s)", self.state.name, self.state.temp,
         )
         self.sync_rain_audio()
         return self.current()
@@ -138,7 +138,7 @@ class VirtualWeather:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)
             self.last_change = time.monotonic()
             logger.info(
-                "[weather] auto-cycled to %s (%s)", self.state.name, self.state.temp
+                "[weather] auto-cycled to %s (%s)", self.state.name, self.state.temp,
             )
             self.sync_rain_audio()
 
@@ -215,7 +215,7 @@ class FakeGitRepo:
         self.branch = branch_name
 
     def commit(
-        self, filepath: str, message: str, fake_time: str, is_merge: bool = False
+        self, filepath: str, message: str, fake_time: str, is_merge: bool = False,
     ) -> GitCommitDict:
         entry: GitCommitDict = {
             "hash": self._make_hash(f"{filepath}-{message}"),

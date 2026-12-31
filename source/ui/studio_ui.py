@@ -26,7 +26,7 @@ class AICodingASMRStudio:
     """IDE 3 cột: Explorer & Tasks | Editor & Terminal | Messenger 2 kênh."""
 
     def __init__(
-        self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather
+        self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather,
     ) -> None:
         self.root = root
         self.fake_clock = fake_clock
@@ -203,19 +203,19 @@ class AICodingASMRStudio:
             self.editor.frame.pack_forget()
             self.browser.frame.pack(fill="both", expand=True)
             self.btn_view_browser.config(
-                bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold")
+                bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold"),
             )
             self.btn_view_editor.config(
-                bg="#16161b", fg="#71717a", font=("Segoe UI", 8)
+                bg="#16161b", fg="#71717a", font=("Segoe UI", 8),
             )
         else:
             self.browser.frame.pack_forget()
             self.editor.frame.pack(fill="both", expand=True)
             self.btn_view_editor.config(
-                bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold")
+                bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold"),
             )
             self.btn_view_browser.config(
-                bg="#16161b", fg="#71717a", font=("Segoe UI", 8)
+                bg="#16161b", fg="#71717a", font=("Segoe UI", 8),
             )
 
     def _rebuild_explorer_and_tabs(self, active_file: str) -> None:
@@ -236,7 +236,7 @@ class AICodingASMRStudio:
         self.ui_queue.put_nowait(("SET_TASKS", task_list))
 
     def push_task_status(
-        self, task_id: str, status: str, new_label: str | None = None
+        self, task_id: str, status: str, new_label: str | None = None,
     ) -> None:
         self.ui_queue.put_nowait(("TASK_STATUS", (task_id, status, new_label)))
 
@@ -248,7 +248,7 @@ class AICodingASMRStudio:
 
     def push_char(self, ch: str, display_key: str | None = None) -> None:
         self.ui_queue.put_nowait(
-            ("CHAR", (ch, display_key if display_key is not None else ch))
+            ("CHAR", (ch, display_key if display_key is not None else ch)),
         )
 
     def push_backspace(self, count: int = 1) -> None:
@@ -273,7 +273,7 @@ class AICodingASMRStudio:
         auto_focus: bool = False,
     ) -> None:
         self.ui_queue.put_nowait(
-            ("CHAT_MSG", (channel, role_key, sender_name, message, auto_focus))
+            ("CHAT_MSG", (channel, role_key, sender_name, message, auto_focus)),
         )
 
     def push_chat_typing(self, text: str) -> None:
@@ -387,7 +387,7 @@ class AICodingASMRStudio:
                 elif event_type == "CHAT_MSG":
                     channel, role_key, sender_name, message, auto_focus = payload
                     self.messenger.add_bubble(
-                        channel, role_key, sender_name, message, auto_focus
+                        channel, role_key, sender_name, message, auto_focus,
                     )
                 elif event_type == "BROWSER_SEARCHING":
                     query, url = payload

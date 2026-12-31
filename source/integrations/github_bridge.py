@@ -98,7 +98,7 @@ def _format_event(event: dict[str, object]) -> ChatMessage | None:
 
 
 def _parse_events(
-    events: list[dict[str, object]], seen_ids: set[str]
+    events: list[dict[str, object]], seen_ids: set[str],
 ) -> list[ChatMessage]:
     """Return unseen formatted events in oldest-first order, updating seen_ids."""
     messages: list[ChatMessage] = []
@@ -194,7 +194,7 @@ class GitHubBridge:
         return headers
 
     def create_issue(
-        self, title: str, body: str, labels: list[str] | None = None
+        self, title: str, body: str, labels: list[str] | None = None,
     ) -> str | None:
         """Create a GitHub issue; returns its HTML URL on success or None."""
         if not self.can_post:
@@ -225,7 +225,7 @@ class GitHubBridge:
             return None
 
     def create_issue_async(
-        self, title: str, body: str, labels: list[str] | None = None
+        self, title: str, body: str, labels: list[str] | None = None,
     ) -> None:
         """Fire-and-forget issue creation so sprint flow never blocks on network latency."""
         if not self.can_post:
@@ -258,7 +258,7 @@ class GitHubBridge:
                     events = json.loads(resp.read().decode("utf-8"))
 
                 messages = _parse_events(
-                    events if isinstance(events, list) else [], self._seen_ids
+                    events if isinstance(events, list) else [], self._seen_ids,
                 )
                 # Keep seen_ids bounded.
                 if len(self._seen_ids) > 500:

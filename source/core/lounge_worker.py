@@ -119,7 +119,7 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
             )
         raw_reply_res: object = res
         reply = llm_engine.strip_think_tags(
-            str(raw_reply_res["choices"][0]["message"]["content"])
+            str(raw_reply_res["choices"][0]["message"]["content"]),
         ).strip()[:110]
         if reply:
             return role_key, sender_name, reply

@@ -87,7 +87,7 @@ def write_file_stream(
             if stop_event.wait(0.7):
                 return
             studio.push_chat_msg(
-                "pair", "reviewer", "@Reviewer", rev_q, auto_focus=True
+                "pair", "reviewer", "@Reviewer", rev_q, auto_focus=True,
             )
 
             studio.push_chat_typing("@Coder paused coding to reply...")
@@ -96,7 +96,7 @@ def write_file_stream(
             studio.push_chat_msg("pair", "coder", "@Coder", coder_a, auto_focus=True)
             studio.push_chat_typing("All caught up")
             studio.push_role_badge(
-                f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B"
+                f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B",
             )
             vtuber.trigger_state("WRITING")
 
@@ -282,7 +282,7 @@ def write_file_stream(
                         "#",
                         '"""',
                         "'''",
-                    )
+                    ),
                 ) or ("=" in line and not line.endswith(":"))
                 if is_code_start or written_lines:
                     type_clean_line(line + "\n")

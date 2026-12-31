@@ -91,10 +91,10 @@ def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRu
 
 class TestOAuthBridgeFallback(unittest.TestCase):
     def _manager_with_session(
-        self, tmp: str, platform: str, token: str
+        self, tmp: str, platform: str, token: str,
     ) -> AccountManager:
         with patch(
-            "source.integrations.account_manager._try_import_keyring", return_value=None
+            "source.integrations.account_manager._try_import_keyring", return_value=None,
         ):
             store = SessionStore(fallback_path=Path(tmp) / "manager_sessions.json")
         manager = AccountManager(store=store, config_path=None)
@@ -138,7 +138,7 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "youtube", "oauth-yt")
             with patch.dict(
-                os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True
+                os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True,
             ):
                 reader = StreamChatReader(account_manager=manager)
                 assert reader.active_platforms() == ["youtube"]
@@ -156,7 +156,7 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "x", "token")
             with patch.object(
-                manager, "get_valid_access_token", side_effect=RuntimeError("expired")
+                manager, "get_valid_access_token", side_effect=RuntimeError("expired"),
             ):
                 assert resolve_access_token(manager, "x") == ""
 
@@ -206,10 +206,10 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
     def test_module_order_is_derived_not_hardcoded(self) -> None:
         assert discover_module_order() == MODULE_ORDER
         assert MODULE_ORDER.index("source.core.editor_stream") < MODULE_ORDER.index(
-            "source.core.ai_engine"
+            "source.core.ai_engine",
         )
         assert MODULE_ORDER.index("source.context") < MODULE_ORDER.index(
-            "source.core.lounge_worker"
+            "source.core.lounge_worker",
         )
 
     def test_non_main_thread_reload_is_marshalled_to_ui_queue(self) -> None:
@@ -281,7 +281,7 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
 
         with (
             patch.object(
-                runtime, "_stop_workers", side_effect=record("stop_workers", True)
+                runtime, "_stop_workers", side_effect=record("stop_workers", True),
             ),
             patch.object(
                 runtime,
@@ -289,10 +289,10 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
                 side_effect=record("stop_integrations", True),
             ),
             patch.object(
-                runtime, "_reload_code", side_effect=record("reload_code", True)
+                runtime, "_reload_code", side_effect=record("reload_code", True),
             ),
             patch.object(
-                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)
+                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True),
             ),
             patch.object(
                 runtime,
@@ -335,7 +335,7 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
 
         with (
             patch.object(
-                runtime, "_stop_workers", side_effect=record("stop_workers", True)
+                runtime, "_stop_workers", side_effect=record("stop_workers", True),
             ),
             patch.object(
                 runtime,
@@ -343,10 +343,10 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
                 side_effect=record("stop_integrations", True),
             ),
             patch.object(
-                runtime, "_reload_code", side_effect=record("reload_code", False)
+                runtime, "_reload_code", side_effect=record("reload_code", False),
             ),
             patch.object(
-                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)
+                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True),
             ),
             patch.object(
                 runtime,

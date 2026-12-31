@@ -154,7 +154,7 @@ class VoiceBridge:
             )
         # If the user supplied an explicit filesystem path for the model, verify it exists.
         if ("/" in self.stt_model or "\\" in self.stt_model) and not Path(
-            self.stt_model
+            self.stt_model,
         ).exists():
             msg = f"Local STT model path does not exist: {self.stt_model}"
             raise FileNotFoundError(

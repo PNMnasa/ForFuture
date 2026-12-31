@@ -45,7 +45,7 @@ class TestFakeGHCLI(unittest.TestCase):
             assert "vtuber-ai/demo-app" in out
 
             code, out = cli.execute(
-                'gh issue create -t "Add parser" -b "Parse inputs" -l feat'
+                'gh issue create -t "Add parser" -b "Parse inputs" -l feat',
             )
             assert code == 0
             assert "#1" in out
@@ -96,7 +96,7 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
             patch("source.integrations.browser_lookup.subprocess.Popen") as mock_popen,
         ):
             assert lookup.open_in_firefox(
-                "https://docs.python.org/3/search.html?q=dict"
+                "https://docs.python.org/3/search.html?q=dict",
             )
             args = mock_popen.call_args.args[0]
             assert args[0] == "/usr/bin/firefox"
@@ -106,14 +106,14 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
     def test_search_dev_sources_covers_all_three_sites(self) -> None:
         sample = [
             BrowserLookupResult(
-                title="Result", url="https://example.com", snippet="Info"
-            )
+                title="Result", url="https://example.com", snippet="Info",
+            ),
         ]
         with (
             patch.dict(os.environ, {"BROWSER_LOOKUP_ENABLED": "1"}, clear=True),
             patch.object(BrowserLookup, "search", return_value=sample) as mock_search,
             patch.object(
-                BrowserLookup, "open_in_firefox", return_value=True
+                BrowserLookup, "open_in_firefox", return_value=True,
             ) as mock_ff,
         ):
             lookup = BrowserLookup()
@@ -196,7 +196,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
             cfg = Path(tmp) / "manager_oauth_apps.json"
             cfg.write_text(
                 json.dumps(
-                    {"twitch": {"client_id": "file-id", "client_secret": "file-secret"}}
+                    {"twitch": {"client_id": "file-id", "client_secret": "file-secret"}},
                 ),
                 encoding="utf-8",
             )
@@ -233,7 +233,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                     "expires_at": time.time() + 3600,
                 }
                 with patch.object(
-                    manager, "_refresh_session", return_value=refreshed
+                    manager, "_refresh_session", return_value=refreshed,
                 ) as mock_refresh:
                     token = manager.get_valid_access_token("twitch")
                     assert token == "new-tok"
@@ -244,7 +244,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
 
     def test_account_manager_never_imports_fake_gh_cli(self) -> None:
         text = Path("source/integrations/account_manager.py").read_text(
-            encoding="utf-8"
+            encoding="utf-8",
         )
         assert "from source.core.fake_gh_cli" not in text
         assert "import fake_gh_cli" not in text

@@ -60,7 +60,7 @@ class StudioMemory:
     """Thread-safe SQLite store for long-term facts and recent channel messages."""
 
     def __init__(
-        self, db_path: str | Path | None = None, enabled: bool | None = None
+        self, db_path: str | Path | None = None, enabled: bool | None = None,
     ) -> None:
         settings = get_settings()
 
@@ -146,7 +146,7 @@ class StudioMemory:
                 return False
 
     def recall_facts(
-        self, limit: int = 10, category: str | None = None
+        self, limit: int = 10, category: str | None = None,
     ) -> list[dict[str, str]]:
         """Return the most recently updated facts."""
         if limit <= 0:
@@ -214,7 +214,7 @@ class StudioMemory:
                 return False
 
     def recent_messages(
-        self, channel: str | None = None, limit: int = 20
+        self, channel: str | None = None, limit: int = 20,
     ) -> list[dict[str, str]]:
         """Return recent messages in chronological (oldest-first) order."""
         if limit <= 0:

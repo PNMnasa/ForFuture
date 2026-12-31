@@ -50,7 +50,7 @@ class TestPortableAudioPlayer(unittest.TestCase):
             with patch("source.shared.audio_player._np", None):
                 player = SoundDevicePlayer(str(path), volume_percent=50)
                 with self.assertLogs(
-                    "source.shared.audio_player", level="WARNING"
+                    "source.shared.audio_player", level="WARNING",
                 ) as logs:
                     assert not player.play_loop()
             assert any("portable playback unavailable" in line for line in logs.output)

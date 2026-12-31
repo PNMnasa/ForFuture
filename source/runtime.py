@@ -112,7 +112,7 @@ def module_dependencies() -> dict[str, set[str]]:
                 if node.level:
                     base_parts = package_parts[: len(package_parts) - (node.level - 1)]
                     base = ".".join(
-                        [*base_parts, node.module] if node.module else base_parts
+                        [*base_parts, node.module] if node.module else base_parts,
                     )
                 else:
                     base = node.module or ""
@@ -322,7 +322,7 @@ class AppRuntime:
             return True
         except Exception as e:
             logger.exception(
-                "[runtime] code reload failed; keeping the running app alive"
+                "[runtime] code reload failed; keeping the running app alive",
             )
             self.studio.push_term_line(
                 f"[runtime] code reload failed ({e}); restored models and kept current UI/workers.\n",
@@ -360,16 +360,16 @@ class AppRuntime:
         previous_studio_cls = type(old_studio)
         try:
             self.studio = new_studio_cls(
-                self.root, self.fake_clock, self.services.weather
+                self.root, self.fake_clock, self.services.weather,
             )
             return True
         except Exception:
             logger.exception(
-                "[runtime] failed to rebuild the studio UI after reload; trying previous UI class"
+                "[runtime] failed to rebuild the studio UI after reload; trying previous UI class",
             )
         try:
             self.studio = previous_studio_cls(
-                self.root, self.fake_clock, self.services.weather
+                self.root, self.fake_clock, self.services.weather,
             )
         except Exception:
             logger.exception("[runtime] previous UI class fallback also failed")
@@ -383,7 +383,7 @@ class AppRuntime:
         if threading.current_thread() is not threading.main_thread():
             # Tk widgets may only be touched on the main thread; enqueue a request.
             logger.info(
-                "[runtime] reload requested from worker thread; queued for UI thread"
+                "[runtime] reload requested from worker thread; queued for UI thread",
             )
             self.studio.push_reload_request()
             return True
@@ -421,7 +421,7 @@ class AppRuntime:
                 )
             else:
                 logger.error(
-                    "[runtime] UI rebuild failed; restarting workers on the available studio"
+                    "[runtime] UI rebuild failed; restarting workers on the available studio",
                 )
 
             if self.shutdown_event.is_set():

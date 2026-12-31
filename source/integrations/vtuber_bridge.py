@@ -142,7 +142,7 @@ class VTubeStudioBridge:
         while not stop_event.is_set():
             try:
                 async with websockets.connect(
-                    self.ws_url, ping_interval=20, open_timeout=3
+                    self.ws_url, ping_interval=20, open_timeout=3,
                 ) as ws:
                     # 1. Xác thực Plugin với VTube Studio (chỉ hiện popup xin phép trên VTS đúng 1 lần đầu)
                     token = self._load_token()
@@ -158,8 +158,8 @@ class VTubeStudioBridge:
                                         "pluginName": "AI_Coding_ASMR_Studio",
                                         "pluginDeveloper": "ASMR_Dev",
                                     },
-                                }
-                            )
+                                },
+                            ),
                         )
                         res = await self._recv_response(ws, "auth_req")
                         token = res.get("data", {}).get("authenticationToken", "")  # type: ignore[attr-defined]
@@ -183,12 +183,12 @@ class VTubeStudioBridge:
                                     "pluginDeveloper": "ASMR_Dev",
                                     "authenticationToken": token,
                                 },
-                            }
-                        )
+                            },
+                        ),
                     )
                     auth_res = await self._recv_response(ws, "login_req")
                     self.connected = auth_res.get("data", {}).get(
-                        "authenticated", False
+                        "authenticated", False,
                     )  # type: ignore[attr-defined]
 
                     if not self.connected:
@@ -209,8 +209,8 @@ class VTubeStudioBridge:
                                         "requestID": "hotkey_exec",
                                         "messageType": "HotkeyTriggerRequest",
                                         "data": {"hotkeyID": hotkey_id},
-                                    }
-                                )
+                                    },
+                                ),
                             )
                             await self._recv_response(ws, "hotkey_exec")
                             self.last_sent = hotkey_id

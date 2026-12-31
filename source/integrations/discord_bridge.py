@@ -62,7 +62,7 @@ _MAX_MESSAGE_LEN = 2000
 
 
 def _parse_messages(
-    messages: list[dict[str, Any]], seen_ids: set[str]
+    messages: list[dict[str, Any]], seen_ids: set[str],
 ) -> tuple[list[ChatMessage], str]:
     """Return unseen non-bot messages oldest-first and the newest message ID."""
     parsed: list[ChatMessage] = []
@@ -83,7 +83,7 @@ def _parse_messages(
             continue
         author = (
             str(
-                author_obj.get("global_name") or author_obj.get("username") or ""
+                author_obj.get("global_name") or author_obj.get("username") or "",
             ).strip()
             or "discord"
         )
@@ -223,13 +223,13 @@ class DiscordBridge:
         while not stop_event.is_set():
             try:
                 req = urllib.request.Request(
-                    self._build_read_url(), headers=self._bot_headers()
+                    self._build_read_url(), headers=self._bot_headers(),
                 )
                 with _safe_urlopen(req, 10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
 
                 messages, newest_id = _parse_messages(
-                    data if isinstance(data, list) else [], self._seen_ids
+                    data if isinstance(data, list) else [], self._seen_ids,
                 )
                 if newest_id:
                     self._last_message_id = newest_id

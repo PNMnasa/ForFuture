@@ -116,11 +116,11 @@ class MessengerPane:
 
         if channel == "pair":
             self.channel_subtitle.config(
-                text="  Direct Pair: @Coder & @Reviewer (Code & Git)"
+                text="  Direct Pair: @Coder & @Reviewer (Code & Git)",
             )
         else:
             self.channel_subtitle.config(
-                text="  Team Room: @Coder, @Reviewer, @PM, @Intern"
+                text="  Team Room: @Coder, @Reviewer, @PM, @Intern",
             )
 
         self._refresh_channel_tabs()

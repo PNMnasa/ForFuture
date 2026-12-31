@@ -70,7 +70,7 @@ class OBSBridge:
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))
 
         self._queue: queue.Queue[tuple[str, dict[str, object]]] = queue.Queue(
-            maxsize=max_queue_size
+            maxsize=max_queue_size,
         )
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -102,7 +102,7 @@ class OBSBridge:
             thread.join(timeout=2.0)
 
     def send_request(
-        self, request_type: str, request_data: dict[str, object] | None = None
+        self, request_type: str, request_data: dict[str, object] | None = None,
     ) -> bool:
         """Enqueue an OBS WebSocket v5 request without blocking."""
         if not self.is_configured or not request_type.strip():
@@ -118,7 +118,7 @@ class OBSBridge:
         if not scene_name.strip():
             return False
         return self.send_request(
-            "SetCurrentProgramScene", {"sceneName": scene_name.strip()}
+            "SetCurrentProgramScene", {"sceneName": scene_name.strip()},
         )
 
     def trigger_state(self, state: str) -> bool:
@@ -129,7 +129,7 @@ class OBSBridge:
         return self.set_scene(scene)
 
     def set_source_enabled(
-        self, scene_name: str, scene_item_id: int, enabled: bool
+        self, scene_name: str, scene_item_id: int, enabled: bool,
     ) -> bool:
         """Show or hide a specific scene item in OBS."""
         return self.send_request(
@@ -173,7 +173,7 @@ class OBSBridge:
         if auth_info:
             if not self.password:
                 logger.warning(
-                    "[obs_bridge] OBS requires a password; set OBS_WS_PASSWORD."
+                    "[obs_bridge] OBS requires a password; set OBS_WS_PASSWORD.",
                 )
                 return False
             payload["authentication"] = compute_obs_auth(
@@ -192,14 +192,14 @@ class OBSBridge:
                 async with websockets.connect(self.url, ping_interval=20) as ws:
                     if not await self._identify(ws):
                         logger.warning(
-                            "[obs_bridge] failed to identify with OBS at %s", self.url
+                            "[obs_bridge] failed to identify with OBS at %s", self.url,
                         )
                         if await self._wait_or_stop(stop_event, 10.0):
                             return
                         continue
 
                     logger.info(
-                        "[obs_bridge] connected to OBS WebSocket at %s", self.url
+                        "[obs_bridge] connected to OBS WebSocket at %s", self.url,
                     )
                     while not stop_event.is_set():
                         try:

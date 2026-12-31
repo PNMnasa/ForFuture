@@ -92,7 +92,7 @@ class FakeGHCLI:
             return
         try:
             raw: dict[str, object] = json.loads(
-                self.state_path.read_text(encoding="utf-8")
+                self.state_path.read_text(encoding="utf-8"),
             )
         except OSError, json.JSONDecodeError:
             return
@@ -165,7 +165,7 @@ class FakeGHCLI:
 
         if not tokens or tokens[0] in ("-h", "--help", "help"):
             return self._handle_help(
-                tokens[1:] if tokens and tokens[0] == "help" else []
+                tokens[1:] if tokens and tokens[0] == "help" else [],
             )
 
         group = tokens[0]

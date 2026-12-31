@@ -41,18 +41,18 @@ class TerminalPane:
         self.terminal_area.pack(fill="both", expand=True)
         self.terminal_area.bind("<Key>", lambda _e: "break")
         self.terminal_area.tag_configure(
-            "prompt", foreground="#50FA7B", font=("Consolas", 10, "bold")
+            "prompt", foreground="#50FA7B", font=("Consolas", 10, "bold"),
         )
         self.terminal_area.tag_configure("cmd", foreground="#8BE9FD")
         self.terminal_area.tag_configure("out", foreground="#71717a")
         self.terminal_area.tag_configure(
-            "git_hash", foreground="#FFB86C", font=("Consolas", 10, "bold")
+            "git_hash", foreground="#FFB86C", font=("Consolas", 10, "bold"),
         )
         self.terminal_area.tag_configure("git_msg", foreground="#e4e4e7")
         self.terminal_area.tag_configure("diff_add", foreground="#50FA7B")
         self.terminal_area.tag_configure("diff_del", foreground="#FF5555")
         self.terminal_area.tag_configure(
-            "graph", foreground="#FF79C6", font=("Consolas", 10, "bold")
+            "graph", foreground="#FF79C6", font=("Consolas", 10, "bold"),
         )
 
     def set_branch(self, branch: str, color: str) -> None:

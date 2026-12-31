@@ -333,7 +333,7 @@ def _build_session(
         err = str(
             token_data.get("error_description")
             or token_data.get("error")
-            or "missing access_token"
+            or "missing access_token",
         )
         msg = f"OAuth sign-in failed for {platform}: {err}"
         raise RuntimeError(msg)
@@ -500,7 +500,7 @@ class AccountManager:
         }
 
     def _connect_device_flow(
-        self, spec: PlatformOAuthSpec, app: OAuthAppConfig
+        self, spec: PlatformOAuthSpec, app: OAuthAppConfig,
     ) -> AccountSession:
         params = {
             "client_id": app["client_id"],
@@ -512,7 +512,7 @@ class AccountManager:
         verify_url = str(code_data.get("verification_uri") or "")
         raw_interval = code_data.get("interval", 5)
         interval = max(
-            2.0, float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0
+            2.0, float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0,
         )
         raw_expires = code_data.get("expires_in", 300)
         deadline = time.time() + (
@@ -561,7 +561,7 @@ class AccountManager:
         raise RuntimeError(msg)
 
     def _connect_pkce_loopback(
-        self, spec: PlatformOAuthSpec, app: OAuthAppConfig
+        self, spec: PlatformOAuthSpec, app: OAuthAppConfig,
     ) -> AccountSession:
         state = secrets.token_urlsafe(24)
         verifier, challenge = generate_pkce_pair()
@@ -597,7 +597,7 @@ class AccountManager:
         port = int(server.server_address[1])
         redirect_uri = f"http://127.0.0.1:{port}/callback"
         thread = threading.Thread(
-            target=server.serve_forever, daemon=True, name="oauth-pkce"
+            target=server.serve_forever, daemon=True, name="oauth-pkce",
         )
         thread.start()
 

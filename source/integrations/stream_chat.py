@@ -232,7 +232,7 @@ class StreamChatReader:
         stop_event: threading.Event,
     ) -> None:
         thread = threading.Thread(
-            target=target, args=(stop_event,), daemon=True, name=name
+            target=target, args=(stop_event,), daemon=True, name=name,
         )
         self._threads.append(thread)
         thread.start()
@@ -293,7 +293,7 @@ class StreamChatReader:
                 oauth_token = self._oauth_token("twitch")
                 login = self._resolve_twitch_login(oauth_token) if oauth_token else ""
                 async with websockets.connect(
-                    _TWITCH_WS_URL, ping_interval=30, open_timeout=3
+                    _TWITCH_WS_URL, ping_interval=30, open_timeout=3,
                 ) as ws:
                     if oauth_token and login:
                         await ws.send(f"PASS oauth:{oauth_token}")
@@ -303,7 +303,7 @@ class StreamChatReader:
                         await ws.send(f"NICK {nick}")
                     await ws.send(f"JOIN #{self.twitch_channel}")
                     logger.info(
-                        "[stream_chat] Connected to Twitch #%s", self.twitch_channel
+                        "[stream_chat] Connected to Twitch #%s", self.twitch_channel,
                     )
 
                     while not stop_event.is_set():
@@ -325,7 +325,7 @@ class StreamChatReader:
                                 self._enqueue(msg)
             except Exception as e:
                 logger.debug(
-                    "[stream_chat] Twitch disconnected (%s), retrying in 5s", e
+                    "[stream_chat] Twitch disconnected (%s), retrying in 5s", e,
                 )
                 if await self._wait_or_stop(stop_event, 5.0):
                     return
@@ -359,14 +359,14 @@ class StreamChatReader:
                         if author and text:
                             self._enqueue(
                                 ChatMessage(
-                                    platform="youtube", author=author, text=text
-                                )
+                                    platform="youtube", author=author, text=text,
+                                ),
                             )
                     if stop_event.wait(1.0):
                         return
             except Exception as e:
                 logger.debug(
-                    "[stream_chat] YouTube pytchat error (%s), retrying in 10s", e
+                    "[stream_chat] YouTube pytchat error (%s), retrying in 10s", e,
                 )
                 if stop_event.wait(10.0):
                     return
@@ -389,7 +389,7 @@ class StreamChatReader:
         if not items:
             return ""
         return str(
-            items[0].get("liveStreamingDetails", {}).get("activeLiveChatId", "")
+            items[0].get("liveStreamingDetails", {}).get("activeLiveChatId", ""),
         ).strip()
 
     def _youtube_api_worker(self, stop_event: threading.Event) -> None:
@@ -401,7 +401,7 @@ class StreamChatReader:
                     chat_id = self._resolve_youtube_chat_id()
                     if not chat_id:
                         logger.debug(
-                            "[stream_chat] YouTube activeLiveChatId not found; retrying in 15s"
+                            "[stream_chat] YouTube activeLiveChatId not found; retrying in 15s",
                         )
                         if stop_event.wait(15.0):
                             return
@@ -424,18 +424,18 @@ class StreamChatReader:
 
                 for item in data.get("items") or []:
                     author = str(
-                        item.get("authorDetails", {}).get("displayName", "")
+                        item.get("authorDetails", {}).get("displayName", ""),
                     ).strip()
                     text = str(
-                        item.get("snippet", {}).get("displayMessage", "")
+                        item.get("snippet", {}).get("displayMessage", ""),
                     ).strip()[:240]
                     if author and text:
                         self._enqueue(
-                            ChatMessage(platform="youtube", author=author, text=text)
+                            ChatMessage(platform="youtube", author=author, text=text),
                         )
 
                 wait_sec = max(
-                    2.0, float(data.get("pollingIntervalMillis", 5000)) / 1000.0
+                    2.0, float(data.get("pollingIntervalMillis", 5000)) / 1000.0,
                 )
                 if stop_event.wait(wait_sec):
                     return
@@ -459,7 +459,7 @@ class StreamChatReader:
                 return str((data.get("chatroom") or {}).get("id", "")).strip()
             except urllib.error.HTTPError:
                 logger.debug(
-                    "[stream_chat] Kick OAuth request rejected; retrying without auth"
+                    "[stream_chat] Kick OAuth request rejected; retrying without auth",
                 )
         data = _fetch_json(url)
         return str((data.get("chatroom") or {}).get("id", "")).strip()
@@ -480,14 +480,14 @@ class StreamChatReader:
                     chatroom_id = self._resolve_kick_chatroom_id()
                     if not chatroom_id:
                         logger.debug(
-                            "[stream_chat] Kick chatroom ID not found; retrying in 10s"
+                            "[stream_chat] Kick chatroom ID not found; retrying in 10s",
                         )
                         if await self._wait_or_stop(stop_event, 10.0):
                             return
                         continue
 
                 async with websockets.connect(
-                    _KICK_PUSHER_URL, ping_interval=30, open_timeout=3
+                    _KICK_PUSHER_URL, ping_interval=30, open_timeout=3,
                 ) as ws:
                     await ws.send(
                         json.dumps(
@@ -497,11 +497,11 @@ class StreamChatReader:
                                     "auth": "",
                                     "channel": f"chatrooms.{chatroom_id}.v2",
                                 },
-                            }
-                        )
+                            },
+                        ),
                     )
                     logger.info(
-                        "[stream_chat] Connected to Kick chatroom %s", chatroom_id
+                        "[stream_chat] Connected to Kick chatroom %s", chatroom_id,
                     )
 
                     last_activity = time.monotonic()
@@ -512,7 +512,7 @@ class StreamChatReader:
                         except TimeoutError:
                             if time.monotonic() - last_activity > 120:
                                 await ws.send(
-                                    json.dumps({"event": "pusher:ping", "data": {}})
+                                    json.dumps({"event": "pusher:ping", "data": {}}),
                                 )
                                 last_activity = time.monotonic()
                             continue
@@ -524,7 +524,7 @@ class StreamChatReader:
                         )
                         if '"pusher:ping"' in raw_text:
                             await ws.send(
-                                json.dumps({"event": "pusher:pong", "data": {}})
+                                json.dumps({"event": "pusher:pong", "data": {}}),
                             )
                             continue
 

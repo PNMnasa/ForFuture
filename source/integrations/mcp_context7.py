@@ -56,7 +56,7 @@ def fetch_context7_docs(library_name: str, topic: str) -> str:
     """Fetch Context7 docs synchronously from the AI Coding ASMR worker thread."""
     try:
         return asyncio.run(
-            asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0)
+            asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0),
         )
     except Exception as e:
         logger.warning("[mcp:context7] fetch failed (%s): %s", type(e).__name__, e)

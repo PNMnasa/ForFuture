@@ -125,7 +125,7 @@ class AccountsDialog:
             self.rows[platform] = (status_lbl, connect_btn, disconnect_btn)
 
         self.feedback_var = tk.StringVar(
-            value=f"Session store: {self.manager.store.backend_name}"
+            value=f"Session store: {self.manager.store.backend_name}",
         )
         tk.Label(
             self.win,

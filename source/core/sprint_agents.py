@@ -80,14 +80,14 @@ def generate_project_blueprint() -> ProjectBlueprint:
         for item in blueprint.get("files", [])[:3]:
             fpath = str(item.get("filepath", "")).strip().lstrip("/")
             ttitle = str(
-                item.get("task_title", f"Implement {fpath.split('/')[-1]}")
+                item.get("task_title", f"Implement {fpath.split('/')[-1]}"),
             ).strip()[:32]
             task = str(item.get("task", "Implement module logic.")).strip()
             if fpath and fpath.endswith(".py"):
                 code_files.append((fpath, ttitle, task))
     except Exception as e:
         logger.debug(
-            "project blueprint generation failed, using fallback template: %s", e
+            "project blueprint generation failed, using fallback template: %s", e,
         )
 
     if len(code_files) < 2:
@@ -187,11 +187,11 @@ def review_code_with_reviewer_role(
             "approved": approved,
             "feedback": str(
                 data.get(
-                    "feedback", "Add explicit input validation and error handling."
-                )
+                    "feedback", "Add explicit input validation and error handling.",
+                ),
             ).strip(),
             "coder_reply": str(
-                data.get("coder_reply", "Good catch, pausing to patch that now.")
+                data.get("coder_reply", "Good catch, pausing to patch that now."),
             ).strip(),
         }
     except Exception:

@@ -183,7 +183,7 @@ class XBridge:
         if not self.can_post:
             return
         threading.Thread(
-            target=self.post_tweet, args=(text,), daemon=True, name="x-post"
+            target=self.post_tweet, args=(text,), daemon=True, name="x-post",
         ).start()
 
     def _enqueue(self, msg: ChatMessage) -> None:

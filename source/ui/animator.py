@@ -89,7 +89,7 @@ class Animator:
                 on_done()
             return
         self._tweens[key] = _Tween(
-            self._clock(), duration_ms / 1000.0, easing, on_update, on_done
+            self._clock(), duration_ms / 1000.0, easing, on_update, on_done,
         )
         on_update(0.0)
         if self._timer is None:

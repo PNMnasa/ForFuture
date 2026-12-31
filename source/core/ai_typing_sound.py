@@ -28,7 +28,7 @@ def _optional_module(name: str) -> ModuleType | None:
         return importlib.import_module(name)
     except (ImportError, OSError) as exc:
         logger.warning(
-            "[typing_sound] optional dependency %s unavailable: %s", name, exc
+            "[typing_sound] optional dependency %s unavailable: %s", name, exc,
         )
         return None
 
@@ -93,7 +93,7 @@ class AITypingSound:
     """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
 
     def __init__(
-        self, json_path: str, wav_path: str | None = None, volume: float = 0.8
+        self, json_path: str, wav_path: str | None = None, volume: float = 0.8,
     ) -> None:
         self.volume = volume
         self.cmd_queue: queue.SimpleQueue[tuple[_np.ndarray, int]] = queue.SimpleQueue()  # type: ignore[explicit-any]
@@ -132,7 +132,7 @@ class AITypingSound:
             # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
             try:
                 _sd.check_output_settings(
-                    samplerate=sr, channels=channels, dtype="float32"
+                    samplerate=sr, channels=channels, dtype="float32",
                 )
             except _sd.PortAudioError, ValueError:
                 dev_info = _sd.query_devices(kind="output")
@@ -146,7 +146,7 @@ class AITypingSound:
                 old_idx = _np.linspace(0, old_len - 1, old_len)
                 new_idx = _np.linspace(0, old_len - 1, new_len)
                 data = _np.column_stack(
-                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]
+                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
                 ).astype(_np.float32)
                 sr = target_sr
                 logger.info(

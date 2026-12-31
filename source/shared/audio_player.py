@@ -209,7 +209,7 @@ class SoundDevicePlayer(AudioPlayer):
             channels = int(data.shape[1])
             try:
                 _sd.check_output_settings(
-                    samplerate=sr, channels=channels, dtype="float32"
+                    samplerate=sr, channels=channels, dtype="float32",
                 )
             except _sd.PortAudioError, ValueError:
                 dev_info = _sd.query_devices(kind="output")
@@ -398,10 +398,10 @@ def create_audio_player(file_path: str, volume_percent: int = 50) -> AudioPlayer
     """Pick the best ambient audio backend for the current platform."""
     if IS_WINDOWS:
         logger.debug(
-            "[audio] selecting Windows MCI backend for %s", Path(file_path).name
+            "[audio] selecting Windows MCI backend for %s", Path(file_path).name,
         )
         return WindowsMCIPlayer(file_path, volume_percent=volume_percent)
     logger.debug(
-        "[audio] selecting portable sounddevice backend for %s", Path(file_path).name
+        "[audio] selecting portable sounddevice backend for %s", Path(file_path).name,
     )
     return SoundDevicePlayer(file_path, volume_percent=volume_percent)

@@ -122,7 +122,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             ]
             for idx, (fpath, ttitle, _) in enumerate(files):
                 agent_tasks.append(
-                    (f"file_{idx}", f"{ttitle} ({fpath.split('/')[-1]})")
+                    (f"file_{idx}", f"{ttitle} ({fpath.split('/')[-1]})"),
                 )
 
             studio.push_set_tasks(agent_tasks)
@@ -134,7 +134,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             studio.push_task_status("scaffold", "active")
             studio.push_new_project(proj_name, [])
             run_fake_terminal_scaffold(
-                studio, proj_name, filepaths, git_repo, fake_clock, sfx, stop_event
+                studio, proj_name, filepaths, git_repo, fake_clock, sfx, stop_event,
             )
             if stop_event.is_set():
                 return
@@ -202,10 +202,10 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 preview_text = ""
                 if results:
                     preview_text = active_browser.fetch_page(
-                        results[0].url, max_chars=700
+                        results[0].url, max_chars=700,
                     )
                     browser_docs = format_lookup_results(
-                        results, max_chars=active_browser.max_chars
+                        results, max_chars=active_browser.max_chars,
                     )
                     if preview_text:
                         browser_docs = (
@@ -217,7 +217,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     )
                 else:
                     studio.push_term_line(
-                        "[browser:lookup] no results (offline or blocked).\n", "out"
+                        "[browser:lookup] no results (offline or blocked).\n", "out",
                     )
 
                 studio.push_browser_results(browser_query, results, preview_text)
@@ -226,11 +226,11 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             else:
                 studio.push_browser_clear()
                 studio.push_term_line(
-                    "[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out"
+                    "[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out",
                 )
 
             studio.push_term_line(
-                f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out"
+                f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out",
             )
             mcp_docs = fetch_context7_docs(target_lib, project["idea"])
             if mcp_docs:
@@ -268,10 +268,10 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 git_repo.checkout_branch(feat_branch)
                 studio.push_branch_update(proj_name, feat_branch)
                 type_terminal_command(
-                    studio, proj_name, f"git checkout -b {feat_branch}", sfx, stop_event
+                    studio, proj_name, f"git checkout -b {feat_branch}", sfx, stop_event,
                 )
                 studio.push_term_line(
-                    f"Switched to a new branch '{feat_branch}'\n", "out"
+                    f"Switched to a new branch '{feat_branch}'\n", "out",
                 )
 
                 studio.push_role_badge(f"● @Coder: WRITING {base_name}", "#50FA7B")
@@ -350,20 +350,20 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                     vtuber.trigger_state("READING")
                     studio.push_role_badge(
-                        f"● @Reviewer: AUDITING {base_name}", "#FFB86C"
+                        f"● @Reviewer: AUDITING {base_name}", "#FFB86C",
                     )
                     studio.push_chat_typing("@Reviewer is inspecting git log & code...")
                     studio.push_task_status(
-                        task_id, "review", f"@Reviewer auditing {base_name}..."
+                        task_id, "review", f"@Reviewer auditing {base_name}...",
                     )
 
                     show_fake_git_history_in_terminal(
-                        studio, proj_name, git_repo, sfx, stop_event
+                        studio, proj_name, git_repo, sfx, stop_event,
                     )
 
                     allow_rev = revisions_used < 1 and idx >= 2
                     review = review_code_with_reviewer_role(
-                        filepath, "\n".join(written_lines), git_repo, allow_rev
+                        filepath, "\n".join(written_lines), git_repo, allow_rev,
                     )
 
                     if not review["approved"]:
@@ -394,10 +394,10 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                         old_line_count = len(written_lines)
                         vtuber.trigger_state("REVISING")
                         studio.push_role_badge(
-                            f"● @Coder: REVISING {base_name}", "#FF79C6"
+                            f"● @Coder: REVISING {base_name}", "#FF79C6",
                         )
                         studio.push_task_status(
-                            task_id, "active", f"@Coder revising {base_name}..."
+                            task_id, "active", f"@Coder revising {base_name}...",
                         )
                         studio.push_switch_file(filepath)
                         if stop_event.wait(0.4):
@@ -436,7 +436,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                         vtuber.trigger_state("READING")
                         studio.push_role_badge(
-                            f"● @Reviewer: VERIFYING {base_name}", "#FFB86C"
+                            f"● @Reviewer: VERIFYING {base_name}", "#FFB86C",
                         )
                         studio.push_chat_typing("@Reviewer is verifying diff...")
                         if stop_event.wait(0.7):
@@ -471,7 +471,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     stop_event,
                 )
                 studio.push_term_line(
-                    f"[{feat_branch} {entry['hash']}] {commit_msg}\n", "out"
+                    f"[{feat_branch} {entry['hash']}] {commit_msg}\n", "out",
                 )
 
                 git_repo.checkout_branch("main")
@@ -514,7 +514,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     ]
                     if headings:
                         previous_files_summary.append(
-                            f"- {filepath}: {', '.join(headings[:4])}"
+                            f"- {filepath}: {', '.join(headings[:4])}",
                         )
                 else:
                     defs = [
@@ -524,7 +524,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     ]
                     if defs:
                         previous_files_summary.append(
-                            f"- {filepath}: {', '.join(defs[:6])}"
+                            f"- {filepath}: {', '.join(defs[:6])}",
                         )
 
                 if stop_event.wait(1.2):
@@ -532,12 +532,12 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
             # Tổng kết graph log & git push cuối dự án
             show_fake_git_history_in_terminal(
-                studio, proj_name, git_repo, sfx, stop_event
+                studio, proj_name, git_repo, sfx, stop_event,
             )
             vtuber.trigger_state("PUSHING")
             studio.push_role_badge("● @Coder: PUSHING TO MAIN", "#8BE9FD")
             type_terminal_command(
-                studio, proj_name, "git push -u origin main", sfx, stop_event
+                studio, proj_name, "git push -u origin main", sfx, stop_event,
             )
             studio.push_term_line(f"To github.com:asmr-dev/{proj_name}.git\n", "out")
             studio.push_term_line(" * [new branch]      main -> main\n", "out")
@@ -587,7 +587,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     category="sprint",
                 )
                 memory.log_message(
-                    "pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})"
+                    "pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})",
                 )
             if stop_event.wait(3.5):
                 return
