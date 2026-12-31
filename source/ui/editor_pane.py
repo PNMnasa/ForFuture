@@ -90,26 +90,38 @@ class EditorPane:
 
     def _setup_syntax_tags(self) -> None:
         self.code_area.tag_configure(
-            "keyword", foreground="#FF79C6", font=("Consolas", 12, "bold"),
+            "keyword",
+            foreground="#FF79C6",
+            font=("Consolas", 12, "bold"),
         )
         self.code_area.tag_configure("builtin", foreground="#8BE9FD")
         self.code_area.tag_configure("string", foreground="#F1FA8C")
         self.code_area.tag_configure(
-            "comment", foreground="#6272A4", font=("Consolas", 12, "italic"),
+            "comment",
+            foreground="#6272A4",
+            font=("Consolas", 12, "italic"),
         )
         self.code_area.tag_configure("number", foreground="#BD93F9")
         self.code_area.tag_configure(
-            "func_def", foreground="#50FA7B", font=("Consolas", 12, "bold"),
+            "func_def",
+            foreground="#50FA7B",
+            font=("Consolas", 12, "bold"),
         )
         self.code_area.tag_configure(
-            "md_h1", foreground="#FF79C6", font=("Consolas", 14, "bold"),
+            "md_h1",
+            foreground="#FF79C6",
+            font=("Consolas", 14, "bold"),
         )
         self.code_area.tag_configure(
-            "md_h2", foreground="#8BE9FD", font=("Consolas", 13, "bold"),
+            "md_h2",
+            foreground="#8BE9FD",
+            font=("Consolas", 13, "bold"),
         )
         self.code_area.tag_configure("md_code", foreground="#50FA7B")
         self.code_area.tag_configure(
-            "md_bullet", foreground="#FFB86C", font=("Consolas", 12, "bold"),
+            "md_bullet",
+            foreground="#FFB86C",
+            font=("Consolas", 12, "bold"),
         )
 
     def focus(self) -> None:

@@ -7,7 +7,7 @@ import contextlib
 import queue
 import time
 import tkinter as tk
-from typing import Any
+from typing import cast
 
 from source.ui.animator import Animator, lerp_color
 from source.ui.browser_pane import BrowserPane
@@ -26,7 +26,10 @@ class AICodingASMRStudio:
     """IDE 3 cột: Explorer & Tasks | Editor & Terminal | Messenger 2 kênh."""
 
     def __init__(
-        self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather,
+        self,
+        root: tk.Tk,
+        fake_clock: VirtualClock,
+        weather: VirtualWeather,
     ) -> None:
         self.root = root
         self.fake_clock = fake_clock
@@ -35,7 +38,7 @@ class AICodingASMRStudio:
         self.root.geometry("1360x760")
         self.root.configure(bg="#18181b")
 
-        self.ui_queue: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
+        self.ui_queue: queue.SimpleQueue[tuple[str, object]] = queue.SimpleQueue()
         self._poll_timer: str | None = None
         self._clock_timer: str | None = None
         self.project_files: list[str] = []
@@ -203,19 +206,27 @@ class AICodingASMRStudio:
             self.editor.frame.pack_forget()
             self.browser.frame.pack(fill="both", expand=True)
             self.btn_view_browser.config(
-                bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold"),
+                bg="#1e1e24",
+                fg="#8BE9FD",
+                font=("Segoe UI", 8, "bold"),
             )
             self.btn_view_editor.config(
-                bg="#16161b", fg="#71717a", font=("Segoe UI", 8),
+                bg="#16161b",
+                fg="#71717a",
+                font=("Segoe UI", 8),
             )
         else:
             self.browser.frame.pack_forget()
             self.editor.frame.pack(fill="both", expand=True)
             self.btn_view_editor.config(
-                bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold"),
+                bg="#1e1e24",
+                fg="#50FA7B",
+                font=("Segoe UI", 8, "bold"),
             )
             self.btn_view_browser.config(
-                bg="#16161b", fg="#71717a", font=("Segoe UI", 8),
+                bg="#16161b",
+                fg="#71717a",
+                font=("Segoe UI", 8),
             )
 
     def _rebuild_explorer_and_tabs(self, active_file: str) -> None:
@@ -236,7 +247,10 @@ class AICodingASMRStudio:
         self.ui_queue.put_nowait(("SET_TASKS", task_list))
 
     def push_task_status(
-        self, task_id: str, status: str, new_label: str | None = None,
+        self,
+        task_id: str,
+        status: str,
+        new_label: str | None = None,
     ) -> None:
         self.ui_queue.put_nowait(("TASK_STATUS", (task_id, status, new_label)))
 
@@ -309,15 +323,15 @@ class AICodingASMRStudio:
             try:
                 event_type, payload = self.ui_queue.get_nowait()
                 if event_type == "ROLE_BADGE":
-                    text, color = payload
+                    text, color = cast(tuple[str, str], payload)
                     self._fade_role_badge(text, color)
                 elif event_type == "SET_BRANCH":
-                    p_name, br = payload
+                    p_name, br = cast(tuple[str, str], payload)
                     br_color = "#50FA7B" if br == "main" else "#FFB86C"
                     self.sidebar.set_project_title(p_name, br, br_color)
                     self.terminal.set_branch(br, br_color)
                 elif event_type == "NEW_PROJECT":
-                    proj_name, filenames = payload
+                    proj_name, filenames = cast(tuple[str, list[str]], payload)
                     self.project_files = list(filenames)
                     self.sidebar.set_project_title(proj_name, "main", "#e4e4e7")
                     self._rebuild_explorer_and_tabs(filenames[0] if filenames else "")
@@ -328,12 +342,11 @@ class AICodingASMRStudio:
                     text_updated = True
                 elif event_type == "SET_TASKS":
                     self.tasks = [
-                        {"id": tid, "label": lbl, "status": "pending"}
-                        for tid, lbl in payload
+                        {"id": tid, "label": lbl, "status": "pending"} for tid, lbl in cast(list[tuple[str, str]], payload)
                     ]
                     self.sidebar.render_tasks(self.tasks)
                 elif event_type == "TASK_STATUS":
-                    tid, new_status, new_label = payload
+                    tid, new_status, new_label = cast(tuple[str, str, str | None], payload)
                     for t in self.tasks:
                         if t["id"] == tid:
                             t["status"] = new_status
@@ -342,11 +355,12 @@ class AICodingASMRStudio:
                             break
                     self.sidebar.render_tasks(self.tasks)
                 elif event_type == "ADD_FILE":
-                    if payload not in self.project_files:
-                        self.project_files.append(payload)
+                    fname = cast(str, payload)
+                    if fname not in self.project_files:
+                        self.project_files.append(fname)
                         self._rebuild_explorer_and_tabs(self.project_files[0])
                 elif event_type == "SWITCH_FILE":
-                    fname = payload
+                    fname = cast(str, payload)
                     ext = ".md" if fname.endswith(".md") else ".py"
                     self._rebuild_explorer_and_tabs(fname)
                     self._switch_center_view("editor")
@@ -355,7 +369,7 @@ class AICodingASMRStudio:
                     self.key_timestamps.clear()
                     text_updated = True
                 elif event_type == "CHAR":
-                    ch, key_for_osd = payload
+                    ch, key_for_osd = cast(tuple[str, str], payload)
                     self.editor.append_text(ch)
                     self.key_timestamps.append(time.time())
                     text_updated = True
@@ -363,7 +377,8 @@ class AICodingASMRStudio:
                         self.keycap_bar.record_key(key_for_osd)
                         key_updated = True
                 elif event_type == "BACKSPACE":
-                    if self.editor.backspace(payload) > 0:
+                    count = cast(int, payload)
+                    if self.editor.backspace(count) > 0:
                         self.key_timestamps.append(time.time())
                         text_updated = True
                         self.keycap_bar.record_key("\b")
@@ -371,10 +386,10 @@ class AICodingASMRStudio:
                 elif event_type == "TERM_CLEAR":
                     self.terminal.clear()
                 elif event_type == "TERM_LINE":
-                    text, tag = payload
+                    text, tag = cast(tuple[str, str], payload)
                     self.terminal.append(text, tag)
                 elif event_type == "TERM_CHAR":
-                    ch, tag, show_key = payload
+                    ch, tag, show_key = cast(tuple[str, str, bool], payload)
                     self.terminal.append(ch, tag)
                     if show_key and ch:
                         self.key_timestamps.append(time.time())
@@ -383,20 +398,25 @@ class AICodingASMRStudio:
                 elif event_type == "CHAT_CLEAR_PAIR":
                     self.messenger.clear_pair()
                 elif event_type == "CHAT_TYPING":
-                    self.messenger.set_typing(payload)
+                    typing_text = cast(str, payload)
+                    self.messenger.set_typing(typing_text)
                 elif event_type == "CHAT_MSG":
-                    channel, role_key, sender_name, message, auto_focus = payload
+                    channel, role_key, sender_name, message, auto_focus = cast(tuple[str, str, str, str, bool], payload)
                     self.messenger.add_bubble(
-                        channel, role_key, sender_name, message, auto_focus,
+                        channel,
+                        role_key,
+                        sender_name,
+                        message,
+                        auto_focus,
                     )
                 elif event_type == "BROWSER_SEARCHING":
-                    query, url = payload
+                    query, url = cast(tuple[str, str], payload)
                     self._switch_center_view("browser")
                     self.browser.show_searching(query, url)
                 elif event_type == "BROWSER_RESULTS":
-                    query, results, preview_text = payload
+                    query, results, preview_text = cast(tuple[str, list[BrowserLookupResult], str | None], payload)
                     self._switch_center_view("browser")
-                    self.browser.show_results(query, results, preview_text)
+                    self.browser.show_results(query, results, preview_text or "")
                 elif event_type == "BROWSER_CLEAR":
                     self.browser.clear()
                 elif event_type == "RELOAD":

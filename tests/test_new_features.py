@@ -18,7 +18,9 @@ class TestStudioMemory(unittest.TestCase):
         with StudioMemory(db_path=":memory:", enabled=True) as mem:
             assert mem.remember_fact("theme", "dracula", category="ui")
             assert mem.remember_fact(
-                "sprint:demo", "abc1234 - demo app", category="sprint",
+                "sprint:demo",
+                "abc1234 - demo app",
+                category="sprint",
             )
             facts = mem.recall_facts(limit=10)
             assert len(facts) == 2

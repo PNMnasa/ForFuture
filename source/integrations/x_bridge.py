@@ -59,22 +59,29 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _MAX_TWEET_LEN = 280
 
 
-def _parse_tweets_response(data: dict[str, Any]) -> tuple[list[ChatMessage], str]:
+def _parse_tweets_response(data: dict[str, object]) -> tuple[list[ChatMessage], str]:
     """Extract normalized ChatMessage items and the newest tweet ID from an X v2 response."""
-    tweets = data.get("data") or []
+    tweets_obj = data.get("data")
+    tweets = tweets_obj if isinstance(tweets_obj, list) else []
+    includes_obj = data.get("includes")
+    users_list = (includes_obj if isinstance(includes_obj, dict) else {}).get("users")
     users_by_id = {
         str(u.get("id", "")): str(u.get("username", "")).strip()
-        for u in (data.get("includes") or {}).get("users") or []
+        for u in (users_list if isinstance(users_list, list) else [])
+        if isinstance(u, dict)
     }
     messages: list[ChatMessage] = []
     for tweet in reversed(tweets):
+        if not isinstance(tweet, dict):
+            continue
         author_id = str(tweet.get("author_id", ""))
         username = users_by_id.get(author_id) or author_id or "x_user"
         text = str(tweet.get("text", "")).strip()[:240]
         if text:
             messages.append(ChatMessage(platform="x", author=f"@{username}", text=text))
 
-    newest_id = str((data.get("meta") or {}).get("newest_id", "")).strip()
+    meta_obj = data.get("meta")
+    newest_id = str((meta_obj if isinstance(meta_obj, dict) else {}).get("newest_id", "")).strip()
     return messages, newest_id
 
 
@@ -183,7 +190,10 @@ class XBridge:
         if not self.can_post:
             return
         threading.Thread(
-            target=self.post_tweet, args=(text,), daemon=True, name="x-post",
+            target=self.post_tweet,
+            args=(text,),
+            daemon=True,
+            name="x-post",
         ).start()
 
     def _enqueue(self, msg: ChatMessage) -> None:
@@ -204,9 +214,7 @@ class XBridge:
         if self._since_id:
             params["since_id"] = self._since_id
         if self.user_id:
-            endpoint = (
-                f"{_X_API_BASE}/users/{urllib.parse.quote(self.user_id)}/mentions"
-            )
+            endpoint = f"{_X_API_BASE}/users/{urllib.parse.quote(self.user_id)}/mentions"
         else:
             params["query"] = self.query
             endpoint = f"{_X_API_BASE}/tweets/search/recent"

@@ -148,11 +148,7 @@ def load_oauth_app_config(
     client_id = os.getenv(f"{env_prefix}_CLIENT_ID", "").strip()
     client_secret = os.getenv(f"{env_prefix}_CLIENT_SECRET", "").strip()
 
-    if (
-        (not client_id or not client_secret)
-        and config_path is not None
-        and config_path.is_file()
-    ):
+    if (not client_id or not client_secret) and config_path is not None and config_path.is_file():
         try:
             data = json.loads(config_path.read_text(encoding="utf-8"))
         except OSError, json.JSONDecodeError:
@@ -161,9 +157,7 @@ def load_oauth_app_config(
             entry = data.get(key)
             if isinstance(entry, dict):
                 client_id = client_id or str(entry.get("client_id", "")).strip()
-                client_secret = (
-                    client_secret or str(entry.get("client_secret", "")).strip()
-                )
+                client_secret = client_secret or str(entry.get("client_secret", "")).strip()
 
     return {"client_id": client_id, "client_secret": client_secret}
 
@@ -378,9 +372,7 @@ class AccountManager:
         """Return 'connected' or 'disconnected' without exposing any token values."""
         session = self.store.load(platform)
         return (
-            "connected"
-            if session is not None and bool(session["access_token"])
-            else "disconnected"
+            "connected" if session is not None and bool(session["access_token"]) else "disconnected"
         )
 
     def account_label(self, platform: str) -> str:
@@ -500,7 +492,9 @@ class AccountManager:
         }
 
     def _connect_device_flow(
-        self, spec: PlatformOAuthSpec, app: OAuthAppConfig,
+        self,
+        spec: PlatformOAuthSpec,
+        app: OAuthAppConfig,
     ) -> AccountSession:
         params = {
             "client_id": app["client_id"],
@@ -512,7 +506,8 @@ class AccountManager:
         verify_url = str(code_data.get("verification_uri") or "")
         raw_interval = code_data.get("interval", 5)
         interval = max(
-            2.0, float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0,
+            2.0,
+            float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0,
         )
         raw_expires = code_data.get("expires_in", 300)
         deadline = time.time() + (
@@ -561,7 +556,9 @@ class AccountManager:
         raise RuntimeError(msg)
 
     def _connect_pkce_loopback(
-        self, spec: PlatformOAuthSpec, app: OAuthAppConfig,
+        self,
+        spec: PlatformOAuthSpec,
+        app: OAuthAppConfig,
     ) -> AccountSession:
         state = secrets.token_urlsafe(24)
         verifier, challenge = generate_pkce_pair()
@@ -597,7 +594,9 @@ class AccountManager:
         port = int(server.server_address[1])
         redirect_uri = f"http://127.0.0.1:{port}/callback"
         thread = threading.Thread(
-            target=server.serve_forever, daemon=True, name="oauth-pkce",
+            target=server.serve_forever,
+            daemon=True,
+            name="oauth-pkce",
         )
         thread.start()
 

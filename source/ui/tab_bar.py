@@ -84,7 +84,8 @@ class TopTabBar:
             )
             tab.pack(side="left")
             tk.Frame(self.tabs_container, width=1, bg="#27272a").pack(
-                side="left", fill="y",
+                side="left",
+                fill="y",
             )
 
     def set_role(self, text: str, color: str) -> None:

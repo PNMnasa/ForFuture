@@ -33,9 +33,7 @@ def check_ruff(repo: Path, *, isolated: bool = False) -> CheckResult:
     else:
         cmd = [ruff, "check", "--no-cache", ".", "--statistics"]
     code, out = run_cmd(cmd, repo)
-    lines = [
-        ln for ln in out.splitlines() if ln.strip() and not ln.startswith("warning:")
-    ]
+    lines = [ln for ln in out.splitlines() if ln.strip() and not ln.startswith("warning:")]
     if code == 0:
         return CheckResult(name, "PASS", "0 errors", ())
     summary = lines[-1] if lines else f"exit={code}"

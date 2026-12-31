@@ -16,9 +16,7 @@ def iter_py_files(
         if target.is_file() and target.suffix == ".py":
             files.append(target)
         elif target.is_dir():
-            files.extend(
-                p for p in sorted(target.rglob("*.py")) if "__pycache__" not in p.parts
-            )
+            files.extend(p for p in sorted(target.rglob("*.py")) if "__pycache__" not in p.parts)
     return files
 
 

@@ -108,14 +108,19 @@ def run_audit(config: AuditConfig) -> list[CheckResult]:
 
 def print_results(results: list[CheckResult]) -> int:
     """Print audit results and return exit code."""
-    max(len(r.name) for r in results) + 2
+    width = max(len(r.name) for r in results) + 2
     for r in results:
-        for _line in r.details:
-            pass
+        print(f"[{r.status:4s}] {r.name:<{width}} {r.summary}")
+        for line in r.details:
+            print(f"       - {line}")
 
-    sum(1 for r in results if r.status == "PASS")
+    passed = sum(1 for r in results if r.status == "PASS")
     failed = sum(1 for r in results if r.status == "FAIL")
-    sum(1 for r in results if r.status == "SKIP")
+    skipped = sum(1 for r in results if r.status == "SKIP")
+    print(
+        f"\nSummary: {passed} PASS, {failed} FAIL, "
+        f"{skipped} SKIP (total {len(results)})",
+    )
     return 1 if failed > 0 else 0
 
 

@@ -91,10 +91,14 @@ def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRu
 
 class TestOAuthBridgeFallback(unittest.TestCase):
     def _manager_with_session(
-        self, tmp: str, platform: str, token: str,
+        self,
+        tmp: str,
+        platform: str,
+        token: str,
     ) -> AccountManager:
         with patch(
-            "source.integrations.account_manager._try_import_keyring", return_value=None,
+            "source.integrations.account_manager._try_import_keyring",
+            return_value=None,
         ):
             store = SessionStore(fallback_path=Path(tmp) / "manager_sessions.json")
         manager = AccountManager(store=store, config_path=None)
@@ -138,7 +142,9 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "youtube", "oauth-yt")
             with patch.dict(
-                os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True,
+                os.environ,
+                {"YOUTUBE_LIVE_CHAT_ID": "live-chat"},
+                clear=True,
             ):
                 reader = StreamChatReader(account_manager=manager)
                 assert reader.active_platforms() == ["youtube"]
@@ -156,7 +162,9 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "x", "token")
             with patch.object(
-                manager, "get_valid_access_token", side_effect=RuntimeError("expired"),
+                manager,
+                "get_valid_access_token",
+                side_effect=RuntimeError("expired"),
             ):
                 assert resolve_access_token(manager, "x") == ""
 
@@ -199,9 +207,7 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         position = {name: index for index, name in enumerate(MODULE_ORDER)}
         for module, deps in module_dependencies().items():
             for dep in deps:
-                assert position[dep] < position[module], (
-                    f"{dep} must reload before {module}"
-                )
+                assert position[dep] < position[module], f"{dep} must reload before {module}"
 
     def test_module_order_is_derived_not_hardcoded(self) -> None:
         assert discover_module_order() == MODULE_ORDER
@@ -231,9 +237,9 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(studio)
         sentinel_code = object()
         sentinel_chat = object()
-        fake_llm: object = types.ModuleType("source.core.llm_engine")
-        fake_llm.code_llm = sentinel_code
-        fake_llm.chat_llm = sentinel_chat
+        fake_llm = types.ModuleType("source.core.llm_engine")
+        fake_llm.code_llm = sentinel_code  # type: ignore[attr-defined]
+        fake_llm.chat_llm = sentinel_chat  # type: ignore[attr-defined]
         with (
             patch.dict(sys.modules, {"source.core.llm_engine": fake_llm}),
             patch(
@@ -249,12 +255,15 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
     def test_refresh_integrations_restarts_oauth_aware_bridges(self) -> None:
         studio = _DummyStudio()
         events: list[str] = []
+        stream_chat = _BridgeRecorder(events, "stream")
+        x_bridge = _BridgeRecorder(events, "x")
+        github_bridge = _BridgeRecorder(events, "github")
         runtime = _make_runtime(
             studio,
             Bridges(
-                stream_chat=cast("object", _BridgeRecorder(events, "stream")),
-                x_bridge=cast("object", _BridgeRecorder(events, "x")),
-                github_bridge=cast("object", _BridgeRecorder(events, "github")),
+                stream_chat=cast("StreamChatReader", stream_chat),
+                x_bridge=cast("XBridge", x_bridge),
+                github_bridge=cast("GitHubBridge", github_bridge),
             ),
         )
         runtime.refresh_integrations()
@@ -281,7 +290,9 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
 
         with (
             patch.object(
-                runtime, "_stop_workers", side_effect=record("stop_workers", True),
+                runtime,
+                "_stop_workers",
+                side_effect=record("stop_workers", True),
             ),
             patch.object(
                 runtime,
@@ -289,10 +300,14 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
                 side_effect=record("stop_integrations", True),
             ),
             patch.object(
-                runtime, "_reload_code", side_effect=record("reload_code", True),
+                runtime,
+                "_reload_code",
+                side_effect=record("reload_code", True),
             ),
             patch.object(
-                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True),
+                runtime,
+                "_rebuild_ui",
+                side_effect=record("rebuild_ui", True),
             ),
             patch.object(
                 runtime,
@@ -335,7 +350,9 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
 
         with (
             patch.object(
-                runtime, "_stop_workers", side_effect=record("stop_workers", True),
+                runtime,
+                "_stop_workers",
+                side_effect=record("stop_workers", True),
             ),
             patch.object(
                 runtime,
@@ -343,10 +360,14 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
                 side_effect=record("stop_integrations", True),
             ),
             patch.object(
-                runtime, "_reload_code", side_effect=record("reload_code", False),
+                runtime,
+                "_reload_code",
+                side_effect=record("reload_code", False),
             ),
             patch.object(
-                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True),
+                runtime,
+                "_rebuild_ui",
+                side_effect=record("rebuild_ui", True),
             ),
             patch.object(
                 runtime,

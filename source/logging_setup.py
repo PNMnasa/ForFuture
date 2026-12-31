@@ -97,10 +97,7 @@ def configure_logging(
         matching: list[logging.Handler] = []
         stale: list[logging.Handler] = []
         for handler in file_handlers:
-            if (
-                str(Path(str(getattr(handler, "baseFilename", ""))).resolve())
-                == target_abs
-            ):
+            if str(Path(str(getattr(handler, "baseFilename", ""))).resolve()) == target_abs:
                 matching.append(handler)
             else:
                 stale.append(handler)

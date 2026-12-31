@@ -34,7 +34,9 @@ class TestVirtualWeather(unittest.TestCase):
             "source.environment.fake_env.create_audio_player",
         ) as mock_player_cls:
             weather = VirtualWeather(
-                "rain.wav", volume_percent=20, change_interval_sec=600.0,
+                "rain.wav",
+                volume_percent=20,
+                change_interval_sec=600.0,
             )
             mock_player = mock_player_cls.return_value
 

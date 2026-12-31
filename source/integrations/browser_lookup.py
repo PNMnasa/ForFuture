@@ -217,7 +217,9 @@ class _DDGResultParser(HTMLParser):
         if title:
             self.results.append(
                 BrowserLookupResult(
-                    title=title, url=self._current_url, snippet=snippet,
+                    title=title,
+                    url=self._current_url,
+                    snippet=snippet,
                 ),
             )
         self._current_url = ""
@@ -237,7 +239,8 @@ class _DDGResultParser(HTMLParser):
             self._current_snippet = []
             self._in_link = True
         elif tag_lower in ("a", "div", "span") and self._has_class(
-            attrs, "result__snippet",
+            attrs,
+            "result__snippet",
         ):
             self._in_snippet = True
 
@@ -280,7 +283,8 @@ def parse_search_results(html: str, max_results: int = 3) -> list[BrowserLookupR
 
 
 def format_lookup_results(
-    results: list[BrowserLookupResult], max_chars: int = 1000,
+    results: list[BrowserLookupResult],
+    max_chars: int = 1000,
 ) -> str:
     """Format lookup results into concise reference notes suitable for @Coder prompts."""
     lines: list[str] = []
@@ -415,9 +419,7 @@ class BrowserLookup:
             max_results_per_site=max_results,
             open_firefox=should_open,
         )
-        results = [
-            item for site in READ_ONLY_SITES for item in results_by_site.get(site, [])
-        ]
+        results = [item for site in READ_ONLY_SITES for item in results_by_site.get(site, [])]
         if not results:
             return ""
         return format_lookup_results(results, max_chars=self.max_chars)

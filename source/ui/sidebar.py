@@ -68,7 +68,8 @@ class SidebarPanel:
 
     def set_project_title(self, project_name: str, branch: str, color: str) -> None:
         self.project_title_lbl.config(
-            text=f"▾ {project_name.upper()} ({branch})", fg=color,
+            text=f"▾ {project_name.upper()} ({branch})",
+            fg=color,
         )
 
     def rebuild_files(self, project_files: list[str], active_file: str) -> None:

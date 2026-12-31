@@ -7,8 +7,8 @@ import logging
 import queue
 import random
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
-lazy from types import ModuleType
+from types import ModuleType
+from typing import TYPE_CHECKING, ClassVar, Protocol, cast
 
 logger = logging.getLogger(__name__)
 
@@ -28,14 +28,16 @@ def _optional_module(name: str) -> ModuleType | None:
         return importlib.import_module(name)
     except (ImportError, OSError) as exc:
         logger.warning(
-            "[typing_sound] optional dependency %s unavailable: %s", name, exc,
+            "[typing_sound] optional dependency %s unavailable: %s",
+            name,
+            exc,
         )
         return None
 
 
-np: _np | None = _optional_module("numpy")  # type: ignore[assignment]
-sd: _sd | None = _optional_module("sounddevice")  # type: ignore[assignment]
-sf: _sf | None = _optional_module("soundfile")  # type: ignore[assignment]
+np: object | None = _optional_module("numpy")
+sd: object | None = _optional_module("sounddevice")
+sf: object | None = _optional_module("soundfile")
 
 CHAR_MAP = {
     " ": "Space",
@@ -93,16 +95,19 @@ class AITypingSound:
     """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
 
     def __init__(
-        self, json_path: str, wav_path: str | None = None, volume: float = 0.8,
+        self,
+        json_path: str,
+        wav_path: str | None = None,
+        volume: float = 0.8,
     ) -> None:
         self.volume = volume
-        self.cmd_queue: queue.SimpleQueue[tuple[_np.ndarray, int]] = queue.SimpleQueue()  # type: ignore[explicit-any]
-        self.voices: list[_np.ndarray | None] = [None] * 16  # type: ignore[explicit-any]
+        self.cmd_queue: queue.SimpleQueue[tuple[object, int]] = queue.SimpleQueue()
+        self.voices: list[object | None] = [None] * 16
         self.positions = [0] * 16
         self.next_slot = 0
-        self.key_slices: dict[str, tuple[_np.ndarray, ...]] = {}  # type: ignore[explicit-any]
-        self.fallback_list: tuple[_np.ndarray, ...] = ()  # type: ignore[explicit-any]
-        self.stream: _sd.OutputStream | None = None  # type: ignore[explicit-any]
+        self.key_slices: dict[str, tuple[object, ...]] = {}
+        self.fallback_list: tuple[object, ...] = ()
+        self.stream: _sd.OutputStream | None = None
         self.sample_rate = 44100
 
         self._load(json_path, wav_path)
@@ -120,9 +125,7 @@ class AITypingSound:
 
             if wav_path is None:
                 sound_name = (
-                    config.get("audio_file")
-                    or config.get("sound")
-                    or "concatenated_audio.wav"
+                    config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
                 )
                 wav_path = str(Path(json_path).absolute().parent / sound_name)
 
@@ -132,7 +135,9 @@ class AITypingSound:
             # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
             try:
                 _sd.check_output_settings(
-                    samplerate=sr, channels=channels, dtype="float32",
+                    samplerate=sr,
+                    channels=channels,
+                    dtype="float32",
                 )
             except _sd.PortAudioError, ValueError:
                 dev_info = _sd.query_devices(kind="output")
@@ -155,9 +160,9 @@ class AITypingSound:
                     channels,
                 )
 
-            all_clips: list[_np.ndarray] = []
+            all_clips: list[object] = []
             for key_name, item in config.get("definitions", {}).items():
-                clips: list[_np.ndarray] = []
+                clips: list[object] = []
                 for start_ms, end_ms in item.get("timing", []):
                     s = int((start_ms / 1000.0) * sr)
                     e = int((end_ms / 1000.0) * sr)
@@ -195,14 +200,14 @@ class AITypingSound:
             self.key_slices.clear()
             self.fallback_list = ()
 
-    def _callback(  # type: ignore[explicit-any]
+    def _callback(
         self,
-        outdata: _np.ndarray,
+        outdata: object,
         frames: int,
         _time_info: object,
         _status: object,
     ) -> None:
-        outdata.fill(0)
+        outdata.fill(0)  # type: ignore[attr-defined]
         while not self.cmd_queue.empty():
             try:
                 clip, delay = self.cmd_queue.get_nowait()
@@ -218,6 +223,7 @@ class AITypingSound:
             clip = self.voices[i]
             if clip is None:
                 continue
+            clip_arr = clip
             pos = self.positions[i]
             if pos < 0:
                 if -pos >= frames:
@@ -229,30 +235,25 @@ class AITypingSound:
                 skip = 0
                 src_start = pos
 
-            available = len(clip) - src_start
+            available = len(clip_arr) - src_start  # type: ignore
             if available <= 0:
                 self.voices[i] = None
                 continue
             n = min(frames - skip, available)
-            outdata[skip : skip + n] += clip[src_start : src_start + n] * vol
+            outdata[skip : skip + n] += clip_arr[src_start : src_start + n] * vol  # type: ignore
             new_pos = pos + skip + n
-            if new_pos >= len(clip):
+            if new_pos >= len(clip_arr):  # type: ignore
                 self.voices[i] = None
             else:
                 self.positions[i] = new_pos
 
-        _np.clip(outdata, -1.0, 1.0, out=outdata)
+        _np.clip(outdata, -1.0, 1.0, out=outdata)  # type: ignore
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
 
     def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
-        if (
-            not ch
-            or self.volume <= 0.01
-            or not self.fallback_list
-            or self.stream is None
-        ):
+        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:
             return
 
         needs_shift = ch.isupper() or ch in self.SHIFT_CHARS

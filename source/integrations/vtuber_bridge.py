@@ -142,7 +142,9 @@ class VTubeStudioBridge:
         while not stop_event.is_set():
             try:
                 async with websockets.connect(
-                    self.ws_url, ping_interval=20, open_timeout=3,
+                    self.ws_url,
+                    ping_interval=20,
+                    open_timeout=3,
                 ) as ws:
                     # 1. Xác thực Plugin với VTube Studio (chỉ hiện popup xin phép trên VTS đúng 1 lần đầu)
                     token = self._load_token()
@@ -162,7 +164,11 @@ class VTubeStudioBridge:
                             ),
                         )
                         res = await self._recv_response(ws, "auth_req")
-                        token = res.get("data", {}).get("authenticationToken", "")  # type: ignore[attr-defined]
+                        data_obj = res.get("data")
+                        if isinstance(data_obj, dict):
+                            token = data_obj.get("authenticationToken", "")
+                        else:
+                            token = ""
                         if token:
                             self._save_token(token)
 
@@ -187,9 +193,11 @@ class VTubeStudioBridge:
                         ),
                     )
                     auth_res = await self._recv_response(ws, "login_req")
-                    self.connected = auth_res.get("data", {}).get(
-                        "authenticated", False,
-                    )  # type: ignore[attr-defined]
+                    data_obj = auth_res.get("data")
+                    if isinstance(data_obj, dict):
+                        self.connected = data_obj.get("authenticated", False)
+                    else:
+                        self.connected = False
 
                     if not self.connected:
                         if await self._wait_or_stop(stop_event, 5.0):

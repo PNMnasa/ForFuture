@@ -26,10 +26,7 @@ def _check_mcp_bridge_usage(repo: Path) -> str | None:
     if not mcp_bridge.is_file():
         return None
     all_other = [p for p in iter_py_files(repo) if p != mcp_bridge]
-    used = any(
-        "mcp_bridge" in p.read_text(encoding="utf-8", errors="ignore")
-        for p in all_other
-    )
+    used = any("mcp_bridge" in p.read_text(encoding="utf-8", errors="ignore") for p in all_other)
     if not used:
         return "source/integrations/mcp_bridge.py is unused dead code"
     return None
@@ -62,10 +59,7 @@ def _check_ci_yml_deps(repo: Path) -> str | None:
     has_sqlalchemy = "import sqlalchemy" in mem_txt or "from sqlalchemy" in mem_txt
     ci_has_deps = "sqlalchemy" in ci_txt.lower() or "requirements.txt" in ci_txt
     if has_sqlalchemy and not ci_has_deps:
-        return (
-            ".github/workflows/ci.yml does not install SQLAlchemy/requirements.txt "
-            "for tests"
-        )
+        return ".github/workflows/ci.yml does not install SQLAlchemy/requirements.txt for tests"
     return None
 
 

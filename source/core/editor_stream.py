@@ -87,7 +87,11 @@ def write_file_stream(
             if stop_event.wait(0.7):
                 return
             studio.push_chat_msg(
-                "pair", "reviewer", "@Reviewer", rev_q, auto_focus=True,
+                "pair",
+                "reviewer",
+                "@Reviewer",
+                rev_q,
+                auto_focus=True,
             )
 
             studio.push_chat_typing("@Coder paused coding to reply...")
@@ -96,7 +100,8 @@ def write_file_stream(
             studio.push_chat_msg("pair", "coder", "@Coder", coder_a, auto_focus=True)
             studio.push_chat_typing("All caught up")
             studio.push_role_badge(
-                f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B",
+                f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}",
+                "#50FA7B",
             )
             vtuber.trigger_state("WRITING")
 
@@ -121,11 +126,7 @@ def write_file_stream(
             time.sleep(calc_typing_delay(prev_char, " "))
             prev_char = " "
 
-        if (
-            stripped.startswith(("def ", "class "))
-            and written_lines
-            and random.random() < 0.35
-        ):
+        if stripped.startswith(("def ", "class ")) and written_lines and random.random() < 0.35:
             vtuber.trigger_state("THINKING")
             if stop_event.wait(random.uniform(0.35, 0.7)):
                 return
@@ -169,8 +170,7 @@ def write_file_stream(
             messages=[
                 {
                     "role": "system",
-                    "content": sys_prompt
-                    + "\nStart directly with the output. /no_think",
+                    "content": sys_prompt + "\nStart directly with the output. /no_think",
                 },
                 {"role": "user", "content": full_prompt},
             ],
@@ -184,10 +184,10 @@ def write_file_stream(
             if stop_event.is_set() or llm_engine.abort_generation_flag:
                 break
 
-            chunk: Any = raw_chunk
-            choice = chunk["choices"][0]
-            delta = choice.get("delta", {})
-            is_done = choice.get("finish_reason") is not None
+            chunk = raw_chunk
+            choice = chunk["choices"][0]  # type: ignore[index]
+            delta = choice.get("delta", {})  # type: ignore[union-attr]
+            is_done = choice.get("finish_reason") is not None  # type: ignore[union-attr]
 
             resp_piece = str(delta.get("content", ""))
             raw_buffer += resp_piece
@@ -305,9 +305,7 @@ def write_file_stream(
 
     if not written_lines and not stop_event.is_set():
         fallback_line = (
-            "# TODO: Implementation pending review\n"
-            if not is_markdown
-            else f"# {filepath}\n"
+            "# TODO: Implementation pending review\n" if not is_markdown else f"# {filepath}\n"
         )
         type_clean_line(fallback_line)
 

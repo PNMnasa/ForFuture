@@ -62,14 +62,16 @@ _MAX_MESSAGE_LEN = 2000
 
 
 def _parse_messages(
-    messages: list[dict[str, Any]], seen_ids: set[str],
+    messages: list[dict[str, object]],
+    seen_ids: set[str],
 ) -> tuple[list[ChatMessage], str]:
     """Return unseen non-bot messages oldest-first and the newest message ID."""
     parsed: list[ChatMessage] = []
     newest_id = ""
 
     for item in reversed(messages):
-        msg_id = str(item.get("id", "")).strip()
+        msg_id_obj = item.get("id", "")
+        msg_id = str(msg_id_obj if isinstance(msg_id_obj, str) else msg_id_obj).strip()
         if not msg_id:
             continue
         if msg_id.isdigit() and (not newest_id or int(msg_id) > int(newest_id)):
@@ -78,16 +80,23 @@ def _parse_messages(
             continue
         seen_ids.add(msg_id)
 
-        author_obj = item.get("author") or {}
+        author_obj = item.get("author")
+        if not isinstance(author_obj, dict):
+            continue
         if author_obj.get("bot"):
             continue
+        global_name = author_obj.get("global_name")
+        username = author_obj.get("username")
         author = (
             str(
-                author_obj.get("global_name") or author_obj.get("username") or "",
+                (global_name if isinstance(global_name, str) else "")
+                or (username if isinstance(username, str) else "")
+                or "",
             ).strip()
             or "discord"
         )
-        content = str(item.get("content", "")).strip()[:240]
+        content_obj = item.get("content", "")
+        content = str(content_obj if isinstance(content_obj, str) else content_obj).strip()[:240]
         if not content:
             continue
         parsed.append(ChatMessage(platform="discord", author=author, text=content))
@@ -223,13 +232,15 @@ class DiscordBridge:
         while not stop_event.is_set():
             try:
                 req = urllib.request.Request(
-                    self._build_read_url(), headers=self._bot_headers(),
+                    self._build_read_url(),
+                    headers=self._bot_headers(),
                 )
                 with _safe_urlopen(req, 10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
 
                 messages, newest_id = _parse_messages(
-                    data if isinstance(data, list) else [], self._seen_ids,
+                    data if isinstance(data, list) else [],
+                    self._seen_ids,
                 )
                 if newest_id:
                     self._last_message_id = newest_id

@@ -134,7 +134,13 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             studio.push_task_status("scaffold", "active")
             studio.push_new_project(proj_name, [])
             run_fake_terminal_scaffold(
-                studio, proj_name, filepaths, git_repo, fake_clock, sfx, stop_event,
+                studio,
+                proj_name,
+                filepaths,
+                git_repo,
+                fake_clock,
+                sfx,
+                stop_event,
             )
             if stop_event.is_set():
                 return
@@ -168,9 +174,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
             # 2. Primary browser lookup (always displayed in GUI) + Context7 MCP supplement
             studio.push_task_status("mcp", "active")
-            active_browser = (
-                browser_lookup if browser_lookup is not None else BrowserLookup()
-            )
+            active_browser = browser_lookup if browser_lookup is not None else BrowserLookup()
             target_lib = (
                 "fastapi"
                 if "api" in proj_name
@@ -194,30 +198,27 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     max_results_per_site=2,
                     open_firefox=active_browser.open_in_browser,
                 )
-                results = [
-                    item
-                    for site in READ_ONLY_SITES
-                    for item in dev_results.get(site, [])
-                ]
+                results = [item for site in READ_ONLY_SITES for item in dev_results.get(site, [])]
                 preview_text = ""
                 if results:
                     preview_text = active_browser.fetch_page(
-                        results[0].url, max_chars=700,
+                        results[0].url,
+                        max_chars=700,
                     )
                     browser_docs = format_lookup_results(
-                        results, max_chars=active_browser.max_chars,
+                        results,
+                        max_chars=active_browser.max_chars,
                     )
                     if preview_text:
-                        browser_docs = (
-                            f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
-                        )
+                        browser_docs = f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
                     studio.push_term_line(
                         f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n",
                         "out",
                     )
                 else:
                     studio.push_term_line(
-                        "[browser:lookup] no results (offline or blocked).\n", "out",
+                        "[browser:lookup] no results (offline or blocked).\n",
+                        "out",
                     )
 
                 studio.push_browser_results(browser_query, results, preview_text)
@@ -226,11 +227,13 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             else:
                 studio.push_browser_clear()
                 studio.push_term_line(
-                    "[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out",
+                    "[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n",
+                    "out",
                 )
 
             studio.push_term_line(
-                f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out",
+                f"[mcp:context7] supplementing with '{target_lib}' docs...\n",
+                "out",
             )
             mcp_docs = fetch_context7_docs(target_lib, project["idea"])
             if mcp_docs:
@@ -260,18 +263,21 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 base_name = filepath.split("/")[-1]
                 is_markdown = filepath.endswith(".md")
                 branch_slug = base_name.split(".")[0].replace("_", "-")
-                feat_branch = (
-                    f"docs/{branch_slug}" if is_markdown else f"feat/{branch_slug}"
-                )
+                feat_branch = f"docs/{branch_slug}" if is_markdown else f"feat/{branch_slug}"
 
                 vtuber.trigger_state("WRITING")
                 git_repo.checkout_branch(feat_branch)
                 studio.push_branch_update(proj_name, feat_branch)
                 type_terminal_command(
-                    studio, proj_name, f"git checkout -b {feat_branch}", sfx, stop_event,
+                    studio,
+                    proj_name,
+                    f"git checkout -b {feat_branch}",
+                    sfx,
+                    stop_event,
                 )
                 studio.push_term_line(
-                    f"Switched to a new branch '{feat_branch}'\n", "out",
+                    f"Switched to a new branch '{feat_branch}'\n",
+                    "out",
                 )
 
                 studio.push_role_badge(f"● @Coder: WRITING {base_name}", "#50FA7B")
@@ -283,14 +289,10 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 context_note = ""
                 if previous_files_summary:
                     context_note = (
-                        "Project context so far:\n"
-                        + "\n".join(previous_files_summary)
-                        + "\n\n"
+                        "Project context so far:\n" + "\n".join(previous_files_summary) + "\n\n"
                     )
                 if browser_docs:
-                    context_note += (
-                        f"Primary browser reference:\n{browser_docs[:700]}\n\n"
-                    )
+                    context_note += f"Primary browser reference:\n{browser_docs[:700]}\n\n"
                 if mcp_docs and not is_markdown:
                     context_note += f"Supplemental Context7 docs:\n{mcp_docs[:500]}\n\n"
 
@@ -307,7 +309,9 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                         "You are a senior software architect writing clean documentation. "
                         "Output ONLY raw Markdown content. Do not wrap the entire output in ```markdown fences."
                     )
-                    full_prompt = f"{context_note}Project structure: {', '.join(filepaths)}.\n{task_prompt}"
+                    full_prompt = (
+                        f"{context_note}Project structure: {', '.join(filepaths)}.\n{task_prompt}"
+                    )
                 else:
                     sys_prompt = (
                         "You are @Coder building a multi-file Python project. "
@@ -350,20 +354,30 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                     vtuber.trigger_state("READING")
                     studio.push_role_badge(
-                        f"● @Reviewer: AUDITING {base_name}", "#FFB86C",
+                        f"● @Reviewer: AUDITING {base_name}",
+                        "#FFB86C",
                     )
                     studio.push_chat_typing("@Reviewer is inspecting git log & code...")
                     studio.push_task_status(
-                        task_id, "review", f"@Reviewer auditing {base_name}...",
+                        task_id,
+                        "review",
+                        f"@Reviewer auditing {base_name}...",
                     )
 
                     show_fake_git_history_in_terminal(
-                        studio, proj_name, git_repo, sfx, stop_event,
+                        studio,
+                        proj_name,
+                        git_repo,
+                        sfx,
+                        stop_event,
                     )
 
                     allow_rev = revisions_used < 1 and idx >= 2
                     review = review_code_with_reviewer_role(
-                        filepath, "\n".join(written_lines), git_repo, allow_rev,
+                        filepath,
+                        "\n".join(written_lines),
+                        git_repo,
+                        allow_rev,
                     )
 
                     if not review["approved"]:
@@ -394,10 +408,13 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                         old_line_count = len(written_lines)
                         vtuber.trigger_state("REVISING")
                         studio.push_role_badge(
-                            f"● @Coder: REVISING {base_name}", "#FF79C6",
+                            f"● @Coder: REVISING {base_name}",
+                            "#FF79C6",
                         )
                         studio.push_task_status(
-                            task_id, "active", f"@Coder revising {base_name}...",
+                            task_id,
+                            "active",
+                            f"@Coder revising {base_name}...",
                         )
                         studio.push_switch_file(filepath)
                         if stop_event.wait(0.4):
@@ -436,7 +453,8 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                         vtuber.trigger_state("READING")
                         studio.push_role_badge(
-                            f"● @Reviewer: VERIFYING {base_name}", "#FFB86C",
+                            f"● @Reviewer: VERIFYING {base_name}",
+                            "#FFB86C",
                         )
                         studio.push_chat_typing("@Reviewer is verifying diff...")
                         if stop_event.wait(0.7):
@@ -471,7 +489,8 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     stop_event,
                 )
                 studio.push_term_line(
-                    f"[{feat_branch} {entry['hash']}] {commit_msg}\n", "out",
+                    f"[{feat_branch} {entry['hash']}] {commit_msg}\n",
+                    "out",
                 )
 
                 git_repo.checkout_branch("main")
@@ -508,9 +527,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                 if is_markdown:
                     headings = [
-                        line.strip()
-                        for line in written_lines
-                        if line.strip().startswith("#")
+                        line.strip() for line in written_lines if line.strip().startswith("#")
                     ]
                     if headings:
                         previous_files_summary.append(
@@ -532,12 +549,20 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
             # Tổng kết graph log & git push cuối dự án
             show_fake_git_history_in_terminal(
-                studio, proj_name, git_repo, sfx, stop_event,
+                studio,
+                proj_name,
+                git_repo,
+                sfx,
+                stop_event,
             )
             vtuber.trigger_state("PUSHING")
             studio.push_role_badge("● @Coder: PUSHING TO MAIN", "#8BE9FD")
             type_terminal_command(
-                studio, proj_name, "git push -u origin main", sfx, stop_event,
+                studio,
+                proj_name,
+                "git push -u origin main",
+                sfx,
+                stop_event,
             )
             studio.push_term_line(f"To github.com:asmr-dev/{proj_name}.git\n", "out")
             studio.push_term_line(" * [new branch]      main -> main\n", "out")
@@ -587,7 +612,9 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     category="sprint",
                 )
                 memory.log_message(
-                    "pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})",
+                    "pair",
+                    "@Coder",
+                    f"Shipped {proj_name} ({latest['hash']})",
                 )
             if stop_event.wait(3.5):
                 return

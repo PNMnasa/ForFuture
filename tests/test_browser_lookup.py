@@ -98,7 +98,9 @@ class TestBrowserLookup(unittest.TestCase):
             patch.dict(os.environ, env, clear=True),
             patch.object(BrowserLookup, "_fetch_html", return_value=_SAMPLE_DDG_HTML),
             patch.object(
-                BrowserLookup, "open_in_firefox", return_value=True,
+                BrowserLookup,
+                "open_in_firefox",
+                return_value=True,
             ) as mock_ff,
             patch("source.integrations.browser_lookup.launch_firefox_url") as mock_conv,
         ):
@@ -141,7 +143,8 @@ class TestBrowserLookup(unittest.TestCase):
                 return_value=None,
             ),
             patch(
-                "source.integrations.browser_lookup.webbrowser", create=True,
+                "source.integrations.browser_lookup.webbrowser",
+                create=True,
             ) as mock_wb,
         ):
             assert not launch_firefox_url("https://example.com")
@@ -150,7 +153,9 @@ class TestBrowserLookup(unittest.TestCase):
     def test_format_lookup_results_respects_max_chars(self) -> None:
         results = [
             BrowserLookupResult(
-                title="Title", url="https://example.com", snippet="x" * 500,
+                title="Title",
+                url="https://example.com",
+                snippet="x" * 500,
             ),
         ]
         formatted = format_lookup_results(results, max_chars=80)

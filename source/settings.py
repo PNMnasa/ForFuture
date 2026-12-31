@@ -56,7 +56,9 @@ class Settings(BaseSettings):  # type: ignore[explicit-any]
     """Environment-backed application settings with tolerant fallbacks."""
 
     model_config = SettingsConfigDict(
-        extra="ignore", env_file=".env", env_file_encoding="utf-8",
+        extra="ignore",
+        env_file=".env",
+        env_file_encoding="utf-8",
     )
 
     # Logging and UI

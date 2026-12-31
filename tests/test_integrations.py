@@ -104,13 +104,13 @@ class TestIntegrations(unittest.TestCase):
             {"id": "10", "content": "first", "author": {"username": "alice"}},
         ]
         seen: set[str] = set()
-        msgs, newest = _parse_messages(raw, seen)
+        msgs, newest = _parse_messages(raw, seen)  # type: ignore[arg-type]
         assert newest == "20"
         assert [(m.platform, m.author, m.text) for m in msgs] == [
             ("discord", "alice", "first"),
             ("discord", "Bob", "second"),
         ]
-        msgs_again, _ = _parse_messages(raw, seen)
+        msgs_again, _ = _parse_messages(raw, seen)  # type: ignore[arg-type]
         assert msgs_again == []
 
 

@@ -75,7 +75,9 @@ def run_fake_terminal_scaffold(
         stop_event,
     )
     c0 = git_repo.commit(
-        "project-root", "chore: initial project scaffold", fake_clock.now_hhmm(),
+        "project-root",
+        "chore: initial project scaffold",
+        fake_clock.now_hhmm(),
     )
     studio.push_term_line(f"[main (root-commit) {c0['hash']}] {c0['message']}\n", "out")
     studio.push_term_line(f" {len(filepaths)} files changed, 0 insertions(+)\n", "out")
@@ -92,7 +94,11 @@ def show_fake_git_diff_in_terminal(
 ) -> None:
     """Hiển thị thống kê git diff --stat sau khi @Coder sửa code theo review."""
     type_terminal_command(
-        studio, proj_name, f"git diff --stat {filepath}", sfx, stop_event,
+        studio,
+        proj_name,
+        f"git diff --stat {filepath}",
+        sfx,
+        stop_event,
     )
     added = max(3, new_count - old_count + 4)
     removed = 2
@@ -100,7 +106,8 @@ def show_fake_git_diff_in_terminal(
     studio.push_term_line("+" * min(added, 12), "diff_add")
     studio.push_term_line("-" * removed + "\n", "diff_del")
     studio.push_term_line(
-        f" 1 file changed, {added} insertions(+), {removed} deletions(-)\n", "out",
+        f" 1 file changed, {added} insertions(+), {removed} deletions(-)\n",
+        "out",
     )
 
 
@@ -113,7 +120,11 @@ def show_fake_git_history_in_terminal(
 ) -> None:
     """In lịch sử commit dạng cây git log --graph --oneline."""
     type_terminal_command(
-        studio, proj_name, "git log --graph --oneline -n 5", sfx, stop_event,
+        studio,
+        proj_name,
+        "git log --graph --oneline -n 5",
+        sfx,
+        stop_event,
     )
     for c in git_repo.recent_logs(5):
         prefix = "| * " if (not c["is_merge"] and c["branch"] != "main") else "*   "

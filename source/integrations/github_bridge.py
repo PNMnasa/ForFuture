@@ -38,7 +38,7 @@ class _HTTPResponse(Protocol):
     @property
     def status(self) -> int: ...
     @property
-    def headers(self) -> object: ...
+    def headers(self) -> dict[str, str]: ...
 
 
 def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
@@ -58,28 +58,30 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 def _format_event(event: dict[str, object]) -> ChatMessage | None:
     """Convert a GitHub repository event payload into a normalized ChatMessage."""
     event_type = str(event.get("type", ""))
-    actor = str((event.get("actor") or {}).get("login", "")).strip() or "github"
-    payload = event.get("payload") or {}
+    actor_obj = event.get("actor")
+    actor = str((actor_obj if isinstance(actor_obj, dict) else {}).get("login", "")).strip() or "github"
+    payload_obj = event.get("payload")
+    payload = payload_obj if isinstance(payload_obj, dict) else {}
 
     if event_type == "IssuesEvent":
-        action = payload.get("action", "updated")
-        issue = payload.get("issue") or {}
+        action = str(payload.get("action", "updated"))
+        issue_obj = payload.get("issue")
+        issue = issue_obj if isinstance(issue_obj, dict) else {}
         title = str(issue.get("title", "")).strip()[:120]
         num = issue.get("number", "")
         text = f"{action} issue #{num}: {title}"
     elif event_type == "PullRequestEvent":
-        action = payload.get("action", "updated")
-        pr = payload.get("pull_request") or {}
+        action = str(payload.get("action", "updated"))
+        pr_obj = payload.get("pull_request")
+        pr = pr_obj if isinstance(pr_obj, dict) else {}
         title = str(pr.get("title", "")).strip()[:120]
         num = pr.get("number", "")
         text = f"{action} PR #{num}: {title}"
     elif event_type == "IssueCommentEvent":
-        issue = payload.get("issue") or {}
-        comment = (
-            str((payload.get("comment") or {}).get("body", ""))
-            .strip()
-            .replace("\n", " ")[:120]
-        )
+        issue_obj = payload.get("issue")
+        issue = issue_obj if isinstance(issue_obj, dict) else {}
+        comment_obj = payload.get("comment")
+        comment = str((comment_obj if isinstance(comment_obj, dict) else {}).get("body", "")).strip().replace("\n", " ")[:120]
         num = issue.get("number", "")
         text = f"commented on #{num}: {comment}"
     elif event_type == "WatchEvent":
@@ -87,8 +89,11 @@ def _format_event(event: dict[str, object]) -> ChatMessage | None:
     elif event_type == "ForkEvent":
         text = "forked the repository"
     elif event_type == "PushEvent":
-        count = len(payload.get("commits") or [])
-        ref = str(payload.get("ref", "")).replace("refs/heads/", "")
+        commits_obj = payload.get("commits")
+        commits = commits_obj if isinstance(commits_obj, list) else []
+        count = len(commits)
+        ref_obj = payload.get("ref")
+        ref = str(ref_obj if isinstance(ref_obj, str) else "").replace("refs/heads/", "")
         noun = "commit" if count == 1 else "commits"
         text = f"pushed {count} {noun} to {ref}" if count else f"pushed to {ref}"
     else:
@@ -98,12 +103,14 @@ def _format_event(event: dict[str, object]) -> ChatMessage | None:
 
 
 def _parse_events(
-    events: list[dict[str, object]], seen_ids: set[str],
+    events: list[dict[str, object]],
+    seen_ids: set[str],
 ) -> list[ChatMessage]:
     """Return unseen formatted events in oldest-first order, updating seen_ids."""
     messages: list[ChatMessage] = []
     for event in reversed(events):
-        event_id = str(event.get("id", "")).strip()
+        event_id_obj = event.get("id")
+        event_id = str(event_id_obj if isinstance(event_id_obj, str) else "").strip()
         if not event_id or event_id in seen_ids:
             continue
         seen_ids.add(event_id)
@@ -194,7 +201,10 @@ class GitHubBridge:
         return headers
 
     def create_issue(
-        self, title: str, body: str, labels: list[str] | None = None,
+        self,
+        title: str,
+        body: str,
+        labels: list[str] | None = None,
     ) -> str | None:
         """Create a GitHub issue; returns its HTML URL on success or None."""
         if not self.can_post:
@@ -225,7 +235,10 @@ class GitHubBridge:
             return None
 
     def create_issue_async(
-        self, title: str, body: str, labels: list[str] | None = None,
+        self,
+        title: str,
+        body: str,
+        labels: list[str] | None = None,
     ) -> None:
         """Fire-and-forget issue creation so sprint flow never blocks on network latency."""
         if not self.can_post:
@@ -255,11 +268,10 @@ class GitHubBridge:
                 req = urllib.request.Request(url, headers=self._headers(extra))
                 with _safe_urlopen(req, 10.0) as resp:
                     self._etag = resp.headers.get("ETag", self._etag)
-                    events = json.loads(resp.read().decode("utf-8"))
+                    raw_events = json.loads(resp.read().decode("utf-8"))
 
-                messages = _parse_events(
-                    events if isinstance(events, list) else [], self._seen_ids,
-                )
+                events_list = raw_events if isinstance(raw_events, list) else []
+                messages = _parse_events(events_list, self._seen_ids)
                 # Keep seen_ids bounded.
                 if len(self._seen_ids) > 500:
                     self._seen_ids = set(list(self._seen_ids)[-200:])

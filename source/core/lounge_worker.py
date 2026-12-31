@@ -72,8 +72,8 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
                 temperature=0.85,
                 repeat_penalty=1.2,
             )
-        raw_res: object = res
-        raw_content = str(raw_res["choices"][0]["message"]["content"])
+        raw_res = res
+        raw_content = str(raw_res["choices"][0]["message"]["content"])  # type: ignore[index]
         data = extract_json_safe(raw_content)
 
         pm_msg = str(data.get("pm", "")).strip()[:95]
@@ -117,9 +117,9 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
                 temperature=0.8,
                 repeat_penalty=1.15,
             )
-        raw_reply_res: object = res
+        raw_reply_res = res
         reply = llm_engine.strip_think_tags(
-            str(raw_reply_res["choices"][0]["message"]["content"]),
+            str(raw_reply_res["choices"][0]["message"]["content"]),  # type: ignore[index]
         ).strip()[:110]
         if reply:
             return role_key, sender_name, reply
@@ -130,9 +130,7 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
 
 
 COMMAND_COOLDOWN_SEC = 10.0
-COMMANDS_HELP = (
-    "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
-)
+COMMANDS_HELP = "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
 
 
 def _handle_chat_command(

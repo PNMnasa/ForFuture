@@ -81,10 +81,7 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
             build_site_search_url("python_docs", "pathlib")
             == "https://docs.python.org/3/search.html?q=pathlib"
         )
-        assert (
-            build_site_search_url("github", "tkinter")
-            == "https://github.com/search?q=tkinter"
-        )
+        assert build_site_search_url("github", "tkinter") == "https://github.com/search?q=tkinter"
 
     def test_open_in_firefox_is_headed_never_headless(self) -> None:
         lookup = BrowserLookup()
@@ -106,14 +103,18 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
     def test_search_dev_sources_covers_all_three_sites(self) -> None:
         sample = [
             BrowserLookupResult(
-                title="Result", url="https://example.com", snippet="Info",
+                title="Result",
+                url="https://example.com",
+                snippet="Info",
             ),
         ]
         with (
             patch.dict(os.environ, {"BROWSER_LOOKUP_ENABLED": "1"}, clear=True),
             patch.object(BrowserLookup, "search", return_value=sample) as mock_search,
             patch.object(
-                BrowserLookup, "open_in_firefox", return_value=True,
+                BrowserLookup,
+                "open_in_firefox",
+                return_value=True,
             ) as mock_ff,
         ):
             lookup = BrowserLookup()
@@ -233,7 +234,9 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                     "expires_at": time.time() + 3600,
                 }
                 with patch.object(
-                    manager, "_refresh_session", return_value=refreshed,
+                    manager,
+                    "_refresh_session",
+                    return_value=refreshed,
                 ) as mock_refresh:
                     token = manager.get_valid_access_token("twitch")
                     assert token == "new-tok"

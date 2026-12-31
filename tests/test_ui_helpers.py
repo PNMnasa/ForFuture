@@ -25,11 +25,7 @@ class TestUiHelpers(unittest.TestCase):
 
     def test_runtime_module_order_covers_all_ui_modules(self) -> None:
         ui_dir = Path(__file__).resolve().parent.parent / "source" / "ui"
-        expected = {
-            f"source.ui.{p.stem}"
-            for p in ui_dir.glob("*.py")
-            if p.name != "__init__.py"
-        }
+        expected = {f"source.ui.{p.stem}" for p in ui_dir.glob("*.py") if p.name != "__init__.py"}
         missing = [mod for mod in sorted(expected) if mod not in MODULE_ORDER]
         assert missing == [], f"Missing from MODULE_ORDER: {missing}"
 

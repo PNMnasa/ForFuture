@@ -60,7 +60,9 @@ class StudioMemory:
     """Thread-safe SQLite store for long-term facts and recent channel messages."""
 
     def __init__(
-        self, db_path: str | Path | None = None, enabled: bool | None = None,
+        self,
+        db_path: str | Path | None = None,
+        enabled: bool | None = None,
     ) -> None:
         settings = get_settings()
 
@@ -73,9 +75,7 @@ class StudioMemory:
             self.db_path = Path(db_path)
         else:
             self.db_path = (
-                Path(settings.memory_db_path)
-                if settings.memory_db_path
-                else MEMORY_DB_PATH
+                Path(settings.memory_db_path) if settings.memory_db_path else MEMORY_DB_PATH
             )
 
         self._lock = threading.Lock()
@@ -146,7 +146,9 @@ class StudioMemory:
                 return False
 
     def recall_facts(
-        self, limit: int = 10, category: str | None = None,
+        self,
+        limit: int = 10,
+        category: str | None = None,
     ) -> list[dict[str, str]]:
         """Return the most recently updated facts."""
         if limit <= 0:
@@ -161,8 +163,7 @@ class StudioMemory:
                     stmt = stmt.where(Fact.category == category.strip())
                 rows = session.scalars(stmt).all()
                 return [
-                    {"key": row.key, "value": row.value, "category": row.category}
-                    for row in rows
+                    {"key": row.key, "value": row.value, "category": row.category} for row in rows
                 ]
             except SQLAlchemyError as e:
                 logger.debug("[memory] recall_facts failed: %s", e)
@@ -214,7 +215,9 @@ class StudioMemory:
                 return False
 
     def recent_messages(
-        self, channel: str | None = None, limit: int = 20,
+        self,
+        channel: str | None = None,
+        limit: int = 20,
     ) -> list[dict[str, str]]:
         """Return recent messages in chronological (oldest-first) order."""
         if limit <= 0:

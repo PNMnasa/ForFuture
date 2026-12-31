@@ -80,9 +80,7 @@ class FakeGHCLI:
         owner: str = "ai-coder",
     ) -> None:
         self.owner = owner
-        self.state_path: Path | None = (
-            Path(state_path) if state_path is not None else None
-        )
+        self.state_path: Path | None = Path(state_path) if state_path is not None else None
         self._state: FakeGHState = _default_state(owner)
         self.load()
 
@@ -94,27 +92,37 @@ class FakeGHCLI:
             raw: dict[str, object] = json.loads(
                 self.state_path.read_text(encoding="utf-8"),
             )
-        except OSError, json.JSONDecodeError:
+        except (OSError, json.JSONDecodeError):
             return
-        if not isinstance(raw, dict):
-            return
+        # raw is already dict[str, object] from type annotation above
+        # if not isinstance(raw, dict):  # redundant check
 
         def _as_repo_list(val: object) -> list[FakeRepo]:
             if not isinstance(val, list):
                 return []
-            return [v for v in val if isinstance(v, dict)]
+            return [v for v in val if isinstance(v, dict)]  # type: ignore[misc]
 
         def _as_issue_list(val: object) -> list[FakeIssue]:
             if not isinstance(val, list):
                 return []
-            return [v for v in val if isinstance(v, dict)]
+            return [v for v in val if isinstance(v, dict)]  # type: ignore[misc]
+
+        next_issue_val = raw.get("next_issue_number")
+        next_issue_number = 1
+        if isinstance(next_issue_val, (int, float)):
+            next_issue_number = max(1, int(next_issue_val))
+        elif isinstance(next_issue_val, str):
+            try:
+                next_issue_number = max(1, int(next_issue_val))
+            except ValueError:
+                pass
 
         self._state = {
             "owner": str(raw.get("owner") or self.owner),
             "active_repo": str(raw.get("active_repo") or ""),
             "repos": _as_repo_list(raw.get("repos")),
             "issues": _as_issue_list(raw.get("issues")),
-            "next_issue_number": max(1, int(raw.get("next_issue_number") or 1)),
+            "next_issue_number": next_issue_number,
         }
 
     def save(self) -> None:
@@ -199,9 +207,7 @@ class FakeGHCLI:
             return 1, f'unknown repo command "{sub}"\n\n{REPO_HELP}'
 
         if not rest or rest[0] in ("-h", "--help"):
-            return (
-                (0, REPO_HELP) if rest else (1, "error: repository name is required\n")
-            )
+            return (0, REPO_HELP) if rest else (1, "error: repository name is required\n")
 
         parsed = parse_repo_create_args(rest)
         name = parsed.name
@@ -292,8 +298,7 @@ class FakeGHCLI:
             return 0, f"No {state_filter} issues in {repo_full}\n"
 
         lines = [
-            f"#{issue['number']}\t{issue['state'].upper()}\t{issue['title']}"
-            for issue in matches
+            f"#{issue['number']}\t{issue['state'].upper()}\t{issue['title']}" for issue in matches
         ]
         return 0, "\n".join(lines) + "\n"
 

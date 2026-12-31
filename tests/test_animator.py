@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-from typing import Any, cast
+from typing import Callable, cast
 lazy import tkinter as tk
 
 from source.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
@@ -11,7 +11,7 @@ class FakeRoot:
     def __init__(self) -> None:
         self.cancelled: list[str] = []
 
-    def after(self, _ms: int, _fn: Any) -> str:
+    def after(self, _ms: int, _fn: Callable[[], object]) -> str:
         return "after#1"
 
     def after_cancel(self, ident: str) -> None:

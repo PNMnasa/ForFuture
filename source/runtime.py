@@ -86,9 +86,7 @@ def _top_level_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
             continue
         else:
             pending.extend(
-                child
-                for child in ast.iter_child_nodes(node)
-                if isinstance(child, ast.stmt)
+                child for child in ast.iter_child_nodes(node) if isinstance(child, ast.stmt)
             )
     return found
 
@@ -284,10 +282,7 @@ class AppRuntime:
         for thread in (self.coding_thread, self.lounge_thread):
             if thread is not None and thread is not threading.current_thread():
                 thread.join(timeout=10.0)
-        return all(
-            t is None or not t.is_alive()
-            for t in (self.coding_thread, self.lounge_thread)
-        )
+        return all(t is None or not t.is_alive() for t in (self.coding_thread, self.lounge_thread))
 
     def _reload_code(self) -> bool:
         """Re-import every discovered module (dependencies first) while keeping the loaded models."""
@@ -350,17 +345,15 @@ class AppRuntime:
             widget.destroy()
 
         clock_module = sys.modules.get("source.shared.virtual_clock")
-        clock_cls = (
-            clock_module.VirtualClock
-            if clock_module is not None
-            else type(self.fake_clock)
-        )
+        clock_cls = clock_module.VirtualClock if clock_module is not None else type(self.fake_clock)
         self.fake_clock = clock_cls(start_hour=1, start_minute=15)
         new_studio_cls = ui_module.AICodingASMRStudio
         previous_studio_cls = type(old_studio)
         try:
             self.studio = new_studio_cls(
-                self.root, self.fake_clock, self.services.weather,
+                self.root,
+                self.fake_clock,
+                self.services.weather,
             )
             return True
         except Exception:
@@ -369,7 +362,9 @@ class AppRuntime:
             )
         try:
             self.studio = previous_studio_cls(
-                self.root, self.fake_clock, self.services.weather,
+                self.root,
+                self.fake_clock,
+                self.services.weather,
             )
         except Exception:
             logger.exception("[runtime] previous UI class fallback also failed")
