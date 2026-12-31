@@ -22,7 +22,7 @@ def format_key_display(ch: str) -> tuple[str, bool]:
 class KeycapBar:
     """Three-slot recent keycap indicator with timed decay."""
 
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.history: list[tuple[str, bool]] = []
         self.pop_timer: str | None = None
@@ -40,7 +40,7 @@ class KeycapBar:
         for _ in range(3):
             lbl = tk.Label(
                 keys_container, text="", font=("Consolas", 13, "bold"),
-                bg="#121214", fg="#55555e", padx=14, pady=4
+                bg="#121214", fg="#55555e", padx=14, pady=4,
             )
             lbl.pack(side="left", padx=6)
             self.cap_labels.append(lbl)

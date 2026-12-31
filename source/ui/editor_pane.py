@@ -27,7 +27,7 @@ PYTHON_PATTERNS = [
 class EditorPane:
     """Read-only code editor widget paired with a line-number gutter."""
 
-    def __init__(self, parent: tk.Misc):
+    def __init__(self, parent: tk.Misc) -> None:
         self.current_ext = ".py"
 
         self.frame = tk.Frame(parent, bg="#1e1e24")
@@ -36,7 +36,7 @@ class EditorPane:
         self.line_numbers = tk.Text(
             self.frame, width=4, padx=8, pady=14, takefocus=0, border=0,
             bg="#1e1e24", fg="#52525b", font=("Consolas", 12),
-            state="disabled", cursor="arrow"
+            state="disabled", cursor="arrow",
         )
         self.line_numbers.pack(side="left", fill="y")
 
@@ -45,7 +45,7 @@ class EditorPane:
         self.code_area = tk.Text(
             self.frame, padx=16, pady=14, border=0, wrap="word",
             bg="#1e1e24", fg="#f4f4f5", insertbackground="#50FA7B",
-            insertwidth=3, font=("Consolas", 12), spacing1=2, spacing3=2
+            insertwidth=3, font=("Consolas", 12), spacing1=2, spacing3=2,
         )
         self.code_area.pack(side="left", fill="both", expand=True)
         self.code_area.bind("<Key>", lambda _e: "break")

@@ -1,4 +1,5 @@
 """Shared tween engine for Tk UI animations (main-thread only, single `after` loop)."""
+import contextlib
 import os
 import time
 import tkinter as tk
@@ -115,8 +116,6 @@ class Animator:
     def cancel_all(self) -> None:
         self._tweens.clear()
         if self._timer is not None:
-            try:
+            with contextlib.suppress(tk.TclError):
                 self.root.after_cancel(self._timer)
-            except tk.TclError:
-                pass
             self._timer = None

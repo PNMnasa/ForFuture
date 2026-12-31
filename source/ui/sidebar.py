@@ -7,19 +7,19 @@ from source.ui.theme import file_icon
 class SidebarPanel:
     """Explorer file tree + Agent Tasks checklist."""
 
-    def __init__(self, parent: tk.Misc):
+    def __init__(self, parent: tk.Misc) -> None:
         self.frame = tk.Frame(parent, bg="#16161a", width=245)
         self.frame.pack(side="left", fill="y")
         self.frame.pack_propagate(False)
 
         tk.Label(
             self.frame, text="EXPLORER", font=("Segoe UI", 8, "bold"),
-            bg="#16161a", fg="#71717a", anchor="w", padx=14
+            bg="#16161a", fg="#71717a", anchor="w", padx=14,
         ).pack(fill="x", pady=(10, 4))
 
         self.project_title_lbl = tk.Label(
             self.frame, text="▾ WORKSPACE (main)", font=("Consolas", 10, "bold"),
-            bg="#16161a", fg="#e4e4e7", anchor="w", padx=12, pady=3
+            bg="#16161a", fg="#e4e4e7", anchor="w", padx=12, pady=3,
         )
         self.project_title_lbl.pack(fill="x")
 
@@ -33,12 +33,12 @@ class SidebarPanel:
 
         tk.Label(
             task_header_frame, text="AGENT TASKS", font=("Segoe UI", 8, "bold"),
-            bg="#16161a", fg="#71717a"
+            bg="#16161a", fg="#71717a",
         ).pack(side="left")
 
         self.task_counter_lbl = tk.Label(
             task_header_frame, text="0/0", font=("Consolas", 8, "bold"),
-            bg="#16161a", fg="#50FA7B"
+            bg="#16161a", fg="#50FA7B",
         )
         self.task_counter_lbl.pack(side="right")
 
@@ -65,7 +65,7 @@ class SidebarPanel:
                     self.files_list_frame,
                     text=f" {indent}▾ 📁 {parts[depth]}",
                     font=("Consolas", 10, "bold"),
-                    bg="#16161a", fg="#a1a1aa", anchor="w", padx=10, pady=2
+                    bg="#16161a", fg="#a1a1aa", anchor="w", padx=10, pady=2,
                 ).pack(fill="x")
 
             indent = "  " * (len(parts) - 1)
@@ -78,7 +78,7 @@ class SidebarPanel:
                 font=("Consolas", 10, "bold" if is_active else "normal"),
                 bg="#27272f" if is_active else "#16161a",
                 fg="#50FA7B" if is_active else "#d4d4d8",
-                anchor="w", padx=10, pady=3
+                anchor="w", padx=10, pady=3,
             ).pack(fill="x")
 
     def render_tasks(self, tasks: list[dict[str, str]]) -> None:
@@ -105,5 +105,5 @@ class SidebarPanel:
                 text=f" {prefix}  {t['label']}",
                 font=font, fg=fg, bg=bg,
                 anchor="w", justify="left", wraplength=215,
-                padx=12, pady=4
+                padx=12, pady=4,
             ).pack(fill="x")

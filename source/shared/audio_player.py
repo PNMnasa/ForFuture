@@ -12,7 +12,7 @@ import importlib
 import logging
 import os
 from abc import ABC, abstractmethod
-from typing import Any, TypeVar
+from typing import Any, Self
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +30,12 @@ np: Any = _optional_module("numpy")
 sd: Any = _optional_module("sounddevice")
 sf: Any = _optional_module("soundfile")
 
-_PlayerT = TypeVar("_PlayerT", bound="AudioPlayer")
 class AudioPlayer(ABC):
     """Common interface and shared lifecycle for all ambient audio players."""
 
     def __init__(self, file_path: str) -> None:
         self.file_path = os.path.abspath(file_path)
+        self._display_name = os.path.basename(self.file_path)
         self._playing = False
 
     @property
@@ -57,7 +57,7 @@ class AudioPlayer(ABC):
     @abstractmethod
     def close(self) -> None: ...
 
-    def __enter__(self: _PlayerT) -> _PlayerT:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -71,7 +71,7 @@ class AudioPlayer(ABC):
 class WindowsMCIPlayer(AudioPlayer):
     """Trình phát âm thanh nhẹ trên Windows dùng winmm MCI (không cần thư viện ngoài)."""
 
-    def __init__(self, file_path: str, volume_percent: int = 50):
+    def __init__(self, file_path: str, volume_percent: int = 50) -> None:
         super().__init__(file_path)
         self.volume = max(0, min(100, volume_percent)) * 10
         self._alias = f"mci_audio_{id(self)}"
@@ -100,7 +100,7 @@ class WindowsMCIPlayer(AudioPlayer):
 
         self._mci(f"setaudio {self._alias} volume to {self.volume}")
         self._opened = True
-        logger.info("[audio] Windows MCI opened %s", os.path.basename(self.file_path))
+        logger.info("[audio] Windows MCI opened %s", self._display_name)
         return True
 
     def play_loop(self) -> bool:
@@ -116,7 +116,7 @@ class WindowsMCIPlayer(AudioPlayer):
             return False
 
         self._playing = True
-        logger.info("[audio] Windows MCI looping %s", os.path.basename(self.file_path))
+        logger.info("[audio] Windows MCI looping %s", self._display_name)
         return True
 
     def play_once(self) -> bool:
@@ -162,7 +162,7 @@ class SoundDevicePlayer(AudioPlayer):
     missing output device degrades to a logged warning instead of crashing.
     """
 
-    def __init__(self, file_path: str, volume_percent: int = 50):
+    def __init__(self, file_path: str, volume_percent: int = 50) -> None:
         super().__init__(file_path)
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
         self._data: Any = None
@@ -184,7 +184,7 @@ class SoundDevicePlayer(AudioPlayer):
             return False
         if np is None or sd is None or sf is None:
             logger.warning(
-                "[audio] portable playback unavailable (install numpy, sounddevice and soundfile)"
+                "[audio] portable playback unavailable (install numpy, sounddevice and soundfile)",
             )
             self._load_failed = True
             return False
@@ -205,12 +205,12 @@ class SoundDevicePlayer(AudioPlayer):
                 old_idx = np.linspace(0, old_len - 1, old_len)
                 new_idx = np.linspace(0, old_len - 1, new_len)
                 data = np.column_stack(
-                    [np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]
+                    [np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
                 ).astype(np.float32)
                 sr = target_sr
                 logger.info(
                     "[audio] resampled %s to %d Hz (%d channel(s)) for the default output device",
-                    os.path.basename(self.file_path),
+                    self._display_name,
                     sr,
                     channels,
                 )
@@ -220,7 +220,7 @@ class SoundDevicePlayer(AudioPlayer):
             self._load_failed = False
             logger.info(
                 "[audio] loaded %s (%.1fs, %d Hz) for portable playback",
-                os.path.basename(self.file_path),
+                self._display_name,
                 len(self._data) / float(self._samplerate),
                 self._samplerate,
             )
@@ -263,7 +263,7 @@ class SoundDevicePlayer(AudioPlayer):
             logger.warning("[audio] failed to start portable audio output: %s", exc)
             return False
 
-    def _callback(self, outdata: Any, frames: int, time_info: Any, status: Any) -> None:
+    def _callback(self, outdata: Any, frames: int, _time_info: Any, _status: Any) -> None:
         if np is None:
             return
         outdata.fill(0)
@@ -308,7 +308,7 @@ class SoundDevicePlayer(AudioPlayer):
         if not self._start_stream():
             self._playing = False
             return False
-        logger.info("[audio] portable playback looping %s", os.path.basename(self.file_path))
+        logger.info("[audio] portable playback looping %s", self._display_name)
         return True
 
     def play_once(self) -> bool:
@@ -321,7 +321,7 @@ class SoundDevicePlayer(AudioPlayer):
         if not self._start_stream():
             self._playing = False
             return False
-        logger.info("[audio] portable playback playing %s", os.path.basename(self.file_path))
+        logger.info("[audio] portable playback playing %s", self._display_name)
         return True
 
     def set_volume(self, volume_percent: int) -> None:
@@ -338,7 +338,7 @@ class SoundDevicePlayer(AudioPlayer):
             try:
                 if stream.active:
                     stream.stop()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - cleanup must never crash the app
                 logger.debug("[audio] portable stop failed: %s", exc)
         if was_playing:
             logger.debug("[audio] portable playback stopped")
@@ -354,7 +354,7 @@ class SoundDevicePlayer(AudioPlayer):
                 if stream.active:
                     stream.stop()
                 stream.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - cleanup must never crash the app
                 logger.debug("[audio] portable close failed: %s", exc)
         self._data = None
         self._samplerate = 0

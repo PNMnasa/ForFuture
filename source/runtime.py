@@ -10,13 +10,13 @@ import importlib
 import logging
 import sys
 import threading
-import tkinter as tk
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+lazy import tkinter as tk
 
 from .context import Bridges, Integration, Services, WorkerContext
-from .shared.virtual_clock import VirtualClock
-from .ui.studio_ui import AICodingASMRStudio
+lazy from .shared.virtual_clock import VirtualClock
+lazy from .ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +79,9 @@ def _top_level_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
             continue
         else:
-            for child in ast.iter_child_nodes(node):
-                if isinstance(child, ast.stmt):
-                    pending.append(child)
+            pending.extend(
+                child for child in ast.iter_child_nodes(node) if isinstance(child, ast.stmt)
+            )
     return found
 
 
@@ -120,7 +120,8 @@ def discover_module_order() -> tuple[str, ...]:
     try:
         return tuple(TopologicalSorter(graph).static_order())
     except CycleError as exc:
-        raise RuntimeError(f"circular import-time dependency between modules: {exc.args[1]}") from exc
+        msg = f"circular import-time dependency between modules: {exc.args[1]}"
+        raise RuntimeError(msg) from exc
 
 
 # Computed from the source tree, so adding/renaming/removing a module needs no manual edit.
@@ -301,7 +302,8 @@ class AppRuntime:
 
             engine = sys.modules.get("source.core.ai_engine")
             if engine is None:
-                raise RuntimeError("source.core.ai_engine missing after reload")
+                msg = "source.core.ai_engine missing after reload"
+                raise RuntimeError(msg)
 
             # runtime imported these functions once; rebind to the fresh versions.
             globals()["stream_ai_coding"] = engine.stream_ai_coding
@@ -371,7 +373,7 @@ class AppRuntime:
             if not self._stop_workers():
                 logger.warning("[runtime] workers did not stop in time; reload skipped")
                 self.studio.push_term_line(
-                    "[runtime] workers did not stop in time; reload skipped.\n", "out"
+                    "[runtime] workers did not stop in time; reload skipped.\n", "out",
                 )
                 return False
 
@@ -389,7 +391,7 @@ class AppRuntime:
             if rebuild_ok:
                 logger.info("[runtime] soft reload complete; models kept in memory")
                 self.studio.push_term_line(
-                    "[runtime] Reloaded from disk - models kept in memory.\n", "out"
+                    "[runtime] Reloaded from disk - models kept in memory.\n", "out",
                 )
             else:
                 logger.error("[runtime] UI rebuild failed; restarting workers on the available studio")

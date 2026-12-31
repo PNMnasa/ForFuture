@@ -2,14 +2,14 @@ import time
 
 
 class VirtualClock:
-    """Đồng hồ giả lập"""
+    """Đồng hồ giả lập."""
 
     def __init__(
         self,
         start_hour: int = 0,
         start_minute: int = 0,
         minutes_per_real_sec: float = 1.0,
-    ):
+    ) -> None:
         self._start_monotonic = time.monotonic()
         self._base_minutes = start_hour * 60 + start_minute
         self._speed = minutes_per_real_sec

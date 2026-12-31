@@ -7,7 +7,7 @@ from source.ui.theme import file_icon
 class TopTabBar:
     """Top horizontal bar showing open file tabs and Role/WPM/Weather/Clock badges."""
 
-    def __init__(self, parent: tk.Misc, clock_text: str, weather_text: str):
+    def __init__(self, parent: tk.Misc, clock_text: str, weather_text: str) -> None:
         self.frame = tk.Frame(parent, bg="#121214", height=36)
         self.frame.pack(fill="x")
         self.frame.pack_propagate(False)
@@ -17,7 +17,7 @@ class TopTabBar:
 
         self.clock_badge = tk.Label(
             self.frame, text=clock_text, font=("Consolas", 9),
-            bg="#121214", fg="#a1a1aa", padx=12
+            bg="#121214", fg="#a1a1aa", padx=12,
         )
         self.clock_badge.pack(side="right")
 
@@ -25,7 +25,7 @@ class TopTabBar:
 
         self.weather_badge = tk.Label(
             self.frame, text=weather_text, font=("Consolas", 9),
-            bg="#121214", fg="#BD93F9", padx=12
+            bg="#121214", fg="#BD93F9", padx=12,
         )
         self.weather_badge.pack(side="right")
 
@@ -33,7 +33,7 @@ class TopTabBar:
 
         self.wpm_badge = tk.Label(
             self.frame, text="⚡ 0 WPM", font=("Consolas", 9, "bold"),
-            bg="#121214", fg="#8BE9FD", padx=12
+            bg="#121214", fg="#8BE9FD", padx=12,
         )
         self.wpm_badge.pack(side="right")
 
@@ -41,7 +41,7 @@ class TopTabBar:
 
         self.role_badge = tk.Label(
             self.frame, text="● @Coder: READY", font=("Consolas", 9, "bold"),
-            bg="#121214", fg="#50FA7B", padx=12
+            bg="#121214", fg="#50FA7B", padx=12,
         )
         self.role_badge.pack(side="right")
 
@@ -59,7 +59,7 @@ class TopTabBar:
                 font=("Segoe UI", 9, "bold" if is_active else "normal"),
                 bg="#1e1e24" if is_active else "#121214",
                 fg="#f4f4f5" if is_active else "#71717a",
-                padx=8, pady=8
+                padx=8, pady=8,
             )
             tab.pack(side="left")
             tk.Frame(self.tabs_container, width=1, bg="#27272a").pack(side="left", fill="y")

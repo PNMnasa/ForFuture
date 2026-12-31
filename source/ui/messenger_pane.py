@@ -2,8 +2,8 @@
 import tkinter as tk
 from typing import TypedDict
 
-from source.shared.virtual_clock import VirtualClock
 from source.ui.theme import BUBBLE_STYLES
+lazy from source.shared.virtual_clock import VirtualClock
 
 
 class ChannelUI(TypedDict):
@@ -15,7 +15,7 @@ class ChannelUI(TypedDict):
 class MessengerPane:
     """Scrollable chat panel with unread indicators and typing status bar."""
 
-    def __init__(self, parent: tk.Misc, fake_clock: VirtualClock):
+    def __init__(self, parent: tk.Misc, fake_clock: VirtualClock) -> None:
         self.fake_clock = fake_clock
         self.active_channel = "pair"
         self.unread = {"pair": False, "lounge": False}
@@ -32,20 +32,20 @@ class MessengerPane:
         self.btn_pair = tk.Button(
             channel_bar, text="🔒 #pair-dev (2)", font=("Segoe UI", 9, "bold"),
             bg="#1e1e26", fg="#50FA7B", relief="flat", bd=0, cursor="hand2",
-            command=lambda: self.switch_channel("pair")
+            command=lambda: self.switch_channel("pair"),
         )
         self.btn_pair.pack(side="left", fill="both", expand=True)
 
         self.btn_lounge = tk.Button(
             channel_bar, text="☕ #lounge (4)", font=("Segoe UI", 9),
             bg="#121215", fg="#71717a", relief="flat", bd=0, cursor="hand2",
-            command=lambda: self.switch_channel("lounge")
+            command=lambda: self.switch_channel("lounge"),
         )
         self.btn_lounge.pack(side="left", fill="both", expand=True)
 
         self.channel_subtitle = tk.Label(
             self.frame, text="  Direct Pair: @Coder & @Reviewer (Code & Git)",
-            font=("Segoe UI", 8), bg="#18181d", fg="#a1a1aa", anchor="w", height=2
+            font=("Segoe UI", 8), bg="#18181d", fg="#a1a1aa", anchor="w", height=2,
         )
         self.channel_subtitle.pack(fill="x")
         tk.Frame(self.frame, height=1, bg="#27272a").pack(fill="x")
@@ -75,7 +75,7 @@ class MessengerPane:
         tk.Frame(self.frame, height=1, bg="#27272a").pack(fill="x")
         self.typing_indicator_lbl = tk.Label(
             self.frame, text="  All caught up", font=("Segoe UI", 8, "italic"),
-            bg="#18181d", fg="#71717a", anchor="w", height=2, padx=10
+            bg="#18181d", fg="#71717a", anchor="w", height=2, padx=10,
         )
         self.typing_indicator_lbl.pack(fill="x")
 
@@ -104,22 +104,22 @@ class MessengerPane:
         if self.active_channel == "pair":
             self.btn_pair.config(
                 text=f"🔒 #pair-dev (2){pair_dot}", bg="#1e1e26", fg="#50FA7B",
-                font=("Segoe UI", 9, "bold")
+                font=("Segoe UI", 9, "bold"),
             )
             self.btn_lounge.config(
                 text=f"☕ #lounge (4){lounge_dot}", bg="#121215",
                 fg="#FF79C6" if self.unread["lounge"] else "#71717a",
-                font=("Segoe UI", 9)
+                font=("Segoe UI", 9),
             )
         else:
             self.btn_pair.config(
                 text=f"🔒 #pair-dev (2){pair_dot}", bg="#121215",
                 fg="#50FA7B" if self.unread["pair"] else "#71717a",
-                font=("Segoe UI", 9)
+                font=("Segoe UI", 9),
             )
             self.btn_lounge.config(
                 text=f"☕ #lounge (4){lounge_dot}", bg="#1e1e26", fg="#FF79C6",
-                font=("Segoe UI", 9, "bold")
+                font=("Segoe UI", 9, "bold"),
             )
 
     def add_bubble(
@@ -150,18 +150,18 @@ class MessengerPane:
 
             tk.Label(
                 bubble, text=f"{sender_name} · {fake_time_str}",
-                font=("Segoe UI", 7, "bold"), bg=st["bubble_bg"], fg=st["av_fg"], anchor="e"
+                font=("Segoe UI", 7, "bold"), bg=st["bubble_bg"], fg=st["av_fg"], anchor="e",
             ).pack(fill="x", padx=8, pady=(3, 1))
 
             tk.Label(
                 bubble, text=message, font=("Segoe UI", 9),
                 bg=st["bubble_bg"], fg="#f4f4f5", justify="left",
-                wraplength=230, anchor="w"
+                wraplength=230, anchor="w",
             ).pack(fill="x", padx=8, pady=(0, 5))
         else:
             av = tk.Label(
                 row, text=st["avatar"], font=("Consolas", 8, "bold"),
-                bg=st["av_bg"], fg=st["av_fg"], width=3, height=1, pady=4
+                bg=st["av_bg"], fg=st["av_fg"], width=3, height=1, pady=4,
             )
             av.pack(side="left", anchor="n", padx=(0, 6), pady=2)
 
@@ -170,13 +170,13 @@ class MessengerPane:
 
             tk.Label(
                 bubble, text=f"{sender_name} · {fake_time_str}",
-                font=("Segoe UI", 7, "bold"), bg=st["bubble_bg"], fg=st["av_fg"], anchor="w"
+                font=("Segoe UI", 7, "bold"), bg=st["bubble_bg"], fg=st["av_fg"], anchor="w",
             ).pack(fill="x", padx=8, pady=(3, 1))
 
             tk.Label(
                 bubble, text=message, font=("Segoe UI", 9),
                 bg=st["bubble_bg"], fg="#e4e4e7", justify="left",
-                wraplength=225, anchor="w"
+                wraplength=225, anchor="w",
             ).pack(fill="x", padx=8, pady=(0, 5))
 
         if auto_focus and self.active_channel != channel:

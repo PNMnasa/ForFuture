@@ -1,12 +1,10 @@
 """Main three-column Studio IDE orchestrating UI components and the thread-safe event queue."""
+import contextlib
 import queue
 import time
 import tkinter as tk
 from typing import Any
 
-from source.environment.fake_env import VirtualWeather
-from source.integrations.browser_lookup import BrowserLookupResult
-from source.shared.virtual_clock import VirtualClock
 from source.ui.animator import Animator, lerp_color
 from source.ui.browser_pane import BrowserPane
 from source.ui.editor_pane import EditorPane
@@ -15,12 +13,15 @@ from source.ui.messenger_pane import MessengerPane
 from source.ui.sidebar import SidebarPanel
 from source.ui.tab_bar import TopTabBar
 from source.ui.terminal_pane import TerminalPane
+lazy from source.environment.fake_env import VirtualWeather
+lazy from source.integrations.browser_lookup import BrowserLookupResult
+lazy from source.shared.virtual_clock import VirtualClock
 
 
 class AICodingASMRStudio:
     """IDE 3 cột: Explorer & Tasks | Editor & Terminal | Messenger 2 kênh."""
 
-    def __init__(self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather):
+    def __init__(self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather) -> None:
         self.root = root
         self.fake_clock = fake_clock
         self.weather = weather
@@ -46,7 +47,7 @@ class AICodingASMRStudio:
         self._tick_fake_clock()
         self.root.bind("<Control-r>", self._on_reload_hotkey)
 
-    def _on_reload_hotkey(self, event: object = None) -> str:
+    def _on_reload_hotkey(self, _event: object = None) -> str:
         """Ctrl+R: soft restart toàn phần (giữ model, reload code, dựng lại UI)."""
         from source.runtime import reload_app
         reload_app()
@@ -147,10 +148,8 @@ class AICodingASMRStudio:
         self.animator.cancel_all()
         for timer in (self._poll_timer, self._clock_timer, self._reload_after_id):
             if timer:
-                try:
+                with contextlib.suppress(tk.TclError):
                     self.root.after_cancel(timer)
-                except tk.TclError:
-                    pass
         self._poll_timer = self._clock_timer = self._reload_after_id = None
 
     def _refresh_runtime_accounts(self, _platform: str) -> None:
@@ -359,10 +358,8 @@ class AICodingASMRStudio:
                     from source.runtime import reload_app
 
                     if not reload_app() and not self._disposed:
-                        try:
+                        with contextlib.suppress(tk.TclError):
                             self._poll_timer = self.root.after(15, self._poll_ui_queue)
-                        except tk.TclError:
-                            pass
 
                 self._reload_after_id = self.root.after_idle(_run_reload)
             return

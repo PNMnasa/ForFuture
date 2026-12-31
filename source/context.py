@@ -5,25 +5,25 @@ builds one :class:`WorkerContext` per worker start. Adding a new dependency mean
 adding a field here rather than editing every signature and ``args=(...)`` tuple.
 """
 import dataclasses
-import threading
 from dataclasses import dataclass
 from typing import Protocol
+lazy import threading
 
-from .core.ai_typing_sound import AITypingSound
-from .core.memory import StudioMemory
-from .environment.fake_env import VirtualWeather
-from .integrations.account_manager import AccountManager
-from .integrations.browser_lookup import BrowserLookup
-from .integrations.discord_bridge import DiscordBridge
-from .integrations.github_bridge import GitHubBridge
-from .integrations.obs_bridge import OBSBridge
-from .integrations.stream_chat import StreamChatReader
-from .integrations.vision_bridge import VisionBridge
-from .integrations.voice_bridge import VoiceBridge
-from .integrations.vtuber_bridge import VTubeStudioBridge
-from .integrations.x_bridge import XBridge
-from .shared.virtual_clock import VirtualClock
-from .ui.studio_ui import AICodingASMRStudio
+lazy from .core.ai_typing_sound import AITypingSound
+lazy from .core.memory import StudioMemory
+lazy from .environment.fake_env import VirtualWeather
+lazy from .integrations.account_manager import AccountManager
+lazy from .integrations.browser_lookup import BrowserLookup
+lazy from .integrations.discord_bridge import DiscordBridge
+lazy from .integrations.github_bridge import GitHubBridge
+lazy from .integrations.obs_bridge import OBSBridge
+lazy from .integrations.stream_chat import StreamChatReader
+lazy from .integrations.vision_bridge import VisionBridge
+lazy from .integrations.voice_bridge import VoiceBridge
+lazy from .integrations.vtuber_bridge import VTubeStudioBridge
+lazy from .integrations.x_bridge import XBridge
+lazy from .shared.virtual_clock import VirtualClock
+lazy from .ui.studio_ui import AICodingASMRStudio
 
 
 class Integration(Protocol):

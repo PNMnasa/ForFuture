@@ -1,10 +1,11 @@
 """OBS-style 'Connect Account' dialog for # Manager OAuth account linking."""
+import contextlib
 import functools
 import logging
 import queue
 import threading
 import tkinter as tk
-from collections.abc import Callable
+lazy from collections.abc import Callable
 
 from source.integrations.account_manager import (
     PLATFORM_SPECS,
@@ -136,10 +137,8 @@ class AccountsDialog:
     def _close(self) -> None:
         self._closed = True
         if self._poll_timer is not None:
-            try:
+            with contextlib.suppress(tk.TclError):
                 self.win.after_cancel(self._poll_timer)
-            except tk.TclError:
-                pass
             self._poll_timer = None
         self.win.destroy()
 

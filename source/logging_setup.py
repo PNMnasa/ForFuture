@@ -8,6 +8,7 @@ Environment variables:
 - ``LOG_FILE``   Optional log file path. Set to ``off``/``0``/empty to disable
                  the file handler; defaults to ``source.config.LOG_FILE_PATH``.
 """
+import contextlib
 import logging
 import os
 import sys
@@ -92,10 +93,8 @@ def configure_logging(
         console = console_handlers[0]
         for extra in console_handlers[1:]:
             root.removeHandler(extra)
-            try:
+            with contextlib.suppress(OSError):
                 extra.close()
-            except OSError:
-                pass
     else:
         console = logging.StreamHandler(sys.stderr)
         console.__dict__["_keysound_kind"] = "console"
@@ -109,35 +108,29 @@ def configure_logging(
     if target is None:
         for handler in file_handlers:
             root.removeHandler(handler)
-            try:
+            with contextlib.suppress(OSError):
                 handler.close()
-            except OSError:
-                pass
     else:
-        target_abs = os.path.abspath(str(target))
+        target_abs = str(target.resolve())
         matching: list[logging.Handler] = []
         stale: list[logging.Handler] = []
         for handler in file_handlers:
-            if os.path.abspath(getattr(handler, "baseFilename", "")) == target_abs:
+            if str(Path(str(getattr(handler, "baseFilename", ""))).resolve()) == target_abs:
                 matching.append(handler)
             else:
                 stale.append(handler)
         for handler in stale:
             root.removeHandler(handler)
-            try:
+            with contextlib.suppress(OSError):
                 handler.close()
-            except OSError:
-                pass
 
         file_handler: logging.Handler | None
         if matching:
             file_handler = matching[0]
             for extra in matching[1:]:
                 root.removeHandler(extra)
-                try:
+                with contextlib.suppress(OSError):
                     extra.close()
-                except OSError:
-                    pass
         else:
             file_handler = None
             try:
