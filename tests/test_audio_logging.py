@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import override
 from unittest.mock import patch
 
-from source.logging_setup import configure_logging, resolve_log_level
+from source.logging_setup import configure_logging
+from source.settings import get_settings
 from source.shared.audio_player import (
     SoundDevicePlayer,
     WindowsMCIPlayer,
@@ -84,16 +85,20 @@ class TestLoggingSetup(unittest.TestCase):
         self.root.setLevel(self._old_level)
 
     def test_resolve_log_level(self) -> None:
-        assert resolve_log_level("debug") == logging.DEBUG
-        assert resolve_log_level("WARNING") == logging.WARNING
-        assert resolve_log_level("40") == logging.ERROR
-        assert resolve_log_level("not-a-level") == logging.INFO
+        with patch.dict("os.environ", {"LOG_LEVEL": "debug"}, clear=True):
+            assert get_settings().log_level_int == logging.DEBUG
+        with patch.dict("os.environ", {"LOG_LEVEL": "WARNING"}, clear=True):
+            assert get_settings().log_level_int == logging.WARNING
+        with patch.dict("os.environ", {"LOG_LEVEL": "40"}, clear=True):
+            assert get_settings().log_level_int == logging.ERROR
+        with patch.dict("os.environ", {"LOG_LEVEL": "not-a-level"}, clear=True):
+            assert get_settings().log_level_int == logging.INFO
 
     def test_configure_logging_is_idempotent_and_writes_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             log_path = Path(tmp) / "keysound.log"
-            configure_logging(level="INFO", log_file=log_path)
-            configure_logging(level="INFO", log_file=log_path)
+            configure_logging(_level="INFO", log_file=log_path)
+            configure_logging(_level="INFO", log_file=log_path)
 
             kinded = [h for h in self.root.handlers if getattr(h, "_keysound_kind", "")]
             kinds = [getattr(h, "_keysound_kind", "") for h in kinded]
@@ -105,14 +110,26 @@ class TestLoggingSetup(unittest.TestCase):
                 handler.flush()
             assert "hello log file" in log_path.read_text(encoding="utf-8")
 
-            configure_logging(level="WARNING", log_file=False)
-            kinds_after = [
-                getattr(h, "_keysound_kind", "")
-                for h in self.root.handlers
-                if getattr(h, "_keysound_kind", "")
-            ]
-            assert kinds_after == ["console"]
-            assert self.root.level == logging.WARNING
+            # Close handlers to release file lock
+            for handler in list(self.root.handlers):
+                if getattr(handler, "_keysound_kind", ""):
+                    handler.close()
+                    self.root.removeHandler(handler)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "keysound.log"
+            # Set LOG_LEVEL in env for the new Settings-based configure_logging
+            with patch.dict("os.environ", {"LOG_LEVEL": "WARNING"}, clear=True):
+                configure_logging(_level="WARNING", log_file=log_path)
+                configure_logging(_level="WARNING", log_file=False)
+
+                kinds_after = [
+                    getattr(h, "_keysound_kind", "")
+                    for h in self.root.handlers
+                    if getattr(h, "_keysound_kind", "")
+                ]
+                assert kinds_after == ["console"]
+                assert self.root.level == logging.WARNING
 
 
 if __name__ == "__main__":

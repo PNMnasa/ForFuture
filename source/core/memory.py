@@ -5,14 +5,13 @@
 # ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Persistent SQLite memory for studio facts and chat history via SQLAlchemy 2.0.
 
-Configured through environment variables:
+Configured through environment variables (via pydantic-settings):
 - MEMORY_ENABLED  Set to 0/false/off/no to disable persistence (default: enabled)
 - MEMORY_DB_PATH  Optional override for the SQLite file path
                   (defaults to source.config.MEMORY_DB_PATH)
 """
 import contextlib
 import logging
-import os
 import threading
 import time
 from pathlib import Path
@@ -24,10 +23,9 @@ from sqlalchemy.pool import StaticPool
 lazy from sqlalchemy.engine import Engine
 
 from source.config import MEMORY_DB_PATH
+from source.settings import get_settings
 
 logger = logging.getLogger(__name__)
-
-_FALSY = {"0", "false", "off", "no"}
 
 
 class Base(DeclarativeBase):
@@ -62,17 +60,17 @@ class StudioMemory:
     """Thread-safe SQLite store for long-term facts and recent channel messages."""
 
     def __init__(self, db_path: str | Path | None = None, enabled: bool | None = None) -> None:
+        settings = get_settings()
+
         if enabled is None:
-            raw = os.getenv("MEMORY_ENABLED", "1").strip().lower()
-            self.enabled = raw not in _FALSY
+            self.enabled = settings.memory_enabled
         else:
             self.enabled = enabled
 
         if db_path is not None:
             self.db_path = Path(db_path)
         else:
-            env_path = os.getenv("MEMORY_DB_PATH", "").strip()
-            self.db_path = Path(env_path) if env_path else MEMORY_DB_PATH
+            self.db_path = Path(settings.memory_db_path) if settings.memory_db_path else MEMORY_DB_PATH
 
         self._lock = threading.Lock()
         self._engine: Engine | None = None

@@ -5,11 +5,12 @@
 # ruff: noqa: FBT001 - established boolean APIs/call sites
 """Shared tween engine for Tk UI animations (main-thread only, single `after` loop)."""
 import contextlib
-import os
 import time
 import tkinter as tk
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from source.settings import get_settings
 
 MAX_TWEENS = 24
 TICK_MS = 16
@@ -31,7 +32,7 @@ def ease_in_out(t: float) -> float:
 
 def animations_enabled() -> bool:
     """Reduced-motion switch: set ANIMATIONS=0 to disable all tweens."""
-    return os.environ.get("ANIMATIONS", "1").strip().lower() not in ("0", "false", "off", "no")
+    return get_settings().animations
 
 
 def lerp_color(hex_a: str, hex_b: str, t: float) -> str:

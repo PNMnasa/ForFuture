@@ -15,36 +15,19 @@ Environment variables:
 """
 import contextlib
 import logging
-import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from source.config import LOG_FILE_PATH, PROJECT_ROOT
+from source.settings import get_settings
 
 LOG_FORMAT = "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
-_LEVELS: dict[str, int] = {
-    "CRITICAL": logging.CRITICAL,
-    "ERROR": logging.ERROR,
-    "WARNING": logging.WARNING,
-    "INFO": logging.INFO,
-    "DEBUG": logging.DEBUG,
-}
-_DISABLED_VALUES = {"", "0", "off", "false", "no", "none"}
-
 logger = logging.getLogger(__name__)
 
-
-def resolve_log_level(value: str | None = None) -> int:
-    """Return a logging level from a name (case-insensitive), defaulting to INFO."""
-    raw = (value if value is not None else os.getenv("LOG_LEVEL", "INFO")).strip().upper()
-    if not raw:
-        return logging.INFO
-    if raw.isdigit():
-        return int(raw)
-    return _LEVELS.get(raw, logging.INFO)
+_DISABLED_VALUES = {"", "0", "off", "false", "no", "none"}
 
 
 def _handler_kind(handler: logging.Handler) -> str:
@@ -67,18 +50,13 @@ def _resolve_log_file(log_file: str | Path | bool | None) -> Path | None:
             path = Path(text).expanduser()
             return path if path.is_absolute() else PROJECT_ROOT / path
 
-    env_value = os.getenv("LOG_FILE", "").strip()
-    if env_value:
-        if env_value.lower() in _DISABLED_VALUES:
-            return None
-        path = Path(env_value).expanduser()
-        return path if path.is_absolute() else PROJECT_ROOT / path
-
-    return Path(LOG_FILE_PATH)
+    settings = get_settings()
+    resolved = settings.resolve_log_file(str(LOG_FILE_PATH))
+    return Path(resolved) if resolved else None
 
 
 def configure_logging(
-    level: str | None = None,
+    _level: str | None = None,
     log_file: str | Path | bool | None = None,
 ) -> logging.Logger:
     """Configure root logging with an idempotent console handler and rotating file handler.
@@ -86,8 +64,8 @@ def configure_logging(
     Safe to call more than once: existing keysound handlers are reused or updated
     instead of duplicated, which keeps soft reloads and tests clean.
     """
-    raw_level = level if level is not None else os.getenv("LOG_LEVEL", "INFO")
-    resolved = resolve_log_level(raw_level)
+    settings = get_settings()
+    resolved = settings.log_level_int
     root = logging.getLogger()
     root.setLevel(resolved)
 
@@ -159,8 +137,6 @@ def configure_logging(
             file_handler.setLevel(resolved)
             file_handler.setFormatter(_formatter())
 
-    if raw_level and str(raw_level).strip().upper() not in _LEVELS and not str(raw_level).strip().isdigit():
-        logger.warning("[logging] unknown LOG_LEVEL %r; using INFO", raw_level)
     logger.info(
         "[logging] initialized (level=%s, file=%s)",
         logging.getLevelName(resolved),
