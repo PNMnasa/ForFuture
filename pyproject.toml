@@ -30,58 +30,9 @@ addopts = "-q"
 target-version = "py315"
 
 [tool.ruff.lint]
-# Core rule families plus the specific rules referenced by existing noqa guards.
-select = [
-    "E",
-    "F",
-    "I",
-    "UP",
-    "B",
-    "SIM",
-    "RUF",
-    "BLE001",
-    "S110",
-    "TRY401",
-    "PYI034",
-]
-ignore = [
-    "E501",    # long UI strings and Vietnamese comments exceed 88 chars
-    "RUF001",  # ambiguous unicode in Vietnamese UI strings is intentional
-    "RUF003",  # ambiguous unicode in Vietnamese comments is intentional
-    "RUF005",  # explicit collection concatenation stays readable here
-    "SIM105",  # try/except/pass cleanup paths intentionally swallow errors
-    "UP015",   # explicit open modes are clearer for encoding handling
-    "B905",    # zip() without strict= is intentional/established
-]
-
-[tool.ruff.lint.per-file-ignores]
-# Rules intentionally not enforced project-wide when running `ruff check --select ALL`.
-# (Global `ignore` is overridden by `--select ALL`, so the noisy/opinionated rules
-# are mirrored here.)
-"**/*.py" = [
-    "ANN401",  # Any is used at dynamic/optional dependency boundaries
-    "C901",    # UI/worker functions are cohesive and easier to read together
-    "CPY001",  # copyright headers are not required for this project
-    "D100", "D101", "D102", "D103", "D105", "D107", "D205", "D401",  # pydocstyle is not enforced
-    "E501",    # long UI strings and Vietnamese comments exceed 88 chars
-    "FBT001", "FBT002", "FBT003",  # established boolean APIs and call sites
-    "INP001",  # experiments/tests are namespace packages by design
-    "PLC0415",  # lazy/optional imports are intentional (soft reload and optional deps)
-    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "PLR2004",  # complexity/magic values
-    "PLW0603",  # module-level mutable singletons are part of the runtime design
-    "RUF001",  # ambiguous unicode in Vietnamese UI strings is intentional
-    "S101",    # asserts are used in tests and experiment scripts
-    "S105", "S106",  # OAuth parameter/test fixture names false-positive as passwords
-    "S310",    # fixed, trusted API/search endpoints
-    "S311",    # non-cryptographic randomness for simulated typing/UI
-    "S603", "S605", "S607",  # local tools/console clear invoked with fixed arguments
-    "SLF001",  # internal modules and tests share private helpers
-    "TRY300", "TRY301",  # existing error-handling structure is intentional
-]
-"experiments/sandwitch/vn_tokenizer.py" = ["E402"]  # adjusts sys.path before imports
-"source/shared/audio_player.py" = [
-    "PTH100", "PTH110", "PTH119", "PTH122",
-]  # tests patch os.name; pathlib would instantiate the wrong flavour
+# Enforce the full stable rule set; project-specific exceptions are documented
+# as rule-scoped inline `# ruff: noqa` directives with reasons.
+select = ["ALL"]
 
 [tool.mypy]
 python_version = "3.15"
