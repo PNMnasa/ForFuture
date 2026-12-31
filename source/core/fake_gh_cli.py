@@ -94,7 +94,8 @@ def _default_state(owner: str) -> FakeGHState:
 
 def _read_flag_value(args: list[str], index: int, flag: str) -> tuple[str, int]:
     if index + 1 >= len(args):
-        raise ValueError(f"missing value for flag {flag}")
+        msg = f"missing value for flag {flag}"
+        raise ValueError(msg)
     return args[index + 1], index + 2
 
 
@@ -161,7 +162,8 @@ class FakeGHCLI:
         repo = self._find_repo(explicit)
         if repo is None:
             label = explicit or "(no active repository)"
-            raise ValueError(f"repository not found: {label}")
+            msg = f"repository not found: {label}"
+            raise ValueError(msg)
         return repo["full_name"]
 
     def execute(self, command: str | list[str]) -> tuple[int, str]:
@@ -184,7 +186,7 @@ class FakeGHCLI:
                 return self._handle_repo(rest)
             if group == "issue":
                 return self._handle_issue(rest)
-            return 1, f"unknown command \"{group}\" for \"gh\"\n\n{_ROOT_HELP}"
+            return 1, f'unknown command "{group}" for "gh"\n\n{_ROOT_HELP}'
         except ValueError as e:
             return 1, f"error: {e}\n"
 
@@ -203,7 +205,7 @@ class FakeGHCLI:
         sub = args[0]
         rest = args[1:]
         if sub != "create":
-            return 1, f"unknown repo command \"{sub}\"\n\n{_REPO_HELP}"
+            return 1, f'unknown repo command "{sub}"\n\n{_REPO_HELP}'
 
         if not rest or rest[0] in ("-h", "--help"):
             return (0, _REPO_HELP) if rest else (1, "error: repository name is required\n")
@@ -223,20 +225,24 @@ class FakeGHCLI:
                 private = False
                 idx += 1
             elif tok.startswith("-"):
-                raise ValueError(f"unknown flag: {tok}")
+                msg = f"unknown flag: {tok}"
+                raise ValueError(msg)
             elif not name:
                 name = tok.strip()
                 idx += 1
             else:
-                raise ValueError(f"unexpected argument: {tok}")
+                msg = f"unexpected argument: {tok}"
+                raise ValueError(msg)
 
         if not name:
-            raise ValueError("repository name is required")
+            msg = "repository name is required"
+            raise ValueError(msg)
 
         full_name = name if "/" in name else f"{self._state['owner']}/{name}"
         short_name = full_name.split("/", 1)[-1]
         if self._find_repo(full_name) is not None:
-            raise ValueError(f"repository already exists: {full_name}")
+            msg = f"repository already exists: {full_name}"
+            raise ValueError(msg)
 
         repo: FakeRepo = {
             "name": short_name,
@@ -265,7 +271,7 @@ class FakeGHCLI:
             return self._issue_view(rest)
         if sub == "close":
             return self._issue_close(rest)
-        return 1, f"unknown issue command \"{sub}\"\n\n{_ISSUE_HELP}"
+        return 1, f'unknown issue command "{sub}"\n\n{_ISSUE_HELP}'
 
     def _issue_create(self, args: list[str]) -> tuple[int, str]:
         title = ""
@@ -287,10 +293,12 @@ class FakeGHCLI:
             elif tok in ("-h", "--help"):
                 return 0, _ISSUE_HELP
             else:
-                raise ValueError(f"unknown argument: {tok}")
+                msg = f"unknown argument: {tok}"
+                raise ValueError(msg)
 
         if not title.strip():
-            raise ValueError("issue title is required (--title)")
+            msg = "issue title is required (--title)"
+            raise ValueError(msg)
 
         repo_full = self._resolve_repo_name(repo_arg)
         number = self._state["next_issue_number"]
@@ -323,10 +331,12 @@ class FakeGHCLI:
             elif tok in ("-h", "--help"):
                 return 0, _ISSUE_HELP
             else:
-                raise ValueError(f"unknown argument: {tok}")
+                msg = f"unknown argument: {tok}"
+                raise ValueError(msg)
 
         if state_filter not in ("open", "closed", "all"):
-            raise ValueError("invalid --state value (expected open, closed, or all)")
+            msg = "invalid --state value (expected open, closed, or all)"
+            raise ValueError(msg)
 
         repo_full = self._resolve_repo_name(repo_arg)
         matches = [
@@ -352,22 +362,26 @@ class FakeGHCLI:
             if tok in ("-R", "--repo"):
                 repo_arg, idx = _read_flag_value(args, idx, tok)
             elif tok.startswith("-"):
-                raise ValueError(f"unknown flag: {tok}")
+                msg = f"unknown flag: {tok}"
+                raise ValueError(msg)
             elif not number_str:
                 number_str = tok.lstrip("#")
                 idx += 1
             else:
-                raise ValueError(f"unexpected argument: {tok}")
+                msg = f"unexpected argument: {tok}"
+                raise ValueError(msg)
 
         if not number_str.isdigit():
-            raise ValueError("valid issue number is required")
+            msg = "valid issue number is required"
+            raise ValueError(msg)
 
         repo_full = self._resolve_repo_name(repo_arg)
         number = int(number_str)
         for issue in self._state["issues"]:
             if issue["repo"] == repo_full and issue["number"] == number:
                 return issue
-        raise ValueError(f"issue #{number} not found in {repo_full}")
+        msg = f"issue #{number} not found in {repo_full}"
+        raise ValueError(msg)
 
     def _issue_view(self, args: list[str]) -> tuple[int, str]:
         if not args or args[0] in ("-h", "--help"):

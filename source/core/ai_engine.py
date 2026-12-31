@@ -1,20 +1,20 @@
 import logging
 import random
-import threading
+lazy import threading
 
-from source.shared.virtual_clock import VirtualClock
-
-from ..context import WorkerContext
-from ..environment.fake_env import FakeGitRepo
-from ..integrations.browser_lookup import (
+from source.environment.fake_env import FakeGitRepo
+from source.integrations.browser_lookup import (
     READ_ONLY_SITES,
     BrowserLookup,
     build_site_search_url,
     format_lookup_results,
 )
-from ..integrations.mcp_context7 import fetch_context7_docs
-from ..integrations.vtuber_bridge import VTubeStudioBridge
-from ..ui.studio_ui import AICodingASMRStudio
+from source.integrations.mcp_context7 import fetch_context7_docs
+lazy from source.context import WorkerContext
+lazy from source.integrations.vtuber_bridge import VTubeStudioBridge
+lazy from source.shared.virtual_clock import VirtualClock
+lazy from source.ui.studio_ui import AICodingASMRStudio
+
 from . import llm_engine
 from .editor_stream import write_file_stream
 from .fake_gh_cli import FakeGHCLI
@@ -51,7 +51,7 @@ def _maybe_take_micro_break(
     hour, _ = fake_clock.current_time()
     if hour < 5 and random.random() < 0.4:
         state, badge, color, msg, duration = (
-            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn - grabbing one more sip of coffee*", 2.4
+            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn - grabbing one more sip of coffee*", 2.4,
         )
     else:
         state, badge, color, msg, duration = random.choice(MICRO_BREAKS)
@@ -122,11 +122,11 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
             root_commit = git_repo.recent_logs(1)[0]
             _, gh_repo_out = fake_gh.execute(
-                f'gh repo create {proj_name} --description "{project["idea"]}" --public'
+                f'gh repo create {proj_name} --description "{project["idea"]}" --public',
             )
             studio.push_term_line(f"[gh-sim] {gh_repo_out}", "out")
             _, gh_issue_out = fake_gh.execute(
-                f'gh issue create --title "Implement {proj_name} modules" --body "{project["idea"]}"'
+                f'gh issue create --title "Implement {proj_name} modules" --body "{project["idea"]}"',
             )
             studio.push_term_line(f"[gh-sim] {gh_issue_out}", "out")
             studio.push_chat_msg(
@@ -173,7 +173,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     if preview_text:
                         browser_docs = f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
                     studio.push_term_line(
-                        f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n", "out"
+                        f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n", "out",
                     )
                 else:
                     studio.push_term_line("[browser:lookup] no results (offline or blocked).\n", "out")
@@ -257,7 +257,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     )
 
                 written_lines = write_file_stream(
-                    studio, filepath, sys_prompt, full_prompt, is_markdown, ping_pair, sfx, vtuber, stop_event
+                    studio, filepath, sys_prompt, full_prompt, is_markdown, ping_pair, sfx, vtuber, stop_event,
                 )
                 if stop_event.is_set():
                     return
@@ -303,11 +303,11 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                         revise_prompt = (
                             f"Your previous draft of `{filepath}`:\n```python\n" + "\n".join(written_lines) + "\n```\n\n"
-                            f"@Reviewer feedback: \"{review['feedback']}\"\n"
+                            f'@Reviewer feedback: "{review['feedback']}"\n'
                             f"Rewrite `{filepath}` addressing @Reviewer's feedback. Output code only."
                         )
                         written_lines = write_file_stream(
-                            studio, filepath, sys_prompt, revise_prompt, False, None, sfx, vtuber, stop_event
+                            studio, filepath, sys_prompt, revise_prompt, False, None, sfx, vtuber, stop_event,
                         )
                         if stop_event.is_set():
                             return
@@ -382,7 +382,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             if x_bridge is not None and x_bridge.can_post:
                 x_bridge.post_tweet_async(
                     f"Just shipped `{proj_name}` ({latest['hash']}) to main during our late-night coding stream! "
-                    f"Idea: {project['idea']} #CodingASMR #Python"
+                    f"Idea: {project['idea']} #CodingASMR #Python",
                 )
             if github_bridge is not None and github_bridge.can_post:
                 files_md = "\n".join(f"- `{fp}`" for fp in filepaths)
@@ -399,7 +399,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 discord_bridge.send_message_async(
                     f"🚀 **Sprint Shipped:** `{proj_name}` (`{latest['hash']}`)\n"
                     f"**Idea:** {project['idea']}\n"
-                    f"**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}"
+                    f"**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}",
                 )
             if memory is not None:
                 memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} - {project['idea']}", category="sprint")

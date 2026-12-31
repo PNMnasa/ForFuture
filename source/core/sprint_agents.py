@@ -3,7 +3,8 @@ import logging
 import random
 from typing import Any, TypedDict
 
-from ..environment.fake_env import FakeGitRepo
+lazy from source.environment.fake_env import FakeGitRepo
+
 from . import llm_engine
 from .llm_engine import extract_json_safe
 
@@ -51,7 +52,8 @@ def generate_project_blueprint() -> ProjectBlueprint:
 
     try:
         if llm_engine.code_llm is None:
-            raise RuntimeError("code_llm chưa được khởi tạo")
+            msg = "code_llm chưa được khởi tạo"
+            raise RuntimeError(msg)
 
         with llm_engine.code_llm_lock:
             res = llm_engine.code_llm.create_chat_completion(
@@ -85,10 +87,7 @@ def generate_project_blueprint() -> ProjectBlueprint:
             ("src/main.py", "Create runnable entry demo", "Create a runnable entry point demonstrating event routing."),
         ]
 
-    all_files = [
-        ("SPEC.md", "Draft architecture spec", f"Write a concise technical specification (architecture, modules, data flow) for project `{proj_name}` ({idea}). Use clean Markdown headings and bullet points."),
-        ("README.md", "Write project README", f"Write a clear README.md for `{proj_name}` including Project Overview, Directory Structure, Installation, and Usage example in Markdown."),
-    ] + code_files
+    all_files = [("SPEC.md", "Draft architecture spec", f"Write a concise technical specification (architecture, modules, data flow) for project `{proj_name}` ({idea}). Use clean Markdown headings and bullet points."), ("README.md", "Write project README", f"Write a clear README.md for `{proj_name}` including Project Overview, Directory Structure, Installation, and Usage example in Markdown."), *code_files]
 
     return {"project_name": proj_name, "idea": idea, "files": all_files}
 
@@ -116,7 +115,8 @@ def review_code_with_reviewer_role(
 
     try:
         if llm_engine.code_llm is None:
-            raise RuntimeError("code_llm chưa được khởi tạo")
+            msg = "code_llm chưa được khởi tạo"
+            raise RuntimeError(msg)
 
         with llm_engine.code_llm_lock:
             res = llm_engine.code_llm.create_chat_completion(

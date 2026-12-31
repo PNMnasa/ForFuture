@@ -1,13 +1,13 @@
 """Mô phỏng hiệu ứng gõ lệnh trên terminal và các thao tác Git giả lập."""
-import threading
 import time
+lazy import threading
 
-from source.shared.virtual_clock import VirtualClock
+lazy from source.environment.fake_env import FakeGitRepo
+lazy from source.shared.virtual_clock import VirtualClock
+lazy from source.ui.studio_ui import AICodingASMRStudio
 
-from ..environment.fake_env import FakeGitRepo
-from ..ui.studio_ui import AICodingASMRStudio
-from .ai_typing_sound import AITypingSound
 from .delay import calc_typing_delay
+lazy from .ai_typing_sound import AITypingSound
 
 
 def type_terminal_command(

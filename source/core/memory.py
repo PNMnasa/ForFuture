@@ -5,6 +5,7 @@ Configured through environment variables:
 - MEMORY_DB_PATH  Optional override for the SQLite file path
                   (defaults to source.config.MEMORY_DB_PATH)
 """
+import contextlib
 import logging
 import os
 import sqlite3
@@ -12,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..config import MEMORY_DB_PATH
+from source.config import MEMORY_DB_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ _FALSY = {"0", "false", "off", "no"}
 class StudioMemory:
     """Thread-safe SQLite store for long-term facts and recent channel messages."""
 
-    def __init__(self, db_path: str | Path | None = None, enabled: bool | None = None):
+    def __init__(self, db_path: str | Path | None = None, enabled: bool | None = None) -> None:
         if enabled is None:
             raw = os.getenv("MEMORY_ENABLED", "1").strip().lower()
             self.enabled = raw not in _FALSY
@@ -65,7 +66,7 @@ class StudioMemory:
                 );
                 CREATE INDEX IF NOT EXISTS idx_messages_channel_id
                     ON messages(channel, id DESC);
-                """
+                """,
             )
             conn.commit()
             self._conn = conn
@@ -212,10 +213,8 @@ class StudioMemory:
     def close(self) -> None:
         with self._lock:
             if self._conn is not None:
-                try:
+                with contextlib.suppress(sqlite3.Error):
                     self._conn.close()
-                except sqlite3.Error:
-                    pass
                 self._conn = None
 
     def __enter__(self) -> StudioMemory:  # noqa: PYI034 - explicit concrete return type for __enter__

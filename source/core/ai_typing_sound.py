@@ -1,9 +1,9 @@
 import importlib
 import json
 import logging
-import os
 import queue
 import random
+from pathlib import Path
 from typing import Any, ClassVar
 
 logger = logging.getLogger(__name__)
@@ -22,23 +22,24 @@ sd: Any = _optional_module("sounddevice")
 sf: Any = _optional_module("soundfile")
 
 CHAR_MAP = {
-    ' ': "Space", '\n': "Enter", '\r': "Enter", '\t': "Tab", '\b': "Backspace",
-    '`': "Backquote", '~': "Backquote",
-    '1': "Digit1", '!': "Digit1", '2': "Digit2", '@': "Digit2", '3': "Digit3", '#': "Digit3",
-    '4': "Digit4", '$': "Digit4", '5': "Digit5", '%': "Digit5", '6': "Digit6", '^': "Digit6",
-    '7': "Digit7", '&': "Digit7", '8': "Digit8", '*': "Digit8", '9': "Digit9", '(': "Digit9",
-    '0': "Digit0", ')': "Digit0", '-': "Minus", '_': "Minus", '=': "Equal", '+': "Equal",
-    '[': "BracketLeft", '{': "BracketLeft", ']': "BracketRight", '}': "BracketRight",
-    '\\': "Backslash", '|': "Backslash", ';': "Semicolon", ':': "Semicolon",
-    "'": "Quote", '"': "Quote", ',': "Comma", '<': "Comma", '.': "Period", '>': "Period",
-    '/': "Slash", '?': "Slash"
+    " ": "Space", "\n": "Enter", "\r": "Enter", "\t": "Tab", "\b": "Backspace",
+    "`": "Backquote", "~": "Backquote",
+    "1": "Digit1", "!": "Digit1", "2": "Digit2", "@": "Digit2", "3": "Digit3", "#": "Digit3",
+    "4": "Digit4", "$": "Digit4", "5": "Digit5", "%": "Digit5", "6": "Digit6", "^": "Digit6",
+    "7": "Digit7", "&": "Digit7", "8": "Digit8", "*": "Digit8", "9": "Digit9", "(": "Digit9",
+    "0": "Digit0", ")": "Digit0", "-": "Minus", "_": "Minus", "=": "Equal", "+": "Equal",
+    "[": "BracketLeft", "{": "BracketLeft", "]": "BracketRight", "}": "BracketRight",
+    "\\": "Backslash", "|": "Backslash", ";": "Semicolon", ":": "Semicolon",
+    "'": "Quote", '"': "Quote", ",": "Comma", "<": "Comma", ".": "Period", ">": "Period",
+    "/": "Slash", "?": "Slash",
 }
-CHAR_MAP.update({chr(c): f"Key{chr(c).upper()}" for c in range(ord('a'), ord('z') + 1)})
+CHAR_MAP.update({chr(c): f"Key{chr(c).upper()}" for c in range(ord("a"), ord("z") + 1)})
 
 
 class AITypingSound:
     """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
-    def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8):
+
+    def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8) -> None:
         self.volume = volume
         self.cmd_queue: queue.SimpleQueue[tuple[Any, int]] = queue.SimpleQueue()
         self.voices: list[Any] = [None] * 16
@@ -55,18 +56,17 @@ class AITypingSound:
         if np is None or sd is None or sf is None:
             logger.warning(
                 "[typing_sound] keyboard ASMR disabled: missing audio dependency "
-                "(install numpy, sounddevice and soundfile)"
+                "(install numpy, sounddevice and soundfile)",
             )
             return
 
         try:
-            with open(json_path, "r", encoding="utf-8") as f:
+            with Path(json_path).open(encoding="utf-8") as f:
                 config = json.load(f)
 
             if wav_path is None:
-                folder = os.path.dirname(os.path.abspath(json_path))
                 sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
-                wav_path = os.path.join(folder, sound_name)
+                wav_path = str(Path(json_path).absolute().parent / sound_name)
 
             data, sr = sf.read(wav_path, dtype="float32", always_2d=True)
             channels = int(data.shape[1])
@@ -110,7 +110,7 @@ class AITypingSound:
                 samplerate=self.sample_rate,
                 channels=channels,
                 dtype="float32",
-                callback=self._callback
+                callback=self._callback,
             )
             if self.stream is not None:
                 self.stream.start()
@@ -129,7 +129,7 @@ class AITypingSound:
             self.key_slices.clear()
             self.fallback_list = ()
 
-    def _callback(self, outdata: Any, frames: int, time_info: Any, status: Any) -> None:
+    def _callback(self, outdata: Any, frames: int, _time_info: Any, _status: Any) -> None:
         outdata.fill(0)
         while not self.cmd_queue.empty():
             try:

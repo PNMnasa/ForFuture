@@ -1,16 +1,17 @@
 """Luồng chạy nền 24/7 cho kênh #lounge (@PM & @Intern)."""
 import logging
 import random
-import threading
 import time
 from typing import Any, Protocol
+lazy import threading
 
-from ..context import WorkerContext
-from ..environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
-from ..integrations.stream_chat import ChatMessage
-from ..integrations.vtuber_bridge import VTubeStudioBridge
-from ..shared.virtual_clock import VirtualClock
-from ..ui.studio_ui import AICodingASMRStudio
+from source.environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
+lazy from source.context import WorkerContext
+lazy from source.integrations.stream_chat import ChatMessage
+lazy from source.integrations.vtuber_bridge import VTubeStudioBridge
+lazy from source.shared.virtual_clock import VirtualClock
+lazy from source.ui.studio_ui import AICodingASMRStudio
+
 from . import llm_engine
 from .llm_engine import extract_json_safe
 
@@ -282,7 +283,7 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
         nonlocal last_reply_time
         for source in (stream_chat, x_bridge, github_bridge, discord_bridge, voice_bridge, vision_bridge):
             last_reply_time = _drain_stream_chat(
-                studio, source, stop_event, last_reply_time, weather, vtuber, fake_clock, cooldowns
+                studio, source, stop_event, last_reply_time, weather, vtuber, fake_clock, cooldowns,
             )
         return last_reply_time
 

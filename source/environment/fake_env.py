@@ -52,7 +52,7 @@ class VirtualWeather:
         rain_sound_path: str,
         volume_percent: int = 20,
         change_interval_sec: float = 600.0,
-    ):
+    ) -> None:
         self.index = 0
         self.last_change = time.monotonic()
         self.change_interval_sec = change_interval_sec
@@ -135,6 +135,7 @@ LOUNGE_BANTER_POOL = [
 
 class FakeGitRepo:
     """Kho lưu trữ Git giả lập trong RAM hỗ trợ branch, diff, merge và git log --graph."""
+
     def __init__(self) -> None:
         self.commits: list[GitCommitDict] = []
         self.branch = "main"
@@ -157,7 +158,7 @@ class FakeGitRepo:
             "message": message,
             "time": fake_time,
             "branch": self.branch,
-            "is_merge": is_merge
+            "is_merge": is_merge,
         }
         self.commits.append(entry)
         return entry

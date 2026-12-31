@@ -1,14 +1,15 @@
 import logging
 import random
-import threading
 import time
 from typing import Any
+lazy import threading
 
-from ..integrations.vtuber_bridge import VTubeStudioBridge
-from ..ui.studio_ui import AICodingASMRStudio
+lazy from source.integrations.vtuber_bridge import VTubeStudioBridge
+lazy from source.ui.studio_ui import AICodingASMRStudio
+
 from . import llm_engine
-from .ai_typing_sound import AITypingSound
 from .delay import calc_typing_delay
+lazy from .ai_typing_sound import AITypingSound
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def write_file_stream(
                 return
             studio.push_chat_msg("pair", "coder", "@Coder", coder_a, auto_focus=True)
             studio.push_chat_typing("All caught up")
-            studio.push_role_badge(f"● @Coder: WRITING {filepath.split('/')[-1]}", "#50FA7B")
+            studio.push_role_badge(f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B")
             vtuber.trigger_state("WRITING")
 
         stripped = content_line.lstrip(" ")
@@ -127,7 +128,8 @@ def write_file_stream(
             prev_char = ch
 
     if llm_engine.code_llm is None:
-        raise RuntimeError("code_llm chưa được khởi tạo")
+        msg = "code_llm chưa được khởi tạo"
+        raise RuntimeError(msg)
 
     with llm_engine.code_llm_lock:
         stream = llm_engine.code_llm.create_chat_completion(
@@ -171,7 +173,7 @@ def write_file_stream(
                     if not think_started_logged:
                         think_started_logged = True
                         vtuber.trigger_state("THINKING")
-                        studio.push_role_badge(f"● @Coder: THINKING ({filepath.split('/')[-1]})", "#BD93F9")
+                        studio.push_role_badge(f"● @Coder: THINKING ({filepath.rsplit('/', maxsplit=1)[-1]})", "#BD93F9")
                         studio.push_term_line("[think] ", "out")
                     continue
 
@@ -189,7 +191,7 @@ def write_file_stream(
                 if think_started_logged:
                     think_started_logged = False
                     studio.push_term_line(f" done ({think_token_count} toks)\n", "out")
-                    studio.push_role_badge(f"● @Coder: WRITING {filepath.split('/')[-1]}", "#50FA7B")
+                    studio.push_role_badge(f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B")
                     vtuber.trigger_state("WRITING")
 
             while "\n" in line_buffer:

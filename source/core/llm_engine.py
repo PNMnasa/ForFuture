@@ -1,5 +1,6 @@
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
 import atexit
+import contextlib
 import json
 import logging
 import os
@@ -11,8 +12,8 @@ from typing import Any, TypedDict
 import llama_cpp
 from llama_cpp import Llama
 
-from ..config import CHAT_MODEL_PATH, CODE_MODEL_PATH
-from ..ui.studio_ui import AICodingASMRStudio
+from source.config import CHAT_MODEL_PATH, CODE_MODEL_PATH
+lazy from source.ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,7 @@ class _LlamaLoadConfig(TypedDict):
 
 
 def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
-    """
-    Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp):
+    """Khởi tạo Llama tối ưu chống ăn ổ cứng (giảm thiểu Disk I/O sau khi nạp):
     - use_mmap=False: Nạp toàn bộ model vào RAM/VRAM 1 lần, không đọc lắt nhắt từ disk.
     - use_mlock=True: Khóa model trong RAM vật lý, hạn chế OS đẩy xuống file swap.
     - n_gpu_layers=-1: Tự động đẩy lên GPU/iGPU nếu hỗ trợ, fallback về CPU nếu thiếu bộ nhớ.
@@ -78,7 +78,8 @@ def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
         except (OSError, RuntimeError, ValueError) as e:
             last_err = e
 
-    raise RuntimeError(f"Không thể nạp model {model_path}: {last_err}")
+    msg = f"Không thể nạp model {model_path}: {last_err}"
+    raise RuntimeError(msg)
 
 
 def init_models_auto(studio: AICodingASMRStudio | None = None) -> None:
@@ -134,7 +135,8 @@ def extract_json_safe(raw_text: str) -> dict[str, Any]:
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
     parsed: Any = json.loads(match.group(0)) if match else json.loads(cleaned)
     if not isinstance(parsed, dict):
-        raise TypeError("LLM output JSON is not an object")
+        msg = "LLM output JSON is not an object"
+        raise TypeError(msg)
     return parsed
 
 
@@ -150,10 +152,8 @@ def _cleanup_llama_null_files() -> None:
     for attr in ("outnull_file", "errnull_file"):
         stream = getattr(llama_utils, attr, None)
         if stream is not None and not getattr(stream, "closed", True):
-            try:
+            with contextlib.suppress(OSError):
                 stream.close()
-            except OSError:
-                pass
 
 
 atexit.register(_cleanup_llama_null_files)
