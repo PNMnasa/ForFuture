@@ -8,7 +8,7 @@
 # ruff: noqa: PLR0913, PLR0917 - minimax helper keeps its explicit search signature
 # ruff: noqa: SLF001 - reuses MiniChessBoard helpers
 # ruff: noqa: ANN401 - Any at optional python-chess boundary
-# ruff: noqa: TC002 - local experiment modules are resolved via package or script path
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 # pyright: reportPrivateUsage=false
 """Built-in Cá Kho opponent for the chess gauntlet."""

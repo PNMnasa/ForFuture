@@ -2,7 +2,7 @@
 # ruff: noqa: E501 - long prompt strings are intentional
 # ruff: noqa: D103 - pydocstyle is not enforced
 # ruff: noqa: PLR2004 - model prompt constants are readable here
-# ruff: noqa: TC002 - local experiment module is resolved via package or script path
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 """Ollama-backed move selection for the chess gauntlet."""
 import re
