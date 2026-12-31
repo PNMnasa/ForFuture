@@ -12,7 +12,8 @@ logger = logging.getLogger(__name__)
 
 class MCPClientBridge:
     """Client giao tiếp với MCP Server qua giao thức JSON-RPC stdio."""
-    def __init__(self, command: list[str] | None = None):
+
+    def __init__(self, command: list[str] | None = None) -> None:
         # Mặc định dùng Context7 MCP; có thể đổi sang bất kỳ MCP server nào
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
@@ -70,8 +71,8 @@ class MCPClientBridge:
                 "params": {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {},
-                    "clientInfo": {"name": "asmr-studio", "version": "1.0.0"}
-                }
+                    "clientInfo": {"name": "asmr-studio", "version": "1.0.0"},
+                },
             }) + "\n")
             proc.stdin.flush()
             if read_response(1, deadline) is None:
@@ -80,13 +81,13 @@ class MCPClientBridge:
             # 2. notification initialized, sau đó mới gọi tool
             proc.stdin.write(json.dumps({
                 "jsonrpc": "2.0",
-                "method": "notifications/initialized"
+                "method": "notifications/initialized",
             }) + "\n")
             proc.stdin.write(json.dumps({
                 "jsonrpc": "2.0",
                 "id": 2,
                 "method": "tools/call",
-                "params": {"name": tool_name, "arguments": arguments}
+                "params": {"name": tool_name, "arguments": arguments},
             }) + "\n")
             proc.stdin.flush()
 

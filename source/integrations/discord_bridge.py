@@ -10,6 +10,7 @@ Configured entirely through environment variables so nothing runs unless set:
                                Falls back to DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID
                                when DISCORD_WEBHOOK_URL is unset.
 """
+import contextlib
 import json
 import logging
 import os
@@ -59,7 +60,7 @@ def _parse_messages(messages: list[dict[str, Any]], seen_ids: set[str]) -> tuple
 class DiscordBridge:
     """Polls Discord channel messages into #lounge and posts sprint updates."""
 
-    def __init__(self, max_queue_size: int = 100):
+    def __init__(self, max_queue_size: int = 100) -> None:
         self.bot_token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
         self.channel_id = os.getenv("DISCORD_CHANNEL_ID", "").strip()
         self.webhook_url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
@@ -167,14 +168,10 @@ class DiscordBridge:
         try:
             self._queue.put_nowait(msg)
         except queue.Full:
-            try:
+            with contextlib.suppress(queue.Empty):
                 self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
-            except queue.Full:
-                pass
 
     def _build_read_url(self) -> str:
         params: dict[str, str] = {"limit": "20"}

@@ -7,6 +7,7 @@ Configured through environment variables or the in-app Connect Account flow:
                             blank, a connected GitHub OAuth session is used.
 - GITHUB_POLL_INTERVAL_SEC  Poll interval in seconds (default 30, minimum 15)
 """
+import contextlib
 import json
 import logging
 import os
@@ -84,7 +85,7 @@ class GitHubBridge:
         self,
         max_queue_size: int = 100,
         account_manager: AccountManager | None = None,
-    ):
+    ) -> None:
         self.repo = os.getenv("GITHUB_REPO", "").strip().strip("/")
         self.token = os.getenv("GITHUB_TOKEN", "").strip()
         self.account_manager = account_manager
@@ -193,14 +194,10 @@ class GitHubBridge:
         try:
             self._queue.put_nowait(msg)
         except queue.Full:
-            try:
+            with contextlib.suppress(queue.Empty):
                 self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
-            except queue.Full:
-                pass
 
     def _poll_loop(self, stop_event: threading.Event) -> None:
         first_poll = True

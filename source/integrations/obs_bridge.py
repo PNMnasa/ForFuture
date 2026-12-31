@@ -23,7 +23,7 @@ except ImportError:
     import types as _types
     from typing import cast as _cast
 
-    websockets = _cast(_types.ModuleType, None)
+    websockets = _cast("_types.ModuleType", None)
     del _cast, _types
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ def _parse_scene_map(raw: str) -> dict[str, str]:
 class OBSBridge:
     """Connects to OBS Studio via WebSocket v5 and executes queued scene/source requests."""
 
-    def __init__(self, max_queue_size: int = 50):
+    def __init__(self, max_queue_size: int = 50) -> None:
         self.url = os.getenv("OBS_WS_URL", "").strip()
         self.password = os.getenv("OBS_WS_PASSWORD", "")
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))

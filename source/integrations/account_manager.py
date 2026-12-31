@@ -14,6 +14,7 @@ How authentication works:
   restrictive file permissions. Raw tokens are never logged.
 """
 import base64
+import contextlib
 import hashlib
 import http.server
 import json
@@ -29,8 +30,8 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, TypedDict
+lazy from pathlib import Path
 
 from source.config import MANAGER_OAUTH_CONFIG_PATH, MANAGER_SESSIONS_PATH
 
@@ -194,10 +195,8 @@ class SessionStore:
         payload = json.dumps(sessions, ensure_ascii=False).encode("utf-8")
         encoded = base64.b64encode(payload).decode("ascii")
         self.fallback_path.write_text(encoded, encoding="utf-8")
-        try:
-            os.chmod(self.fallback_path, 0o600)
-        except OSError:
-            pass
+        with contextlib.suppress(OSError):
+            self.fallback_path.chmod(0o600)
 
     def save(self, session: AccountSession) -> None:
         platform = session["platform"].lower()
@@ -228,10 +227,8 @@ class SessionStore:
     def delete(self, platform: str) -> None:
         key = platform.lower()
         if self._keyring is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._keyring.delete_password(_KEYRING_SERVICE, key)
-            except Exception:  # noqa: BLE001, S110 - deleting missing keyring entry is a no-op
-                pass
             return
         sessions = self._read_file_store()
         if key in sessions:
@@ -274,7 +271,8 @@ def _post_form_json(
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
-        raise TypeError(f"Unexpected OAuth response format from {url}")
+        msg = f"Unexpected OAuth response format from {url}"
+        raise TypeError(msg)
     return data
 
 
@@ -289,7 +287,8 @@ def _build_session(
     access_token = str(token_data.get("access_token") or "")
     if not access_token:
         err = str(token_data.get("error_description") or token_data.get("error") or "missing access_token")
-        raise RuntimeError(f"OAuth sign-in failed for {platform}: {err}")
+        msg = f"OAuth sign-in failed for {platform}: {err}"
+        raise RuntimeError(msg)
     refresh_token = str(token_data.get("refresh_token") or fallback_refresh)
     raw_expires = token_data.get("expires_in")
     expires_at = (
@@ -364,8 +363,9 @@ class AccountManager:
         spec = PLATFORM_SPECS[platform]
         app = load_oauth_app_config(platform, self.config_path)
         if not app["client_id"]:
+            msg = f"Cannot refresh {spec.display_name} token: missing {platform.upper()}_CLIENT_ID."
             raise RuntimeError(
-                f"Cannot refresh {spec.display_name} token: missing {platform.upper()}_CLIENT_ID."
+                msg,
             )
         params = {
             "grant_type": "refresh_token",
@@ -388,7 +388,8 @@ class AccountManager:
         key = platform.strip().lower()
         if key not in PLATFORM_SPECS:
             allowed = ", ".join(SUPPORTED_PLATFORMS)
-            raise ValueError(f"Unsupported platform {platform!r} (expected one of: {allowed})")
+            msg = f"Unsupported platform {platform!r} (expected one of: {allowed})"
+            raise ValueError(msg)
         spec = PLATFORM_SPECS[key]
 
         # Prefer official `gh auth login --web` for GitHub when the real gh CLI is installed.
@@ -401,9 +402,12 @@ class AccountManager:
         app = load_oauth_app_config(key, self.config_path)
         if not app["client_id"]:
             env_id = f"{key.upper()}_CLIENT_ID"
-            raise RuntimeError(
+            msg = (
                 f"{spec.display_name} OAuth is not configured. Set {env_id} (and optionally "
                 f"{key.upper()}_CLIENT_SECRET) in your environment or {self.config_path}."
+            )
+            raise RuntimeError(
+                msg,
             )
 
         if spec.device_code_url:
@@ -421,7 +425,8 @@ class AccountManager:
             check=False,
         )
         if result.returncode != 0:
-            raise RuntimeError("gh auth login did not complete successfully.")
+            msg = "gh auth login did not complete successfully."
+            raise RuntimeError(msg)
         token_proc = subprocess.run(
             ["gh", "auth", "token"],
             check=False,
@@ -430,7 +435,8 @@ class AccountManager:
         )
         token = token_proc.stdout.strip()
         if token_proc.returncode != 0 or not token:
-            raise RuntimeError("Could not retrieve token from `gh auth token` after login.")
+            msg = "Could not retrieve token from `gh auth token` after login."
+            raise RuntimeError(msg)
         return {
             "platform": "github",
             "account_label": "GitHub (gh CLI)",
@@ -456,7 +462,8 @@ class AccountManager:
         deadline = time.time() + (float(raw_expires) if isinstance(raw_expires, (int, float)) else 300.0)
 
         if not device_code or not verify_url:
-            raise RuntimeError(f"Invalid device-code response from {spec.display_name}.")
+            msg = f"Invalid device-code response from {spec.display_name}."
+            raise RuntimeError(msg)
 
         logger.info(
             "[account_manager] %s device code %s - opening browser at %s",
@@ -478,7 +485,8 @@ class AccountManager:
             try:
                 token_data = _post_form_json(spec.token_url, poll_params)
             except urllib.error.URLError as e:
-                raise RuntimeError(f"Network error during {spec.display_name} sign-in: {e}") from e
+                msg = f"Network error during {spec.display_name} sign-in: {e}"
+                raise RuntimeError(msg) from e
 
             err = str(token_data.get("error") or "")
             if err == "authorization_pending":
@@ -487,10 +495,12 @@ class AccountManager:
                 interval += 2.0
                 continue
             if err:
-                raise RuntimeError(f"{spec.display_name} device sign-in failed: {err}")
+                msg = f"{spec.display_name} device sign-in failed: {err}"
+                raise RuntimeError(msg)
             return _build_session(spec.platform, token_data, auth_method="device_flow")
 
-        raise RuntimeError(f"{spec.display_name} device sign-in expired before authorization.")
+        msg = f"{spec.display_name} device sign-in expired before authorization."
+        raise RuntimeError(msg)
 
     def _connect_pkce_loopback(self, spec: PlatformOAuthSpec, app: OAuthAppConfig) -> AccountSession:
         state = secrets.token_urlsafe(24)
@@ -514,14 +524,14 @@ class AccountManager:
                     self.wfile.write(
                         b"<html><body><h2>Account connected.</h2>"
                         b"<p>You can close this window and return to AI Coding ASMR Studio.</p>"
-                        b"</body></html>"
+                        b"</body></html>",
                     )
                     received.set()
                 else:
                     self.send_response(404)
                     self.end_headers()
 
-            def log_message(self, format: str, *args: object) -> None:
+            def log_message(self, _fmt: str, *_args: object) -> None:
                 return
 
         server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
@@ -545,18 +555,22 @@ class AccountManager:
 
         try:
             if not received.wait(timeout=180.0):
-                raise RuntimeError(f"{spec.display_name} sign-in timed out waiting for callback.")
+                msg = f"{spec.display_name} sign-in timed out waiting for callback."
+                raise RuntimeError(msg)
         finally:
             server.shutdown()
             server.server_close()
 
         if result.get("error"):
-            raise RuntimeError(f"{spec.display_name} authorization rejected: {result['error']}")
+            msg = f"{spec.display_name} authorization rejected: {result['error']}"
+            raise RuntimeError(msg)
         if result.get("state") != state:
-            raise RuntimeError("OAuth state mismatch; aborting sign-in for safety.")
+            msg = "OAuth state mismatch; aborting sign-in for safety."
+            raise RuntimeError(msg)
         code = result.get("code", "")
         if not code:
-            raise RuntimeError(f"{spec.display_name} callback did not return an authorization code.")
+            msg = f"{spec.display_name} callback did not return an authorization code."
+            raise RuntimeError(msg)
 
         token_params = {
             "grant_type": "authorization_code",

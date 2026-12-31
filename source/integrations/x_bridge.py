@@ -11,6 +11,7 @@ Configured through environment variables or the in-app Connect Account flow:
     X_USER_ACCESS_TOKEN  OAuth 2.0 user-context token with tweet.write scope
                          (falls back to a connected X OAuth session when blank)
 """
+import contextlib
 import json
 import logging
 import os
@@ -57,7 +58,7 @@ class XBridge:
         self,
         max_queue_size: int = 100,
         account_manager: AccountManager | None = None,
-    ):
+    ) -> None:
         self.bearer_token = os.getenv("X_BEARER_TOKEN", "").strip()
         self.user_access_token = os.getenv("X_USER_ACCESS_TOKEN", "").strip()
         self.user_id = os.getenv("X_USER_ID", "").strip()
@@ -155,14 +156,10 @@ class XBridge:
         try:
             self._queue.put_nowait(msg)
         except queue.Full:
-            try:
+            with contextlib.suppress(queue.Empty):
                 self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
-            except queue.Full:
-                pass
 
     def _build_read_url(self) -> str:
         params: dict[str, str] = {

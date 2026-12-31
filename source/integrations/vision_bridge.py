@@ -10,6 +10,7 @@ When enabled, missing local capture dependencies or a missing local vision
 model file raise a clear local error (``RuntimeError`` or ``FileNotFoundError``).
 """
 import base64
+import contextlib
 import io
 import logging
 import os
@@ -42,7 +43,7 @@ _DEFAULT_PROMPT = (
 class VisionBridge:
     """Captures screenshots and runs strictly local vision inference."""
 
-    def __init__(self, max_queue_size: int = 20):
+    def __init__(self, max_queue_size: int = 20) -> None:
         self.enabled = os.getenv("VISION_ENABLED", "").strip().lower() in _TRUTHY
         env_model = os.getenv("VISION_MODEL_PATH", "").strip()
         self.model_path = Path(env_model).expanduser() if env_model else LOCAL_VISION_MODEL_PATH
@@ -71,14 +72,20 @@ class VisionBridge:
 
     def _require_local_runtime(self) -> None:
         if not self.can_capture:
-            raise RuntimeError(
+            msg = (
                 "Local screen capture dependency is missing (install 'mss' or 'Pillow'). "
                 "Cloud fallbacks are disabled."
             )
+            raise RuntimeError(
+                msg,
+            )
         if not self.model_path.is_file():
-            raise FileNotFoundError(
+            msg = (
                 f"Local vision model file is missing: {self.model_path}. "
                 "Place a local vision model at VISION_MODEL_PATH; external APIs are disabled."
+            )
+            raise FileNotFoundError(
+                msg,
             )
 
     def start(self) -> None:
@@ -117,8 +124,9 @@ class VisionBridge:
     def capture_screen_png(self) -> bytes:
         """Capture the primary screen locally as PNG bytes; raises RuntimeError on failure."""
         if not self.can_capture:
+            msg = "Local screen capture dependency is missing (install 'mss' or 'Pillow')."
             raise RuntimeError(
-                "Local screen capture dependency is missing (install 'mss' or 'Pillow')."
+                msg,
             )
         try:
             if mss is not None:
@@ -126,13 +134,16 @@ class VisionBridge:
                     monitor = sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
                     raw = sct.grab(monitor)
                     return bytes(mss.tools.to_png(raw.rgb, raw.size))
-            assert ImageGrab is not None
+            if ImageGrab is None:
+                msg = "Pillow ImageGrab is unavailable."
+                raise RuntimeError(msg)
             img = ImageGrab.grab()
             buf = io.BytesIO()
             img.save(buf, format="PNG")
             return buf.getvalue()
         except Exception as e:
-            raise RuntimeError(f"Local screen capture failed: {e}") from e
+            msg = f"Local screen capture failed: {e}"
+            raise RuntimeError(msg) from e
 
     def capture_screen_b64(self) -> str:
         """Return the primary screen capture as a base64 PNG string."""
@@ -141,18 +152,25 @@ class VisionBridge:
     def describe_image(self, image_b64: str, prompt: str = _DEFAULT_PROMPT) -> str:
         """Describe a base64 PNG image using the strictly local vision model."""
         if not image_b64:
-            raise ValueError("image_b64 must not be empty.")
+            msg = "image_b64 must not be empty."
+            raise ValueError(msg)
         if not self.model_path.is_file():
-            raise FileNotFoundError(
+            msg = (
                 f"Local vision model file is missing: {self.model_path}. "
                 "External vision APIs and cloud fallbacks are disabled."
+            )
+            raise FileNotFoundError(
+                msg,
             )
         try:
             from llama_cpp import Llama
         except ImportError as e:
-            raise RuntimeError(
+            msg = (
                 "Local vision inference requires 'llama_cpp' installed locally. "
                 "External APIs are disabled."
+            )
+            raise RuntimeError(
+                msg,
             ) from e
 
         try:
@@ -168,15 +186,17 @@ class VisionBridge:
                                 "image_url": {"url": f"data:image/png;base64,{image_b64}"},
                             },
                         ],
-                    }
+                    },
                 ],
                 max_tokens=80,
             )
         except Exception as e:
-            raise RuntimeError(f"Local vision inference failed: {e}") from e
+            msg = f"Local vision inference failed: {e}"
+            raise RuntimeError(msg) from e
 
         if not isinstance(res, dict):
-            raise TypeError("Local vision model returned an unexpected response format.")
+            msg = "Local vision model returned an unexpected response format."
+            raise TypeError(msg)
         choices = res.get("choices") or []
         if not choices or not isinstance(choices, list):
             return ""
@@ -193,14 +213,10 @@ class VisionBridge:
         try:
             self._queue.put_nowait(msg)
         except queue.Full:
-            try:
+            with contextlib.suppress(queue.Empty):
                 self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
-            except queue.Full:
-                pass
 
     def _poll_loop(self, stop_event: threading.Event) -> None:
         while not stop_event.is_set():

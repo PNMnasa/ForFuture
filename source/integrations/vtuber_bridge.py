@@ -3,8 +3,8 @@ import json
 import logging
 import threading
 import time
-from pathlib import Path
 from typing import Any
+lazy from pathlib import Path
 
 try:
     import websockets
@@ -12,17 +12,18 @@ except ImportError:
     import types as _types
     from typing import cast as _cast
 
-    websockets = _cast(_types.ModuleType, None)
+    websockets = _cast("_types.ModuleType", None)
     del _cast, _types
 
-from ..config import VTUBER_TOKEN_PATH
+from source.config import VTUBER_TOKEN_PATH
 
 logger = logging.getLogger(__name__)
 
 
 class VTubeStudioBridge:
     """Kết nối nhẹ tới VTube Studio API (ws://localhost:8001) để đổi biểu cảm theo trạng thái AI."""
-    def __init__(self, ws_url: str = "ws://localhost:8001", token_file: str | Path = VTUBER_TOKEN_PATH):
+
+    def __init__(self, ws_url: str = "ws://localhost:8001", token_file: str | Path = VTUBER_TOKEN_PATH) -> None:
         self.ws_url = ws_url
         self.token_file = token_file
         # Trạng thái hiện tại (không phải hàng đợi): chỉ gửi hotkey mới nhất.
@@ -84,24 +85,23 @@ class VTubeStudioBridge:
 
     def _load_token(self) -> str:
         try:
-            with open(self.token_file, encoding="utf-8") as f:
-                return f.read().strip()
+            return Path(self.token_file).read_text(encoding="utf-8").strip()
         except (OSError, UnicodeDecodeError):
             return ""
 
     def _save_token(self, token: str) -> None:
         try:
-            with open(self.token_file, "w", encoding="utf-8") as f:
-                f.write(token)
+            Path(self.token_file).write_text(token, encoding="utf-8")
         except OSError as e:
             logger.debug("failed to save VTS token: %s", e)
 
     @staticmethod
-    async def _recv_response(ws: Any, request_id: str, timeout: float = 5.0) -> dict[str, Any]:
+    async def _recv_response(ws: Any, request_id: str, timeout_seconds: float = 5.0) -> dict[str, Any]:
         """Đọc 1 response có requestID đúng; không chờ vô hạn, không nhầm event."""
-        msg: dict[str, Any] = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout))
+        msg: dict[str, Any] = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout_seconds))
         if msg.get("requestID") != request_id:
-            raise RuntimeError(f"unexpected VTS response for {request_id}: {msg.get('requestID')}")
+            msg_0 = f"unexpected VTS response for {request_id}: {msg.get('requestID')}"
+            raise RuntimeError(msg_0)
         return msg
 
     def _run_loop(self, stop_event: threading.Event) -> None:
@@ -135,8 +135,8 @@ class VTubeStudioBridge:
                             "messageType": "AuthenticationTokenRequest",
                             "data": {
                                 "pluginName": "AI_Coding_ASMR_Studio",
-                                "pluginDeveloper": "ASMR_Dev"
-                            }
+                                "pluginDeveloper": "ASMR_Dev",
+                            },
                         }))
                         res = await self._recv_response(ws, "auth_req")
                         token = res.get("data", {}).get("authenticationToken", "")
@@ -156,8 +156,8 @@ class VTubeStudioBridge:
                         "data": {
                             "pluginName": "AI_Coding_ASMR_Studio",
                             "pluginDeveloper": "ASMR_Dev",
-                            "authenticationToken": token
-                        }
+                            "authenticationToken": token,
+                        },
                     }))
                     auth_res = await self._recv_response(ws, "login_req")
                     self.connected = auth_res.get("data", {}).get("authenticated", False)
@@ -177,7 +177,7 @@ class VTubeStudioBridge:
                                 "apiVersion": "1.0",
                                 "requestID": "hotkey_exec",
                                 "messageType": "HotkeyTriggerRequest",
-                                "data": {"hotkeyID": hotkey_id}
+                                "data": {"hotkeyID": hotkey_id},
                             }))
                             await self._recv_response(ws, "hotkey_exec")
                             self.last_sent = hotkey_id

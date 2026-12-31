@@ -19,7 +19,7 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
         # Bước 1: Tìm Library ID trên Context7
         resolve_res = await session.call_tool(
             "resolve-library-id",
-            arguments={"libraryName": library_name}
+            arguments={"libraryName": library_name},
         )
         first = resolve_res.content[0] if resolve_res.content else None
         raw_text = first.text if isinstance(first, TextContent) else ""
@@ -39,8 +39,8 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
             arguments={
                 "context7CompatibleLibraryID": lib_id,
                 "topic": topic,
-                "tokens": 600  # Giữ ngắn gọn để model 1.5B đọc nhanh
-            }
+                "tokens": 600,  # Giữ ngắn gọn để model 1.5B đọc nhanh
+            },
         )
         doc_first = docs_res.content[0] if docs_res.content else None
         return doc_first.text[:1200] if isinstance(doc_first, TextContent) else ""

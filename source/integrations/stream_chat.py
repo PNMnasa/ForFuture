@@ -8,6 +8,7 @@ and only connects when a channel or video is explicitly provided:
 - Kick:    KICK_CHANNEL (or KICK_CHATROOM_ID; uses connected Kick OAuth when available)
 """
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -19,9 +20,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
+lazy from collections.abc import Callable
 
 from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
 
@@ -31,7 +32,7 @@ except ImportError:
     import types as _types
     from typing import cast as _cast
 
-    websockets = _cast(_types.ModuleType, None)
+    websockets = _cast("_types.ModuleType", None)
     del _cast, _types
 
 try:
@@ -73,7 +74,7 @@ def _fetch_json(
         return data
 
 
-def _parse_twitch_privmsg(line: str, channel: str) -> ChatMessage | None:
+def _parse_twitch_privmsg(line: str, _channel: str) -> ChatMessage | None:
     """Parse a raw Twitch IRC PRIVMSG line into a ChatMessage, if applicable."""
     match = _TWITCH_PRIVMSG_RE.match(line.strip())
     if not match:
@@ -112,7 +113,7 @@ class StreamChatReader:
         self,
         max_queue_size: int = 200,
         account_manager: AccountManager | None = None,
-    ):
+    ) -> None:
         self.twitch_channel = os.getenv("TWITCH_CHANNEL", "").strip().lstrip("#").lower()
         self.youtube_video_id = os.getenv("YOUTUBE_VIDEO_ID", "").strip()
         self.youtube_api_key = os.getenv("YOUTUBE_API_KEY", "").strip()
@@ -205,14 +206,10 @@ class StreamChatReader:
         try:
             self._queue.put_nowait(msg)
         except queue.Full:
-            try:
+            with contextlib.suppress(queue.Empty):
                 self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
-            except queue.Full:
-                pass
 
     # --- Twitch (IRC over WebSocket, anonymous unless OAuth session is connected) ---
     def _resolve_twitch_login(self, token: str) -> str:
@@ -297,7 +294,7 @@ class StreamChatReader:
             self._youtube_api_worker(stop_event)
             return
         logger.warning(
-            "[stream_chat] YouTube chat needs 'pytchat' installed or YouTube OAuth/API key configured; skipping."
+            "[stream_chat] YouTube chat needs 'pytchat' installed or YouTube OAuth/API key configured; skipping.",
         )
 
     def _youtube_pytchat_worker(self, stop_event: threading.Event) -> None:

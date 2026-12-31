@@ -80,7 +80,8 @@ def build_site_search_url(site: str, query: str) -> str:
     key = site.strip().lower()
     if key not in READ_ONLY_SITES:
         allowed = ", ".join(sorted(READ_ONLY_SITES))
-        raise ValueError(f"unsupported search site {site!r} (expected one of: {allowed})")
+        msg = f"unsupported search site {site!r} (expected one of: {allowed})"
+        raise ValueError(msg)
     _, base_url = READ_ONLY_SITES[key]
     encoded = urllib.parse.quote_plus(_normalize_whitespace(query))
     return f"{base_url}{encoded}"
@@ -134,7 +135,7 @@ class _TextExtractor(HTMLParser):
         self._skip_depth = 0
         self._parts: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
         if tag.lower() in _SKIP_TAGS:
             self._skip_depth += 1
 
@@ -180,24 +181,24 @@ class _DDGResultParser(HTMLParser):
         snippet = _normalize_whitespace("".join(self._current_snippet))
         if title:
             self.results.append(
-                BrowserLookupResult(title=title, url=self._current_url, snippet=snippet)
+                BrowserLookupResult(title=title, url=self._current_url, snippet=snippet),
             )
         self._current_url = ""
         self._current_title = []
         self._current_snippet = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
         if len(self.results) >= self.max_results:
             return
         tag_lower = tag.lower()
-        if tag_lower == "a" and self._has_class(attrs, "result__a"):
+        if tag_lower == "a" and self._has_class(_attrs, "result__a"):
             self._flush_current()
-            href = dict(attrs).get("href") or ""
+            href = dict(_attrs).get("href") or ""
             self._current_url = _unwrap_ddg_redirect(href)
             self._current_title = []
             self._current_snippet = []
             self._in_link = True
-        elif tag_lower in ("a", "div", "span") and self._has_class(attrs, "result__snippet"):
+        elif tag_lower in ("a", "div", "span") and self._has_class(_attrs, "result__snippet"):
             self._in_snippet = True
 
     def handle_endtag(self, tag: str) -> None:
