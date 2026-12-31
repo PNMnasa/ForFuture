@@ -3,7 +3,7 @@
 
 """Animation preview: opens the real Studio UI with scripted events and no models.
 
-Run: python experiments/animation_preview.py [--no-anim]
+Run: python -m experiments.ui_demos.animation_preview [--no-anim]
 Keys: Space = replay the demo, Esc = quit.
 """
 
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import cast
 lazy from collections.abc import Callable
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
@@ -26,6 +26,7 @@ class StubWeather:
     """Minimal stand-in for VirtualWeather (no audio, no files)."""
 
     def badge_text(self) -> str:
+        """Return static weather badge text."""
         return "🌧 Rain · 18°C"
 
 
@@ -50,11 +51,16 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
     add(
         200,
         lambda: studio.push_chat_msg(
-            "pair", "reviewer", "@Reviewer", "Looks good, add a test.", True
+            "pair", "reviewer", "@Reviewer", "Looks good, add a test.", is_user=True,
         ),
     )
     add(900, lambda: studio.push_role_badge("● @Coder: PAUSED TO CHAT", "#8BE9FD"))
-    add(200, lambda: studio.push_chat_msg("pair", "coder", "@Coder", "On it!", True))
+    add(
+        200,
+        lambda: studio.push_chat_msg(
+            "pair", "coder", "@Coder", "On it!", is_user=True,
+        ),
+    )
     add(900, lambda: studio.push_role_badge("● @Coder: WRITING test_app.py", "#50FA7B"))
     add(400, lambda: studio.push_task_status("t2", "active"))
     add(900, lambda: studio.push_task_status("t2", "done"))
@@ -62,6 +68,7 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
 
 
 def main() -> None:
+    """Run the animation preview demo."""
     root = tk.Tk()
     studio = AICodingASMRStudio(
         root,

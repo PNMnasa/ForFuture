@@ -1,5 +1,11 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
+"""Symbol Engine for Tokenization.
+
+Utilities for symbol token registration, encoding/decoding with loss masking,
+and runtime symbol interception for `[NameOf]` tokens (e.g., Vietnamese
+chemical element names).
+"""
 
 import json
 import re
@@ -12,7 +18,8 @@ SYMBOL_TOKENS: tuple[str, ...] = ("[NameOf]",)
 SYMBOL_ARG_RE = re.compile(r"(\[NameOf\])\s+([^\s,.;:!?()\[\]]+)")
 SYMBOL_TAG_RE = re.compile(r"(\[NameOf\])")
 
-# Bộ mẫu để chạy ngay; sau đó có thể bỏ đủ 118 nguyên tố vào data/elements_nameof.json
+# Bộ mẫu để chạy ngay; sau đó có thể bỏ đủ 118 nguyên tố vào
+# data/elements_nameof.json
 DEFAULT_ELEMENTS_NAME: dict[str, str] = {
     "H": "Hydro",
     "He": "Heli",
@@ -48,7 +55,8 @@ def load_symbol_table(
 
 
 def register_symbols(
-    tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
+    symbols: tuple[str, ...] = SYMBOL_TOKENS,
 ) -> dict[str, int]:
     """Đăng ký special token symbol vào VietnameseTokenizer sau khi gọi tok.fit()."""
     symbol_ids: dict[str, int] = {}
@@ -65,14 +73,17 @@ def register_symbols(
 
 
 def get_symbol_id_map(
-    tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
+    symbols: tuple[str, ...] = SYMBOL_TOKENS,
 ) -> dict[int, str]:
+    """Return mapping from token ID to symbol string."""
     return {tok.token_to_id[s]: s for s in symbols if s in tok.token_to_id}
 
 
 def prepare_fit_docs(
     docs: list[str],
     symbol_table: dict[str, dict[str, str]],
+    *,
     inject_result: bool = True,
 ) -> list[str]:
     """Làm sạch tài liệu trước khi gọi tok.fit().
@@ -97,7 +108,11 @@ def prepare_fit_docs(
     return cleaned
 
 
-def _encode_segment(text: str, tok: Any, hyphenated_input: bool) -> list[int]:
+def _encode_segment(
+    text: str,
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
+    hyphenated_input: bool,  # noqa: FBT001 - bool flag for internal helper
+) -> list[int]:
     """Encode đoạn văn bản thường (tách riêng các tag symbol nếu đứng lẻ)."""
     ids: list[int] = []
     for part in SYMBOL_TAG_RE.split(text):
@@ -118,10 +133,11 @@ def _encode_segment(text: str, tok: Any, hyphenated_input: bool) -> list[int]:
     return ids
 
 
-def encode_with_symbol_mask(
+def encode_with_symbol_mask(  # noqa: PLR0913 - many params needed for flexible encoding
     text: str,
-    tok: Any,
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
     symbol_table: dict[str, dict[str, str]],
+    *,
     inject_result: bool = True,
     hyphenated_input: bool = False,
     add_special_tokens: bool = True,
@@ -162,7 +178,8 @@ def encode_with_symbol_mask(
             kv = symbol_table.get(sym, {})
             if arg in kv:
                 val = kv[arg]
-                # Tránh chèn trùng nếu văn bản gốc/prompt đã có sẵn kết quả ngay sau tham số
+                # Tránh chèn trùng nếu văn bản gốc/prompt đã có sẵn kết quả
+                # ngay sau tham số
                 after_stripped = text[m.end() :].lstrip()
                 if not after_stripped.startswith(val):
                     v_ids = tok.encode(
@@ -192,11 +209,13 @@ def encode_with_symbol_mask(
 
 def encode_prompt_with_symbols(
     prompt: str,
-    tok: Any,
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
     symbol_table: dict[str, dict[str, str]],
+    *,
     inject_result: bool = True,
     hyphenated_input: bool = False,
 ) -> list[int]:
+    """Encode a prompt with symbol handling, returning token IDs."""
     ids, _ = encode_with_symbol_mask(
         prompt.strip(),
         tok,
@@ -211,10 +230,12 @@ def encode_prompt_with_symbols(
 
 def decode_with_symbols(
     ids: list[int],
-    tok: Any,
+    tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
     symbol_id_to_str: dict[int, str],
+    *,
     restore_hyphen: bool = False,
 ) -> str:
+    """Decode token IDs back to text, preserving symbol tokens."""
     parts: list[str] = []
     buf: list[int] = []
 
@@ -247,6 +268,7 @@ def decode_with_symbols(
 def render_symbols(
     text: str,
     symbol_table: dict[str, dict[str, str]],
+    *,
     inject_result: bool = True,
 ) -> str:
     """Biến chuỗi sinh thô có [NameOf] thành câu sạch cho người dùng."""
@@ -269,10 +291,20 @@ class SymbolInterceptor:
 
     def __init__(
         self,
-        tok: Any,
+        tok: Any,  # noqa: ANN401 - tokenizer is duck-typed
         symbol_table: dict[str, dict[str, str]],
+        *,
         hyphenated_input: bool = False,
     ) -> None:
+        """Initialize the symbol interceptor.
+
+        Args:
+            tok: Tokenizer instance (duck-typed, needs token_to_id, id_to_token,
+                encode).
+            symbol_table: Mapping from symbol to key-value mappings.
+            hyphenated_input: Whether input uses hyphenated compound words.
+
+        """
         self.rules: dict[int, dict[tuple[int, ...], list[int]]] = {}
         self.prefixes: dict[int, set[tuple[int, ...]]] = {}
 
@@ -356,7 +388,8 @@ class SymbolInterceptor:
             self.pending_result = compiled.get(cand)
             return True, []
 
-        # Token mới không nối tiếp khóa dài hơn, nhưng khóa cũ đã hợp lệ -> bỏ token mới, chèn kết quả cũ để model dự đoán lại
+        # Token mới không nối tiếp khóa dài hơn, nhưng khóa cũ đã hợp lệ
+        # -> bỏ token mới, chèn kết quả cũ để model dự đoán lại
         if self.pending_result is not None:
             res = list(self.pending_result)
             self._reset()
@@ -367,6 +400,7 @@ class SymbolInterceptor:
         return True, []
 
     def flush_on_eos(self) -> list[int]:
+        """Flush any pending result on EOS."""
         res = list(self.pending_result) if self.pending_result is not None else []
         self._reset()
         return res
