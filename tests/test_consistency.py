@@ -6,6 +6,7 @@
 # ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 # ruff: noqa: SLF001 - internal modules/tests share private helpers
 # ruff: noqa: PLC0415 - lazy imports are intentional
+# pyright: reportPrivateUsage=false
 import os
 import sys
 import tempfile
@@ -80,7 +81,7 @@ class _BridgeRecorder:
 
 def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRuntime:
     return AppRuntime(
-        studio=cast("AICodingASMRStudio", studio),
+        studio=cast("AICodingASMRStudio", cast("object", studio)),
         fake_clock=cast("VirtualClock", object()),
         root=cast("tk.Tk", object()),
         services=Services(

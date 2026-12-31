@@ -7,6 +7,7 @@ import logging
 import tempfile
 import unittest
 from pathlib import Path
+from typing import override
 from unittest.mock import patch
 
 from source.logging_setup import configure_logging, resolve_log_level
@@ -66,10 +67,15 @@ class TestPortableAudioPlayer(unittest.TestCase):
 
 
 class TestLoggingSetup(unittest.TestCase):
+    root: logging.Logger = logging.getLogger()
+    _old_level: int = logging.NOTSET
+
+    @override
     def setUp(self) -> None:
         self.root = logging.getLogger()
         self._old_level = self.root.level
 
+    @override
     def tearDown(self) -> None:
         for handler in list(self.root.handlers):
             if getattr(handler, "_keysound_kind", ""):

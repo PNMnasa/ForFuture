@@ -31,7 +31,9 @@ class Clock:
 def make(enabled: bool = True) -> tuple[Animator, Clock, FakeRoot]:
     clock = Clock()
     root = FakeRoot()
-    return Animator(cast("tk.Misc", root), clock=clock, enabled=enabled), clock, root
+    fake_root = cast("tk.Misc", cast("object", root))
+    animator = Animator(fake_root, clock=clock, enabled=enabled)
+    return animator, clock, root
 
 
 def test_easing_bounds() -> None:
