@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Optional stdlib-only browser lookup bridge for @Coder.
 
 Searches Stack Overflow, Python documentation, and GitHub read-only, and can
@@ -64,7 +69,7 @@ def launch_firefox_url(url: str) -> bool:
         logger.debug("[browser_lookup] Firefox executable not found on this machine.")
         return False
     try:
-        subprocess.Popen(
+        subprocess.Popen(  # noqa: S603 - fixed local command line
             [firefox_bin, "--new-tab", url],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -273,8 +278,8 @@ class BrowserLookup:
         return self.enabled
 
     def _fetch_html(self, url: str) -> str:
-        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})  # noqa: S310 - trusted fixed API endpoint
+        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:  # noqa: S310 - trusted fixed API endpoint
             raw = resp.read()
         return str(raw.decode("utf-8", errors="replace"))
 

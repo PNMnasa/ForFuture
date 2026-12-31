@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: FBT001 - established boolean APIs/call sites
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
+# ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Optional OBS WebSocket v5 bridge for automated scene switching.
 
 Configured entirely through environment variables so nothing connects unless set:

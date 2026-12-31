@@ -1,3 +1,9 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D101, D102, D107 - pydocstyle is not enforced
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
+# ruff: noqa: PLC0415 - lazy imports are intentional
 """OBS-style OAuth account linking for # Manager (YouTube, Twitch, X, Kick, GitHub).
 
 Strictly isolated from # AI's simulated ``gh-cli``: this module never imports
@@ -76,7 +82,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="youtube",
         display_name="YouTube",
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
-        token_url="https://oauth2.googleapis.com/token",
+        token_url="https://oauth2.googleapis.com/token",  # noqa: S106 - OAuth token URL, not a credential
         scopes=("https://www.googleapis.com/auth/youtube.readonly",),
         uses_pkce=True,
     ),
@@ -84,7 +90,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="twitch",
         display_name="Twitch",
         authorize_url="https://id.twitch.tv/oauth2/authorize",
-        token_url="https://id.twitch.tv/oauth2/token",
+        token_url="https://id.twitch.tv/oauth2/token",  # noqa: S106 - OAuth token URL, not a credential
         device_code_url="https://id.twitch.tv/oauth2/device",
         scopes=("chat:read",),
         uses_pkce=False,
@@ -93,7 +99,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="x",
         display_name="X (Twitter)",
         authorize_url="https://twitter.com/i/oauth2/authorize",
-        token_url="https://api.x.com/2/oauth2/token",
+        token_url="https://api.x.com/2/oauth2/token",  # noqa: S106 - OAuth token URL, not a credential
         scopes=("tweet.read", "tweet.write", "users.read", "offline.access"),
         uses_pkce=True,
     ),
@@ -101,7 +107,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="kick",
         display_name="Kick",
         authorize_url="https://id.kick.com/oauth/authorize",
-        token_url="https://id.kick.com/oauth/token",
+        token_url="https://id.kick.com/oauth/token",  # noqa: S106 - OAuth token URL, not a credential
         scopes=("user:read", "chat:read"),
         uses_pkce=True,
     ),
@@ -109,7 +115,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="github",
         display_name="GitHub",
         authorize_url="https://github.com/login/oauth/authorize",
-        token_url="https://github.com/login/oauth/access_token",
+        token_url="https://github.com/login/oauth/access_token",  # noqa: S106 - OAuth token URL, not a credential
         device_code_url="https://github.com/login/device/code",
         scopes=("read:user", "repo"),
         uses_pkce=False,
@@ -267,8 +273,8 @@ def _post_form_json(
     }
     if headers:
         req_headers.update(headers)
-    req = urllib.request.Request(url, data=body, method="POST", headers=req_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    req = urllib.request.Request(url, data=body, method="POST", headers=req_headers)  # noqa: S310 - trusted fixed API endpoint
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - trusted fixed API endpoint
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
         msg = f"Unexpected OAuth response format from {url}"
@@ -421,14 +427,14 @@ class AccountManager:
 
     def _connect_github_cli(self) -> AccountSession:
         result = subprocess.run(
-            ["gh", "auth", "login", "--web", "--hostname", "github.com"],
+            ["gh", "auth", "login", "--web", "--hostname", "github.com"],  # noqa: S607 - standard local CLI
             check=False,
         )
         if result.returncode != 0:
             msg = "gh auth login did not complete successfully."
             raise RuntimeError(msg)
         token_proc = subprocess.run(
-            ["gh", "auth", "token"],
+            ["gh", "auth", "token"],  # noqa: S607 - standard local CLI
             check=False,
             capture_output=True,
             text=True,

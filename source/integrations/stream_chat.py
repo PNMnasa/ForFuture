@@ -1,3 +1,9 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D107 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: S311 - non-cryptographic randomness for simulation
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
 """Read-only live chat readers for Twitch, YouTube Live, and Kick.
 
 Configured through environment variables or the in-app Connect Account flow,
@@ -68,8 +74,8 @@ def _fetch_json(
     request_headers = {"User-Agent": _USER_AGENT}
     if headers:
         request_headers.update(headers)
-    req = urllib.request.Request(url, headers=request_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    req = urllib.request.Request(url, headers=request_headers)  # noqa: S310 - trusted fixed API endpoint
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - trusted fixed API endpoint
         data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
         return data
 

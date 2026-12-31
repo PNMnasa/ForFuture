@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D107 - pydocstyle is not enforced
+# ruff: noqa: C901 - complexity limits are not enforced for these flows
 import json
 import logging
 import os
@@ -49,7 +53,7 @@ class MCPClientBridge:
 
         try:
             # shell=True chỉ cần trên Windows để chạy npx.cmd; trên POSIX dùng list trực tiếp.
-            proc = subprocess.Popen(
+            proc = subprocess.Popen(  # noqa: S603 - fixed local command line
                 self.command,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,

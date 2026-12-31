@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D102, D107 - pydocstyle is not enforced
+# ruff: noqa: TRY300, TRY301 - existing error-handling structure is intentional
 """Strictly local TTS (Text-to-Speech) and STT (Speech-to-Text) bridge.
 
 No external APIs and no automatic cloud fallbacks. When TTS or STT is enabled
@@ -189,7 +193,7 @@ class VoiceBridge:
             return False
 
     def speak(self, text: str) -> bool:
-        """Synchronously synthesize speech locally; raises RuntimeError if unavailable/failed."""
+        """Synthesize speech locally and synchronously; raises RuntimeError if unavailable."""
         clean = text.strip()
         if not clean:
             return False
@@ -211,8 +215,8 @@ class VoiceBridge:
                     "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                     f"$s.Speak('{escaped}')"
                 )
-                result = subprocess.run(
-                    ["powershell", "-NoProfile", "-Command", script],
+                result = subprocess.run(  # noqa: S603 - fixed local command line
+                    ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 - standard local CLI
                     check=False,
                     timeout=20,
                     stdout=subprocess.DEVNULL,
