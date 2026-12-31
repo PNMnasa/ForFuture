@@ -3,6 +3,7 @@
 # ruff: noqa: D100, D101, D102 - pydocstyle is not enforced
 # ruff: noqa: PLR2004 - magic numbers are readable here
 # ruff: noqa: S101 - asserts are standard in tests/experiments
+import io
 import logging
 import tempfile
 import unittest
@@ -10,7 +11,9 @@ from pathlib import Path
 from typing import override
 from unittest.mock import patch
 
-from source.logging_setup import configure_logging
+import pytest
+
+from source.logging_setup import configure_logging, configure_logging_from_args
 from source.settings import get_settings
 from source.shared.audio_player import (
     SoundDevicePlayer,
@@ -93,6 +96,52 @@ class TestLoggingSetup(unittest.TestCase):
             assert get_settings().log_level_int == logging.ERROR
         with patch.dict("os.environ", {"LOG_LEVEL": "not-a-level"}, clear=True):
             assert get_settings().log_level_int == logging.INFO
+
+    def test_cli_preserves_environment_and_updates_both_handlers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "custom.log"
+            env = {"LOG_LEVEL": "40", "LOG_FILE": str(path)}
+            with patch.dict("os.environ", env, clear=True):
+                configure_logging_from_args([])
+                assert self.root.level == logging.ERROR
+                assert path.is_file()
+
+                configure_logging_from_args(["--log-level", "debug"])
+                assert self.root.level == logging.DEBUG
+                handlers = {
+                    kind: h.level
+                    for h in self.root.handlers
+                    if (kind := getattr(h, "_keysound_kind", ""))
+                }
+                assert handlers == {"console": logging.DEBUG, "file": logging.DEBUG}
+                assert "level=DEBUG" in path.read_text(encoding="utf-8")
+
+                configure_logging_from_args(["--no-log-file"])
+                assert self.root.level == logging.ERROR
+                kinds = [getattr(h, "_keysound_kind", "") for h in self.root.handlers]
+                assert "file" not in kinds
+                assert kinds.count("console") == 1
+
+    def test_cli_combines_overrides_without_creating_log_file(self) -> None:
+        stderr = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "disabled.log"
+            env = {"LOG_LEVEL": "ERROR", "LOG_FILE": str(path)}
+            with patch.dict("os.environ", env, clear=True), patch("sys.stderr", stderr):
+                configure_logging_from_args(["--log-level", "DEBUG", "--no-log-file"])
+                self.root.debug("debug output")
+            assert "debug output" in stderr.getvalue()
+            assert not path.exists()
+
+    def test_cli_rejects_unknown_level_before_configuring_logging(self) -> None:
+        with (
+            patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            pytest.raises(SystemExit) as error,
+        ):
+            configure_logging_from_args(["--log-level", "LOUD"])
+        assert error.value.code == 2
+        assert "LOUD" in stderr.getvalue()
+        assert self.root.level == self._old_level
 
     def test_configure_logging_is_idempotent_and_writes_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

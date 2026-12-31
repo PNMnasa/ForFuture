@@ -20,7 +20,7 @@ from source.integrations.vision_bridge import VisionBridge
 from source.integrations.voice_bridge import VoiceBridge
 from source.integrations.vtuber_bridge import VTubeStudioBridge
 from source.integrations.x_bridge import XBridge
-from source.logging_setup import configure_logging
+from source.logging_setup import configure_logging_from_args
 from source.runtime import AppRuntime, set_runtime
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
@@ -28,7 +28,7 @@ from source.ui.studio_ui import AICodingASMRStudio
 logger = logging.getLogger("keysound.main")
 
 if __name__ == "__main__":
-    configure_logging()
+    configure_logging_from_args()
     logger.info("Starting AI Vtuber Coding ASMR Studio on %s", sys.platform)
 
     sfx = AITypingSound(

@@ -195,6 +195,16 @@ variables:
 - `LOG_LEVEL` - `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, `CRITICAL`, or a numeric level.
 - `LOG_FILE` - custom log path; set to `off`/`0` to log to stderr only.
 
+Override either setting for a single run, or combine both flags:
+
+```bash
+python main.py --log-level DEBUG --no-log-file
+```
+
+`--log-level` accepts the five level names above (case-insensitive). An unknown
+name exits with a usage error. `--no-log-file` disables file logging even when
+`LOG_FILE` is set. Omitted flags leave the corresponding environment settings intact.
+
 Optional bridges, audio, and integrations log warnings and degrade gracefully instead
 of printing to stdout or crashing the app.
 

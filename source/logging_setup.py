@@ -13,6 +13,7 @@ Environment variables:
 - ``LOG_FILE``   Optional log file path. Set to ``off``/``0``/empty to disable
                  the file handler; defaults to ``source.config.LOG_FILE_PATH``.
 """
+import argparse
 import contextlib
 import logging
 import sys
@@ -65,6 +66,8 @@ def configure_logging(
     instead of duplicated, which keeps soft reloads and tests clean.
     """
     settings = get_settings()
+    if _level is not None:
+        settings.log_level = _level
     resolved = settings.log_level_int
     root = logging.getLogger()
     root.setLevel(resolved)
@@ -143,3 +146,21 @@ def configure_logging(
         str(target) if target is not None else "disabled",
     )
     return root
+
+
+def configure_logging_from_args(argv: list[str] | None = None) -> logging.Logger:
+    """Apply startup overrides without changing the process environment."""
+    parser = argparse.ArgumentParser(description="Start AI Coding ASMR Studio.")
+    parser.add_argument(
+        "--log-level",
+        type=str.upper,
+        choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
+        help="Override LOG_LEVEL for this run.",
+    )
+    parser.add_argument(
+        "--no-log-file",
+        action="store_true",
+        help="Log only to stderr, even when LOG_FILE is set.",
+    )
+    args = parser.parse_args(argv)
+    return configure_logging(args.log_level, log_file=False if args.no_log_file else None)
