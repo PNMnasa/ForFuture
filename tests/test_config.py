@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D101, D102 - pydocstyle is not enforced
+# ruff: noqa: S101 - asserts are standard in tests/experiments
 import unittest
 lazy from pathlib import Path
 

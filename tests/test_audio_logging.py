@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: E501 - long UI strings/comments are intentional
+# ruff: noqa: D100, D101, D102 - pydocstyle is not enforced
+# ruff: noqa: PLR2004 - magic numbers are readable here
+# ruff: noqa: S101 - asserts are standard in tests/experiments
 import logging
 import tempfile
 import unittest
@@ -14,13 +19,13 @@ from source.shared.audio_player import (
 
 class TestAudioPlayerSelection(unittest.TestCase):
     def test_windows_selects_mci_player(self) -> None:
-        with patch("source.shared.audio_player.os.name", "nt"):
+        with patch("source.shared.audio_player.IS_WINDOWS", new=True):
             player = create_audio_player("rain.wav", volume_percent=20)
         assert isinstance(player, WindowsMCIPlayer)
         player.close()
 
     def test_non_windows_selects_portable_player(self) -> None:
-        with patch("source.shared.audio_player.os.name", "posix"):
+        with patch("source.shared.audio_player.IS_WINDOWS", new=False):
             player = create_audio_player("rain.wav", volume_percent=20)
         assert isinstance(player, SoundDevicePlayer)
         player.close()

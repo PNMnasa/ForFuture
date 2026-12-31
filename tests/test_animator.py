@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
+# ruff: noqa: D100, D101, D102, D103, D107 - pydocstyle is not enforced
+# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
+# ruff: noqa: S101 - asserts are standard in tests/experiments
+# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
 from typing import Any, cast
 lazy import tkinter as tk
 
