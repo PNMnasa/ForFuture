@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long board literals are intentional
-# ruff: noqa: D101, D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - board geometry constants are readable here
-# ruff: noqa: C901, PLR0912 - move generation is inherently branchy
+
+
+
+
 """Fallback chess board rules used when python-chess is unavailable."""
 from typing import ClassVar
 

@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: C901, PLR0911 - complexity limits are not enforced for these flows
-# ruff: noqa: PLR0912, PLR0913 - complexity limits are not enforced for these flows
-# ruff: noqa: PLR0915, PLR0917 - complexity limits are not enforced for these flows
+
+
+
+
+
+
 """Luồng chạy nền 24/7 cho kênh #lounge (@PM & @Intern)."""
 import logging
 import random
@@ -82,7 +82,7 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
             if random.random() < 0.5:
                 return [("pm", "@PM", pm_msg), ("intern", "@Intern", intern_msg)]
             return [("intern", "@Intern", intern_msg), ("pm", "@PM", pm_msg)]
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.debug("lounge banter generation failed, using fallback pool: %s", e)
 
     return random.choice(LOUNGE_BANTER_POOL)
@@ -120,7 +120,7 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
         reply = llm_engine.strip_think_tags(str(raw_reply_res["choices"][0]["message"]["content"])).strip()[:110]
         if reply:
             return role_key, sender_name, reply
-    except Exception as e:  # noqa: BLE001 - chat reactions degrade gracefully to fallback lines
+    except Exception as e:
         logger.debug("viewer reply generation failed: %s", e)
 
     return role_key, sender_name, random.choice(fallbacks)

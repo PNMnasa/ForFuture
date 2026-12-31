@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT003 - established boolean APIs/call sites
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: C901, PLR0911 - complexity limits are not enforced for these flows
-# ruff: noqa: PLR0912, PLR0915 - complexity limits are not enforced for these flows
+
+
+
+
+
+
+
 # pyright: reportImportCycles=false
 import logging
 import random
@@ -27,9 +27,9 @@ lazy from source.ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .editor_stream import write_file_stream
 from .fake_gh_cli import FakeGHCLI
-from .llm_engine import close_active_stream as close_active_stream  # noqa: PLC0414 - explicit re-export for runtime compatibility
+from .llm_engine import close_active_stream as close_active_stream
 from .llm_engine import init_models_auto
-from .lounge_worker import independent_lounge_chatter as independent_lounge_chatter  # noqa: PLC0414 - explicit re-export for runtime compatibility
+from .lounge_worker import independent_lounge_chatter as independent_lounge_chatter
 from .sprint_agents import generate_project_blueprint, review_code_with_reviewer_role
 from .terminal_simulator import (
     run_fake_terminal_scaffold,
@@ -411,7 +411,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 return
             _maybe_take_micro_break(studio, fake_clock, vtuber, stop_event)
 
-        except Exception as e:  # noqa: BLE001 - top-level sprint loop: report any hiccup and restart the sprint
+        except Exception as e:
             if stop_event.is_set():
                 break
             if llm_engine.code_llm is None:

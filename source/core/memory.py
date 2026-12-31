@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D105, D107 - pydocstyle is not enforced
-# ruff: noqa: FBT001 - established boolean APIs/call sites
-# ruff: noqa: TRY300 - existing error-handling structure is intentional
+
+
+
+
 """Persistent SQLite memory for studio facts and chat history via SQLAlchemy 2.0.
 
 Configured through environment variables (via pydantic-settings):
@@ -254,7 +254,7 @@ class StudioMemory:
                     self._engine.dispose()
                 self._engine = None
 
-    def __enter__(self) -> StudioMemory:  # noqa: PYI034 - explicit concrete return type for __enter__
+    def __enter__(self) -> StudioMemory:
         self.start()
         return self
 

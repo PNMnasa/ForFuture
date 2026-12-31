@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long report strings are intentional
-# ruff: noqa: D103 - pydocstyle is not enforced
-# ruff: noqa: FBT001, PLR0913, PLR0917 - report helpers mirror the original flat call structure
+
+
+
 # pyright: reportMissingImports=false, reportImplicitRelativeImport=false
 """Diagnostic report runner for the Vietnamese tokenizer experiment."""
 import re
@@ -28,7 +28,7 @@ def _append_case(lines: list[str], label: str, text: str, is_hyphenated: bool, t
         lines.append(f"  ids           : {result.ids}")
         lines.append(f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}")
         lines.append(f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}")
-    except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
+    except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -52,7 +52,7 @@ def _append_roundtrip(lines: list[str], index: int, text: str, tok: VietnameseTo
         lines.append(f"  decode (space): {dec_space!r}")
         lines.append(f"  decode (hy)   : {dec_hy!r}")
         lines.append(f"  roundtrip     : {status}")
-    except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
+    except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -65,7 +65,7 @@ def _append_plain_case(lines: list[str], index: int, text: str, tok: VietnameseT
         lines.append(f"  tokens        : {result.tokens}")
         lines.append(f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}")
         lines.append(f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}")
-    except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
+    except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
@@ -78,7 +78,7 @@ def _append_tone_check(lines: list[str], tok_old: VietnameseTokenizer, tok_new: 
         tag = "SAME" if old_norm == new_norm else "CHANGED"
         lines.append(f"  old    : {old_norm!r}")
         lines.append(f"  new    : {new_norm!r} ({tag})")
-    except Exception as e:  # noqa: BLE001 - report per-case error without aborting test run
+    except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 

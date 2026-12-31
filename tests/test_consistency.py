@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D101, D102 - pydocstyle is not enforced
-# ruff: noqa: FBT001, FBT003 - established boolean APIs/call sites
-# ruff: noqa: S101 - asserts are standard in tests/experiments
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: SLF001 - internal modules/tests share private helpers
-# ruff: noqa: PLC0415 - lazy imports are intentional
+
+
+
+
+
+
+
 # pyright: reportPrivateUsage=false
 import os
 import sys

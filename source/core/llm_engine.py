@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
-# ruff: noqa: PLC0415 - lazy imports are intentional
-# ruff: noqa: PLW0603 - module-level state is part of the design
+
+
+
+
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
 import atexit
 import contextlib
@@ -153,7 +153,7 @@ def _cleanup_llama_null_files() -> None:
     chat_llm = None
     try:
         from llama_cpp import _utils as llama_utils
-    except Exception:  # noqa: BLE001 - cleanup must never fail interpreter exit
+    except Exception:
         return
     for attr in ("outnull_file", "errnull_file"):
         stream = getattr(llama_utils, attr, None)

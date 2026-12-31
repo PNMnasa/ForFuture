@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D107 - pydocstyle is not enforced
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
+
+
+
 import json
 import logging
 import os
@@ -9,7 +9,6 @@ import queue
 import subprocess
 import threading
 import time
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +34,7 @@ class MCPClientBridge:
             except (OSError, ValueError) as e:
                 logger.debug("mcp reader thread stopped: %s", e)
 
-        def read_response(msg_id: int, deadline: float) -> dict[str, Any] | None:
+        def read_response(msg_id: int, deadline: float) -> dict[str, object] | None:
             while True:
                 remaining = deadline - time.time()
                 if remaining <= 0:
@@ -53,7 +52,7 @@ class MCPClientBridge:
 
         try:
             # shell=True chỉ cần trên Windows để chạy npx.cmd; trên POSIX dùng list trực tiếp.
-            proc = subprocess.Popen(  # noqa: S603 - fixed local command line
+            proc = subprocess.Popen(
                 self.command,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -98,7 +97,8 @@ class MCPClientBridge:
             result = read_response(2, deadline)
             if result is None or "result" not in result:
                 return ""
-            contents = result["result"].get("content", [])
+            result_obj = result["result"]
+            contents = result_obj.get("content", [])  # type: ignore[attr-defined]
             return "\n".join(c.get("text", "") for c in contents if c.get("type") == "text")
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
             logger.warning("[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e)

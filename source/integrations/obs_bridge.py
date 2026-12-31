@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT001 - established boolean APIs/call sites
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: TRY300 - existing error-handling structure is intentional
+
+
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Optional OBS WebSocket v5 bridge for automated scene switching.
 
@@ -199,7 +199,7 @@ class OBSBridge:
                             },
                         }
                         await ws.send(json.dumps(envelope))
-            except Exception as e:  # noqa: BLE001 - reconnect loop must survive OBS restarts/network blips
+            except Exception as e:
                 logger.debug("[obs_bridge] disconnected (%s), retrying in 5s", e)
                 if await self._wait_or_stop(stop_event, 5.0):
                     return

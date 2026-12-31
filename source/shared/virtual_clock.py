@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: D100, D102, D107 - pydocstyle is not enforced
+
 import time
 
 

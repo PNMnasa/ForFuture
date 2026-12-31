@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long prompt strings are intentional
-# ruff: noqa: D103 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - model prompt constants are readable here
+
+
+
 
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 """Ollama-backed move selection for the chess gauntlet."""
@@ -13,7 +13,7 @@ import requests
 if __package__:
     from .chess_gauntlet_game import ChessGameWrapper
 else:
-    from chess_gauntlet_game import ChessGameWrapper
+    lazy from chess_gauntlet_game import ChessGameWrapper
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "qwen2.5:0.5b"

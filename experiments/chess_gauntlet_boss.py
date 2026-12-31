@@ -1,13 +1,13 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long expressions are intentional
-# ruff: noqa: D101, D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - chess geometry constants are readable here
-# ruff: noqa: FBT001, FBT003 - established boolean APIs/call sites
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: C901, PLR0911, PLR0912 - game search logic is inherently branchy
-# ruff: noqa: PLR0913, PLR0917 - minimax helper keeps its explicit search signature
-# ruff: noqa: SLF001 - reuses MiniChessBoard helpers
-# ruff: noqa: ANN401 - Any at optional python-chess boundary
+
+
+
+
+
+
+
+
+
 
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 # pyright: reportPrivateUsage=false
@@ -35,8 +35,8 @@ else:
         chess,
         chess_engine,
     )
-    from chess_gauntlet_board import MiniChessBoard
-    from chess_gauntlet_game import ChessGameWrapper
+    lazy from chess_gauntlet_board import MiniChessBoard
+    lazy from chess_gauntlet_game import ChessGameWrapper
 
 logger = logging.getLogger(__name__)
 

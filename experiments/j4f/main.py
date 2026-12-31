@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D103 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
+
+
+
+
 # pyright: reportDeprecated=false
 import msvcrt
 import os
@@ -24,7 +24,7 @@ def co_dong_toan_so(chuoi: str) -> bool:
 def clear_console() -> None:
     # 'nt' là Windows -> dùng 'cls'
     # Còn lại (macOS, Linux) -> dùng 'clear'
-    os.system("cls" if os.name == "nt" else "clear")  # noqa: S605 - clears local console only
+    os.system("cls" if os.name == "nt" else "clear")
 
 def tao_chuoi_ngau_nhien(do_dai: int = 100) -> str:
     ky_tu = string.ascii_letters + string.digits + string.punctuation + " \n"

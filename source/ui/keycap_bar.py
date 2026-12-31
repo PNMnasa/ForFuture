@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT003 - established boolean APIs/call sites
+
+
+
+
 """Bottom keycap ASMR on-screen display component."""
 import tkinter as tk
 

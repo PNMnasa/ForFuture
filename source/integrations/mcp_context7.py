@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: PLC0415 - lazy imports are intentional
+
+
+
+
 import asyncio
 import logging
 
@@ -54,6 +54,6 @@ def fetch_context7_docs(library_name: str, topic: str) -> str:
     """Fetch Context7 docs synchronously from the AI Coding ASMR worker thread."""
     try:
         return asyncio.run(asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0))
-    except Exception as e:  # noqa: BLE001 - MCP/subprocess failures all degrade to "no docs" (empty string)
+    except Exception as e:
         logger.warning("[mcp:context7] fetch failed (%s): %s", type(e).__name__, e)
         return ""

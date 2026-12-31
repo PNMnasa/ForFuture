@@ -1,26 +1,30 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D107 - pydocstyle is not enforced
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
 import json
 import logging
 import threading
 import time
-from typing import Any
+from typing import TYPE_CHECKING
 lazy from pathlib import Path
 
 from source.config import VTUBER_TOKEN_PATH
 
-_websockets: Any
-try:
-    import websockets as _websockets
-except ImportError:
-    _websockets = None
+if TYPE_CHECKING:
+    import websockets as _websockets_module
+else:
+    _websockets_module = None  # type: ignore[assignment]
 
-websockets: Any = _websockets
+try:
+    import websockets as _websockets_module
+except ImportError:
+    _websockets_module = None  # type: ignore[assignment]
+
+websockets = _websockets_module
 
 logger = logging.getLogger(__name__)
 
@@ -101,9 +105,13 @@ class VTubeStudioBridge:
             logger.debug("failed to save VTS token: %s", e)
 
     @staticmethod
-    async def _recv_response(ws: Any, request_id: str, timeout_seconds: float = 5.0) -> dict[str, Any]:
+    async def _recv_response(
+        ws: object, request_id: str, timeout_seconds: float = 5.0,
+    ) -> dict[str, object]:
         """Đọc 1 response có requestID đúng; không chờ vô hạn, không nhầm event."""
-        msg: dict[str, Any] = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout_seconds))
+        msg: dict[str, object] = json.loads(
+            await asyncio.wait_for(ws.recv(), timeout=timeout_seconds),  # type: ignore[attr-defined]
+        )
         if msg.get("requestID") != request_id:
             msg_0 = f"unexpected VTS response for {request_id}: {msg.get('requestID')}"
             raise RuntimeError(msg_0)
@@ -144,7 +152,7 @@ class VTubeStudioBridge:
                             },
                         }))
                         res = await self._recv_response(ws, "auth_req")
-                        token = res.get("data", {}).get("authenticationToken", "")
+                        token = res.get("data", {}).get("authenticationToken", "")  # type: ignore[attr-defined]
                         if token:
                             self._save_token(token)
 
@@ -165,7 +173,7 @@ class VTubeStudioBridge:
                         },
                     }))
                     auth_res = await self._recv_response(ws, "login_req")
-                    self.connected = auth_res.get("data", {}).get("authenticated", False)
+                    self.connected = auth_res.get("data", {}).get("authenticated", False)  # type: ignore[attr-defined]
 
                     if not self.connected:
                         if await self._wait_or_stop(stop_event, 5.0):
@@ -190,7 +198,7 @@ class VTubeStudioBridge:
 
                 self.connected = False
 
-            except Exception:  # noqa: BLE001 - reconnect loop must survive any websocket/VTS failure
+            except Exception:
                 # Nếu chưa bật VTube Studio, tự động thử kết nối lại sau mỗi 5s mà không làm crash app
                 self.connected = False
                 if await self._wait_or_stop(stop_event, 5.0):

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: S603 - internal utilities, fixed command lines
+
 """Command execution utilities for the audit script."""
 import os
 import shutil

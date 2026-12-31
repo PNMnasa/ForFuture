@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
+
+
+
 """Minimal GitHub REST API integration using Python stdlib only.
 
 Configured through environment variables or the in-app Connect Account flow:
@@ -169,14 +169,14 @@ class GitHubBridge:
         payload: dict[str, object] = {"title": title.strip()[:240], "body": body.strip()}
         if labels:
             payload["labels"] = labels
-        req = urllib.request.Request(  # noqa: S310 - trusted fixed API endpoint
+        req = urllib.request.Request(
             f"{_GITHUB_API_BASE}/repos/{self.repo}/issues",
             data=json.dumps(payload).encode("utf-8"),
             method="POST",
             headers=self._headers({"Content-Type": "application/json"}),
         )
         try:
-            with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+            with urllib.request.urlopen(req, timeout=10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             return str(data.get("html_url", "")) or None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
@@ -209,8 +209,8 @@ class GitHubBridge:
         while not stop_event.is_set():
             try:
                 extra = {"If-None-Match": self._etag} if self._etag else None
-                req = urllib.request.Request(url, headers=self._headers(extra))  # noqa: S310 - trusted fixed API endpoint
-                with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+                req = urllib.request.Request(url, headers=self._headers(extra))
+                with urllib.request.urlopen(req, timeout=10.0) as resp:
                     self._etag = resp.headers.get("ETag", self._etag)
                     events = json.loads(resp.read().decode("utf-8"))
 
@@ -227,7 +227,7 @@ class GitHubBridge:
             except urllib.error.HTTPError as e:
                 if e.code != 304:
                     logger.debug("[github_bridge] event poll HTTP error: %s", e)
-            except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
+            except Exception as e:
                 logger.debug("[github_bridge] event poll failed: %s", e)
 
             if stop_event.wait(self.poll_interval_sec):

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
+
 """Shared constants and styling definitions for the Studio IDE UI."""
 SHIFT_CHARS = set('~!@#$%^&*()_+{}|:"<>?')
 

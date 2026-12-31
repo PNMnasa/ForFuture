@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
+
+
+
+
+
 import importlib
 import json
 import logging
@@ -126,7 +126,7 @@ class AITypingSound:
                 len(self.key_slices),
                 self.sample_rate,
             )
-        except Exception as exc:  # noqa: BLE001 - optional audio must never crash the app
+        except Exception as exc:
             logger.warning(
                 "[typing_sound] keyboard ASMR disabled (%s: %s)",
                 type(exc).__name__,
@@ -205,5 +205,5 @@ class AITypingSound:
             try:
                 stream.stop()
                 stream.close()
-            except Exception as exc:  # noqa: BLE001 - cleanup must never crash shutdown
+            except Exception as exc:
                 logger.debug("[typing_sound] close failed: %s", exc)

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
+
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Read-only live chat readers for Twitch, YouTube Live, and Kick.
 
@@ -28,18 +28,22 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING
 lazy from collections.abc import Callable
 
 from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
 
-_websockets: Any
-try:
-    import websockets as _websockets
-except ImportError:
-    _websockets = None
+if TYPE_CHECKING:
+    import websockets as _websockets_module
+else:
+    _websockets_module = None  # type: ignore[assignment]
 
-websockets: Any = _websockets
+try:
+    import websockets as _websockets_module
+except ImportError:
+    _websockets_module = None  # type: ignore[assignment]
+
+websockets = _websockets_module
 
 try:
     import pytchat
@@ -70,13 +74,13 @@ def _fetch_json(
     url: str,
     timeout: float = 10.0,
     headers: dict[str, str] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     request_headers = {"User-Agent": _USER_AGENT}
     if headers:
         request_headers.update(headers)
-    req = urllib.request.Request(url, headers=request_headers)  # noqa: S310 - trusted fixed API endpoint
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - trusted fixed API endpoint
-        data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+    req = urllib.request.Request(url, headers=request_headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data: dict[str, object] = json.loads(resp.read().decode("utf-8"))
         return data
 
 
@@ -286,7 +290,7 @@ class StreamChatReader:
                             msg = _parse_twitch_privmsg(line, self.twitch_channel)
                             if msg is not None:
                                 self._enqueue(msg)
-            except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient network errors
+            except Exception as e:
                 logger.debug("[stream_chat] Twitch disconnected (%s), retrying in 5s", e)
                 if await self._wait_or_stop(stop_event, 5.0):
                     return
@@ -318,7 +322,7 @@ class StreamChatReader:
                             self._enqueue(ChatMessage(platform="youtube", author=author, text=text))
                     if stop_event.wait(1.0):
                         return
-            except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
+            except Exception as e:
                 logger.debug("[stream_chat] YouTube pytchat error (%s), retrying in 10s", e)
                 if stop_event.wait(10.0):
                     return
@@ -379,7 +383,7 @@ class StreamChatReader:
                 wait_sec = max(2.0, float(data.get("pollingIntervalMillis", 5000)) / 1000.0)
                 if stop_event.wait(wait_sec):
                     return
-            except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
+            except Exception as e:
                 logger.debug("[stream_chat] YouTube API error (%s), retrying in 10s", e)
                 chat_id = ""
                 if stop_event.wait(10.0):
@@ -446,7 +450,7 @@ class StreamChatReader:
                         msg = _parse_kick_event(raw_text)
                         if msg is not None:
                             self._enqueue(msg)
-            except Exception as e:  # noqa: BLE001 - reconnect loop must survive transient errors
+            except Exception as e:
                 logger.debug("[stream_chat] Kick disconnected (%s), retrying in 5s", e)
                 if await self._wait_or_stop(stop_event, 5.0):
                     return

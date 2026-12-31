@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: PLR0913, PLR0917 - complexity limits are not enforced for these flows
+
+
 """Mô phỏng hiệu ứng gõ lệnh trên terminal và các thao tác Git giả lập."""
 import time
 lazy import threading

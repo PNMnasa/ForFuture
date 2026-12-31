@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D105, D107 - pydocstyle is not enforced
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: TRY300 - existing error-handling structure is intentional
+
+
+
+
 """Audio players for ambient sounds (rain): Windows MCI plus a portable fallback.
 
 ``WindowsMCIPlayer`` uses winmm on Windows without extra dependencies.
@@ -13,30 +13,34 @@ any other platform supported by PortAudio. Both expose the same small interface:
 """
 import contextlib
 import ctypes
-import importlib
 import logging
 import os
+import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Self, override
+from typing import TYPE_CHECKING, Self, override
+
+if sys.version_info >= (3, 11):
+    from typing import Self, TypeAlias
+else:
+    from typing import Self, TypeAlias
+
+if TYPE_CHECKING:
+    import numpy as _np
+    import sounddevice as _sd
+    import soundfile as _sf
+    _NumpyArray: TypeAlias = _np.ndarray
+    _SoundDeviceStream: TypeAlias = _sd.OutputStream
+else:
+    _np = None  # type: ignore[assignment]
+    _sd = None  # type: ignore[assignment]
+    _sf = None  # type: ignore[assignment]
+    _NumpyArray: TypeAlias = object
+    _SoundDeviceStream: TypeAlias = object
 
 logger = logging.getLogger(__name__)
 
 IS_WINDOWS = os.name == "nt"
-
-
-def _optional_module(name: str) -> Any:
-    """Import an optional audio dependency, returning None when unavailable."""
-    try:
-        return importlib.import_module(name)
-    except (ImportError, OSError) as exc:
-        logger.debug("[audio] optional module %s unavailable: %s", name, exc)
-        return None
-
-
-np: Any = _optional_module("numpy")
-sd: Any = _optional_module("sounddevice")
-sf: Any = _optional_module("soundfile")
 
 class AudioPlayer(ABC):
     """Common interface and shared lifecycle for all ambient audio players."""
@@ -178,9 +182,9 @@ class SoundDevicePlayer(AudioPlayer):
     def __init__(self, file_path: str, volume_percent: int = 50) -> None:
         super().__init__(file_path)
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
-        self._data: Any = None
+        self._data: _NumpyArray | None = None  # type: ignore[explicit-any]
         self._samplerate = 0
-        self._stream: Any = None
+        self._stream: _SoundDeviceStream | None = None
         self._cursor = 0
         self._loop = True
         self._load_failed = False
@@ -195,7 +199,7 @@ class SoundDevicePlayer(AudioPlayer):
             logger.warning("[audio] file not found: %s", self.file_path)
             self._load_failed = True
             return False
-        if np is None or sd is None or sf is None:
+        if _np is None or _sd is None or _sf is None:
             logger.warning(
                 "[audio] portable playback unavailable (install numpy, sounddevice and soundfile)",
             )
@@ -203,23 +207,23 @@ class SoundDevicePlayer(AudioPlayer):
             return False
 
         try:
-            data, sr = sf.read(self.file_path, dtype="float32", always_2d=True)
+            data, sr = _sf.read(self.file_path, dtype="float32", always_2d=True)
             channels = int(data.shape[1])
             try:
-                sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
-            except (sd.PortAudioError, ValueError):
-                dev_info = sd.query_devices(kind="output")
+                _sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
+            except (_sd.PortAudioError, ValueError):
+                dev_info = _sd.query_devices(kind="output")
                 target_sr = int(dev_info["default_samplerate"])
                 max_channels = int(dev_info["max_output_channels"])
                 channels = max(1, min(channels, max_channels))
                 data = data[:, :channels]
                 old_len = len(data)
                 new_len = max(1, int(old_len * target_sr / sr))
-                old_idx = np.linspace(0, old_len - 1, old_len)
-                new_idx = np.linspace(0, old_len - 1, new_len)
-                data = np.column_stack(
-                    [np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
-                ).astype(np.float32)
+                old_idx = _np.linspace(0, old_len - 1, old_len)
+                new_idx = _np.linspace(0, old_len - 1, new_len)
+                data = _np.column_stack(
+                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
+                ).astype(_np.float32)
                 sr = target_sr
                 logger.info(
                     "[audio] resampled %s to %d Hz (%d channel(s)) for the default output device",
@@ -227,7 +231,7 @@ class SoundDevicePlayer(AudioPlayer):
                     sr,
                     channels,
                 )
-            self._data = np.ascontiguousarray(data, dtype=np.float32)
+            self._data = _np.ascontiguousarray(data, dtype=_np.float32)
             self._samplerate = int(sr)
             self._cursor = 0
             self._load_failed = False
@@ -238,7 +242,7 @@ class SoundDevicePlayer(AudioPlayer):
                 self._samplerate,
             )
             return True
-        except Exception as exc:  # noqa: BLE001 - optional audio must never crash the app
+        except Exception as exc:
             logger.warning("[audio] failed to load %s for portable playback: %s", self.file_path, exc)
             self._data = None
             self._load_failed = True
@@ -249,17 +253,19 @@ class SoundDevicePlayer(AudioPlayer):
             return True
         if not self._load_audio():
             return False
-        if np is None or sd is None:
+        if _np is None or _sd is None:
             return False
+        # _data is guaranteed to be set after successful _load_audio()
+        assert self._data is not None
         try:
-            self._stream = sd.OutputStream(
+            self._stream = _sd.OutputStream(
                 samplerate=self._samplerate,
                 channels=int(self._data.shape[1]),
                 dtype="float32",
                 callback=self._callback,
             )
             return True
-        except Exception as exc:  # noqa: BLE001 - optional audio must never crash the app
+        except Exception as exc:
             logger.warning("[audio] cannot open portable audio output: %s", exc)
             self._stream = None
             return False
@@ -272,13 +278,14 @@ class SoundDevicePlayer(AudioPlayer):
             if not stream.active:
                 stream.start()
             return True
-        except Exception as exc:  # noqa: BLE001 - optional audio must never crash the app
+        except Exception as exc:
             logger.warning("[audio] failed to start portable audio output: %s", exc)
             return False
 
-    def _callback(self, outdata: Any, frames: int, _time_info: Any, _status: Any) -> None:
-        if np is None:
-            return
+    def _callback(  # type: ignore[explicit-any]
+        self, outdata: _NumpyArray, frames: int, _time_info: object, _status: object,
+    ) -> None:
+        # _np is guaranteed to be available when callback is registered
         outdata.fill(0)
         data = self._data
         if data is None or not self._playing or len(data) == 0:
@@ -307,7 +314,7 @@ class SoundDevicePlayer(AudioPlayer):
                 else:
                     self._playing = False
         self._cursor = cursor
-        np.clip(outdata, -1.0, 1.0, out=outdata)
+        _np.clip(outdata, -1.0, 1.0, out=outdata)
 
     @override
     def play_loop(self) -> bool:
@@ -355,7 +362,7 @@ class SoundDevicePlayer(AudioPlayer):
             try:
                 if stream.active:
                     stream.stop()
-            except Exception as exc:  # noqa: BLE001 - cleanup must never crash the app
+            except Exception as exc:
                 logger.debug("[audio] portable stop failed: %s", exc)
         if was_playing:
             logger.debug("[audio] portable playback stopped")
@@ -372,7 +379,7 @@ class SoundDevicePlayer(AudioPlayer):
                 if stream.active:
                     stream.stop()
                 stream.close()
-            except Exception as exc:  # noqa: BLE001 - cleanup must never crash the app
+            except Exception as exc:
                 logger.debug("[audio] portable close failed: %s", exc)
         self._data = None
         self._samplerate = 0

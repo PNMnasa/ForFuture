@@ -51,7 +51,7 @@ def _parse_clamped_int(value: object, default: int, minimum: int) -> int:
     return max(minimum, parsed)
 
 
-class Settings(BaseSettings):
+class Settings(BaseSettings):  # type: ignore[explicit-any]
     """Environment-backed application settings with tolerant fallbacks."""
 
     model_config = SettingsConfigDict(extra="ignore")
@@ -180,7 +180,7 @@ class Settings(BaseSettings):
 
     @field_validator(*_FLOAT_RULES, mode="before")
     @classmethod
-    def _validate_clamped_float(cls, value: object, info: ValidationInfo) -> float:
+    def _validate_clamped_float(cls, value: object, info: ValidationInfo) -> float:  # type: ignore[explicit-any]
         field_name = info.field_name
         if field_name is None:
             msg = "field_name is None"
@@ -190,7 +190,7 @@ class Settings(BaseSettings):
 
     @field_validator(*_INT_RULES, mode="before")
     @classmethod
-    def _validate_clamped_int(cls, value: object, info: ValidationInfo) -> int:
+    def _validate_clamped_int(cls, value: object, info: ValidationInfo) -> int:  # type: ignore[explicit-any]
         field_name = info.field_name
         if field_name is None:
             msg = "field_name is None"

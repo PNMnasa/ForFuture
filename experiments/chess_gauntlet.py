@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: D103 - pydocstyle is not enforced
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 """Run the AI-versus-Cá-Kho chess gauntlet experiment."""
 import time

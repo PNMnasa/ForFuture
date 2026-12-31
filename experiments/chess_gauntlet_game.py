@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long expressions are intentional
-# ruff: noqa: D101, D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - chess geometry constants are readable here
-# ruff: noqa: SLF001 - wrapper shares MiniChessBoard internals
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 # pyright: reportPrivateUsage=false
 """Unified wrapper over python-chess and the fallback board."""

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D101, D102, D107 - pydocstyle is not enforced
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
-# ruff: noqa: PLC0415 - lazy imports are intentional
+
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """OBS-style OAuth account linking for # Manager (YouTube, Twitch, X, Kick, GitHub).
 
@@ -37,7 +37,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass
-from typing import Any, TypedDict, override
+from typing import Protocol, TypedDict, override
 lazy from pathlib import Path
 
 from source.config import MANAGER_OAUTH_CONFIG_PATH, MANAGER_SESSIONS_PATH
@@ -47,6 +47,12 @@ logger = logging.getLogger(__name__)
 _KEYRING_SERVICE = "ai-coding-asmr-studio"
 _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _EXPIRY_LEEWAY_SEC = 60.0
+
+
+class _KeyringProtocol(Protocol):
+    def set_password(self, service: str, username: str, password: str) -> None: ...
+    def get_password(self, service: str, username: str) -> str | None: ...
+    def delete_password(self, service: str, username: str) -> None: ...
 
 SUPPORTED_PLATFORMS: tuple[str, ...] = ("youtube", "twitch", "x", "kick", "github")
 
@@ -83,7 +89,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="youtube",
         display_name="YouTube",
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
-        token_url="https://oauth2.googleapis.com/token",  # noqa: S106 - OAuth token URL, not a credential
+        token_url="https://oauth2.googleapis.com/token",
         scopes=("https://www.googleapis.com/auth/youtube.readonly",),
         uses_pkce=True,
     ),
@@ -91,7 +97,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="twitch",
         display_name="Twitch",
         authorize_url="https://id.twitch.tv/oauth2/authorize",
-        token_url="https://id.twitch.tv/oauth2/token",  # noqa: S106 - OAuth token URL, not a credential
+        token_url="https://id.twitch.tv/oauth2/token",
         device_code_url="https://id.twitch.tv/oauth2/device",
         scopes=("chat:read",),
         uses_pkce=False,
@@ -100,7 +106,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="x",
         display_name="X (Twitter)",
         authorize_url="https://twitter.com/i/oauth2/authorize",
-        token_url="https://api.x.com/2/oauth2/token",  # noqa: S106 - OAuth token URL, not a credential
+        token_url="https://api.x.com/2/oauth2/token",
         scopes=("tweet.read", "tweet.write", "users.read", "offline.access"),
         uses_pkce=True,
     ),
@@ -108,7 +114,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="kick",
         display_name="Kick",
         authorize_url="https://id.kick.com/oauth/authorize",
-        token_url="https://id.kick.com/oauth/token",  # noqa: S106 - OAuth token URL, not a credential
+        token_url="https://id.kick.com/oauth/token",
         scopes=("user:read", "chat:read"),
         uses_pkce=True,
     ),
@@ -116,7 +122,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="github",
         display_name="GitHub",
         authorize_url="https://github.com/login/oauth/authorize",
-        token_url="https://github.com/login/oauth/access_token",  # noqa: S106 - OAuth token URL, not a credential
+        token_url="https://github.com/login/oauth/access_token",
         device_code_url="https://github.com/login/device/code",
         scopes=("read:user", "repo"),
         uses_pkce=False,
@@ -157,12 +163,12 @@ def load_oauth_app_config(
     return {"client_id": client_id, "client_secret": client_secret}
 
 
-def _try_import_keyring() -> Any:
+def _try_import_keyring() -> _KeyringProtocol | None:
     try:
         import keyring
     except ImportError:
         return None
-    return keyring
+    return keyring  # type: ignore[no-any-return]
 
 
 class SessionStore:
@@ -170,7 +176,7 @@ class SessionStore:
 
     def __init__(self, fallback_path: Path | None = MANAGER_SESSIONS_PATH) -> None:
         self.fallback_path = fallback_path
-        self._keyring = _try_import_keyring()
+        self._keyring: _KeyringProtocol | None = _try_import_keyring()
 
     @property
     def backend_name(self) -> str:
@@ -274,8 +280,8 @@ def _post_form_json(
     }
     if headers:
         req_headers.update(headers)
-    req = urllib.request.Request(url, data=body, method="POST", headers=req_headers)  # noqa: S310 - trusted fixed API endpoint
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - trusted fixed API endpoint
+    req = urllib.request.Request(url, data=body, method="POST", headers=req_headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
         msg = f"Unexpected OAuth response format from {url}"
@@ -428,14 +434,14 @@ class AccountManager:
 
     def _connect_github_cli(self) -> AccountSession:
         result = subprocess.run(
-            ["gh", "auth", "login", "--web", "--hostname", "github.com"],  # noqa: S607 - standard local CLI
+            ["gh", "auth", "login", "--web", "--hostname", "github.com"],
             check=False,
         )
         if result.returncode != 0:
             msg = "gh auth login did not complete successfully."
             raise RuntimeError(msg)
         token_proc = subprocess.run(
-            ["gh", "auth", "token"],  # noqa: S607 - standard local CLI
+            ["gh", "auth", "token"],
             check=False,
             capture_output=True,
             text=True,
@@ -604,6 +610,6 @@ def resolve_access_token(manager: AccountManager | None, platform: str) -> str:
         return ""
     try:
         return manager.get_valid_access_token(platform) or ""
-    except Exception as e:  # noqa: BLE001 - OAuth refresh failure must not crash a bridge
+    except Exception as e:
         logger.debug("[account_manager] token lookup failed for %s: %s", platform, e)
         return ""

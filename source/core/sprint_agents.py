@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D101 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT001 - established boolean APIs/call sites
-# ruff: noqa: S311 - non-cryptographic randomness for simulation
-# ruff: noqa: TRY301 - existing error-handling structure is intentional
+
+
+
+
+
+
 """Các tác nhân AI sinh blueprint dự án và review code."""
 import logging
 import random
@@ -83,7 +83,7 @@ def generate_project_blueprint() -> ProjectBlueprint:
             task = str(item.get("task", "Implement module logic.")).strip()
             if fpath and fpath.endswith(".py"):
                 code_files.append((fpath, ttitle, task))
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.debug("project blueprint generation failed, using fallback template: %s", e)
 
     if len(code_files) < 2:
@@ -156,7 +156,7 @@ def review_code_with_reviewer_role(
             "feedback": str(data.get("feedback", "Add explicit input validation and error handling.")).strip(),
             "coder_reply": str(data.get("coder_reply", "Good catch, pausing to patch that now.")).strip(),
         }
-    except Exception:  # noqa: BLE001
+    except Exception:
         return {
             "approved": True,
             "feedback": "Consistent with previous commits. LGTM!",

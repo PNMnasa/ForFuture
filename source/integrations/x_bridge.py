@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
+
+
 """Minimal X (Twitter) API v2 integration using Python stdlib only.
 
 Configured through environment variables or the in-app Connect Account flow:
@@ -131,7 +131,7 @@ class XBridge:
         if not token:
             return None
         payload = json.dumps({"text": text.strip()[:_MAX_TWEET_LEN]}).encode("utf-8")
-        req = urllib.request.Request(  # noqa: S310 - trusted fixed API endpoint
+        req = urllib.request.Request(
             f"{_X_API_BASE}/tweets",
             data=payload,
             method="POST",
@@ -142,7 +142,7 @@ class XBridge:
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+            with urllib.request.urlopen(req, timeout=10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             return str((data.get("data") or {}).get("id", "")) or None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
@@ -186,14 +186,14 @@ class XBridge:
             if not token:
                 return
             try:
-                req = urllib.request.Request(  # noqa: S310 - trusted fixed API endpoint
+                req = urllib.request.Request(
                     self._build_read_url(),
                     headers={
                         "Authorization": f"Bearer {token}",
                         "User-Agent": _USER_AGENT,
                     },
                 )
-                with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+                with urllib.request.urlopen(req, timeout=10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 messages, newest_id = _parse_tweets_response(data)
                 if newest_id:
@@ -203,7 +203,7 @@ class XBridge:
                     for msg in messages:
                         self._enqueue(msg)
                 first_poll = False
-            except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
+            except Exception as e:
                 logger.debug("[x_bridge] mention poll failed: %s", e)
 
             if stop_event.wait(self.poll_interval_sec):

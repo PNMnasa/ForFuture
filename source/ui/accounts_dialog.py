@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D107 - pydocstyle is not enforced
-# ruff: noqa: FBT001 - established boolean APIs/call sites
+
+
+
 """OBS-style 'Connect Account' dialog for # Manager OAuth account linking."""
 import contextlib
 import functools
@@ -199,7 +199,7 @@ class AccountsDialog:
             try:
                 self.manager.connect(platform)
                 self._results.put((platform, True, f"Connected {display}."))
-            except Exception as e:  # noqa: BLE001 - display OAuth errors safely in dialog
+            except Exception as e:
                 self._results.put((platform, False, f"{display} sign-in failed: {e}"))
 
         threading.Thread(target=worker, daemon=True, name=f"oauth-{platform}").start()

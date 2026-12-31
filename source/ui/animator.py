@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D103, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT001 - established boolean APIs/call sites
+
+
+
+
 """Shared tween engine for Tk UI animations (main-thread only, single `after` loop)."""
 import contextlib
 import time

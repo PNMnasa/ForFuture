@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLC0415 - lazy imports are intentional
-# ruff: noqa: TRY301 - existing error-handling structure is intentional
+
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Strictly local screen-vision bridge (no external APIs or cloud fallbacks).
 

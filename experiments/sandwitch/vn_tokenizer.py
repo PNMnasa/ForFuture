@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D101, D102, D103, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
-# ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
-# ruff: noqa: PLR0915 - complexity limits are not enforced for these flows
+
+
+
+
+
+
 # pyright: reportImplicitRelativeImport=false, reportImportCycles=false
 import re
 import unicodedata
@@ -427,9 +427,9 @@ def run_extra_tests(
 ) -> Path:
     """Delegate to the report runner kept in a separate experiment module."""
     if __package__:
-        from .vn_tokenizer_report import run_extra_tests as impl  # noqa: PLC0415 - avoids import cycle
+        from .vn_tokenizer_report import run_extra_tests as impl
     else:
-        from vn_tokenizer_report import run_extra_tests as impl  # noqa: PLC0415 - script-local module
+        from vn_tokenizer_report import run_extra_tests as impl
 
     return impl(extra_corpus, output_path, fit_corpus)
 

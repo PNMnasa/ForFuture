@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D101, D107 - pydocstyle is not enforced
-# ruff: noqa: TRY300 - existing error-handling structure is intentional
+
+
+
 """Stateful local simulation of gh-cli commands for # AI.
 
 Strictly isolated from real GitHub: never invokes the real ``gh`` binary and
@@ -89,18 +89,27 @@ class FakeGHCLI:
         if self.state_path is None or not self.state_path.is_file():
             return
         try:
-            raw = json.loads(self.state_path.read_text(encoding="utf-8"))
+            raw: dict[str, object] = json.loads(self.state_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return
         if not isinstance(raw, dict):
             return
-        repos = raw.get("repos")
-        issues = raw.get("issues")
+
+        def _as_repo_list(val: object) -> list[FakeRepo]:
+            if not isinstance(val, list):
+                return []
+            return [v for v in val if isinstance(v, dict)]
+
+        def _as_issue_list(val: object) -> list[FakeIssue]:
+            if not isinstance(val, list):
+                return []
+            return [v for v in val if isinstance(v, dict)]
+
         self._state = {
             "owner": str(raw.get("owner") or self.owner),
             "active_repo": str(raw.get("active_repo") or ""),
-            "repos": repos if isinstance(repos, list) else [],
-            "issues": issues if isinstance(issues, list) else [],
+            "repos": _as_repo_list(raw.get("repos")),
+            "issues": _as_issue_list(raw.get("issues")),
             "next_issue_number": max(1, int(raw.get("next_issue_number") or 1)),
         }
 

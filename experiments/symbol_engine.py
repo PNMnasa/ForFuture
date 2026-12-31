@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D102, D103, D107 - pydocstyle is not enforced
-# ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
-# ruff: noqa: ANN401 - Any at dynamic/optional dependency boundaries
-# ruff: noqa: PLR0913, PLR0917 - complexity limits are not enforced for these flows
+
+
+
+
+
 import json
 import re
 from pathlib import Path

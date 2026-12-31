@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: TRY300, TRY301 - existing error-handling structure is intentional
+
+
+
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Strictly local TTS (Text-to-Speech) and STT (Speech-to-Text) bridge.
 
@@ -216,8 +216,8 @@ class VoiceBridge:
                     "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                     f"$s.Speak('{escaped}')"
                 )
-                result = subprocess.run(  # noqa: S603 - fixed local command line
-                    ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 - standard local CLI
+                result = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", script],
                     check=False,
                     timeout=20,
                     stdout=subprocess.DEVNULL,

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
+
+
+
 """Minimal Discord REST API integration using Python stdlib only.
 
 Configured entirely through environment variables so nothing runs unless set:
@@ -149,9 +149,9 @@ class DiscordBridge:
             url = f"{_DISCORD_API_BASE}/channels/{urllib.parse.quote(self.channel_id)}/messages"
             headers = self._bot_headers({"Content-Type": "application/json"})
 
-        req = urllib.request.Request(url, data=payload, method="POST", headers=headers)  # noqa: S310 - trusted fixed API endpoint
+        req = urllib.request.Request(url, data=payload, method="POST", headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+            with urllib.request.urlopen(req, timeout=10.0) as resp:
                 return bool(200 <= resp.status < 300)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[discord_bridge] send_message failed: %s", e)
@@ -188,8 +188,8 @@ class DiscordBridge:
         first_poll = True
         while not stop_event.is_set():
             try:
-                req = urllib.request.Request(self._build_read_url(), headers=self._bot_headers())  # noqa: S310 - trusted fixed API endpoint
-                with urllib.request.urlopen(req, timeout=10.0) as resp:  # noqa: S310 - trusted fixed API endpoint
+                req = urllib.request.Request(self._build_read_url(), headers=self._bot_headers())
+                with urllib.request.urlopen(req, timeout=10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
 
                 messages, newest_id = _parse_messages(data if isinstance(data, list) else [], self._seen_ids)
@@ -203,7 +203,7 @@ class DiscordBridge:
                     for msg in messages:
                         self._enqueue(msg)
                 first_poll = False
-            except Exception as e:  # noqa: BLE001 - polling loop must survive transient API/network errors
+            except Exception as e:
                 logger.debug("[discord_bridge] message poll failed: %s", e)
 
             if stop_event.wait(self.poll_interval_sec):

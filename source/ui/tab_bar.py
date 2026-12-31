@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D102, D107 - pydocstyle is not enforced
-# ruff: noqa: FBT003 - established boolean APIs/call sites
+
+
+
 """Top tab bar component with file tabs and status badges."""
 import tkinter as tk
 

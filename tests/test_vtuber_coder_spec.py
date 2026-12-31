@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: E501 - long UI strings/comments are intentional
-# ruff: noqa: D100, D101, D102 - pydocstyle is not enforced
-# ruff: noqa: PLR2004 - magic numbers are readable here
-# ruff: noqa: S101 - asserts are standard in tests/experiments
+
+
+
+
 import json
 import os
 import tempfile
@@ -172,7 +172,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
             with patch.dict(os.environ, {"TWITCH_CLIENT_ID": "env-id"}, clear=True):
                 loaded = load_oauth_app_config("twitch", config_path=cfg)
                 assert loaded["client_id"] == "env-id"
-                assert loaded["client_secret"] == "file-secret"  # noqa: S105 - test fixture token only
+                assert loaded["client_secret"] == "file-secret"
 
     def test_session_store_persists_and_auto_refreshes_tokens(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -200,7 +200,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                 }
                 with patch.object(manager, "_refresh_session", return_value=refreshed) as mock_refresh:
                     token = manager.get_valid_access_token("twitch")
-                    assert token == "new-tok"  # noqa: S105 - test fixture token only
+                    assert token == "new-tok"
                     mock_refresh.assert_called_once()
 
                 manager.disconnect("twitch")

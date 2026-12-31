@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-# ruff: noqa: T201, PLR0913, PLR0917 - CLI entry point with many params
+
 """CLI entry point for the audit script."""
 import argparse
 import json
