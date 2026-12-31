@@ -2,7 +2,7 @@ import pkgutil
 import sys
 
 
-def lay_danh_sach_lib():
+def lay_danh_sach_lib() -> list[str]:
     # 1. Các module có sẵn trong lõi Python (os, sys, time, math...)
     libs = set(sys.builtin_module_names)
     # 2. Các thư viện chuẩn & thư viện đã cài thêm (pip install...)
@@ -12,4 +12,3 @@ def lay_danh_sach_lib():
     return [name for name in libs if not name.startswith("_")]
 
 DANH_SACH_LIB = lay_danh_sach_lib()
-print(*DANH_SACH_LIB)

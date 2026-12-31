@@ -10,7 +10,6 @@ import requests
 logger = logging.getLogger(__name__)
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-# MODEL_NAME = "nanbeige4.3:3b"
 MODEL_NAME = "qwen2.5:0.5b"
 
 MAX_MOVES = 120
@@ -36,10 +35,10 @@ except ImportError:
 class MiniChessBoard:
     UNICODE_MAP: ClassVar[dict[str, str]] = {
         "P": "♙", "N": "♘", "B": "♗", "R": "♖", "Q": "♕", "K": "♔",
-        "p": "♟", "n": "♞", "b": "♝", "r": "♜", "q": "♛", "k": "♚", ".": "·"
+        "p": "♟", "n": "♞", "b": "♝", "r": "♜", "q": "♛", "k": "♚", ".": "·",
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.board = [
             list("rnbqkbnr"),
             list("pppppppp"),
@@ -174,7 +173,7 @@ class MiniChessBoard:
             return False
         return len(self._legal_moves_on_grid(next_grid, enemy)) == 0
 
-    def push_uci(self, uci: str):
+    def push_uci(self, uci: str) -> None:
         c1, r1 = ord(uci[0]) - ord("a"), 8 - int(uci[1])
         c2, r2 = ord(uci[2]) - ord("a"), 8 - int(uci[3])
         self.board = self._apply_on_copy((r1, c1, r2, c2))
@@ -223,7 +222,7 @@ class ChessGameWrapper:
     UNICODE_MAP: ClassVar[dict[str, str]] = MiniChessBoard.UNICODE_MAP
     PIECE_VALUES: ClassVar[dict[str, int]] = {"P": 1, "N": 3, "B": 3, "R": 5, "Q": 9}
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.board = chess.Board() if HAS_PYTHON_CHESS else MiniChessBoard()
         self.move_history = []
 
@@ -319,7 +318,7 @@ class ChessGameWrapper:
                 hints.append(f"{uci}x")
         return " ".join(hints)
 
-    def push_move(self, uci: str):
+    def push_move(self, uci: str) -> None:
         if HAS_PYTHON_CHESS:
             self.board.push(chess.Move.from_uci(uci))
         else:
@@ -364,14 +363,13 @@ class ChessGameWrapper:
 class CaKhoBoss:
     PIECE_SCORES: ClassVar[dict[str, int]] = {"P": 100, "N": 320, "B": 330, "R": 500, "Q": 900, "K": 20000}
 
-    def __init__(self, level: int = 1):
+    def __init__(self, level: int = 1) -> None:
         self.level = level
         self.sf_engine = None
         if HAS_PYTHON_CHESS and STOCKFISH_PATH:
             try:
                 self.sf_engine = chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH)
-            except _ENGINE_ERRORS as e:
-                print(f"⚠️  Stockfish không khởi động được ({e}); dùng Cá Kho AlphaBeta dự phòng.")
+            except _ENGINE_ERRORS:
                 self.sf_engine = None
 
     @property
@@ -383,10 +381,10 @@ class CaKhoBoss:
         blunder_pct = max(0, 45 - (self.level - 1) * 12)
         return f"Cá Kho AlphaBeta Lv.{self.level} (depth={depth}, sai sót={blunder_pct}%)"
 
-    def level_up(self):
+    def level_up(self) -> None:
         self.level += 1
 
-    def close(self):
+    def close(self) -> None:
         if self.sf_engine:
             try:
                 self.sf_engine.quit()
@@ -432,18 +430,17 @@ class CaKhoBoss:
                 if beta <= alpha:
                     break
             return best
-        else:
-            best = 100000
-            for uci in legal:
-                c1, r1 = ord(uci[0]) - ord("a"), 8 - int(uci[1])
-                c2, r2 = ord(uci[2]) - ord("a"), 8 - int(uci[3])
-                ng = mini_board._apply_on_copy((r1, c1, r2, c2), grid)
-                val = self._minimax_mini(mini_board, ng, depth - 1, alpha, beta, True)
-                best = min(best, val)
-                beta = min(beta, best)
-                if beta <= alpha:
-                    break
-            return best
+        best = 100000
+        for uci in legal:
+            c1, r1 = ord(uci[0]) - ord("a"), 8 - int(uci[1])
+            c2, r2 = ord(uci[2]) - ord("a"), 8 - int(uci[3])
+            ng = mini_board._apply_on_copy((r1, c1, r2, c2), grid)
+            val = self._minimax_mini(mini_board, ng, depth - 1, alpha, beta, True)
+            best = min(best, val)
+            beta = min(beta, best)
+            if beta <= alpha:
+                break
+        return best
 
     def choose_move(self, game: ChessGameWrapper) -> tuple:
         t0 = time.time()
@@ -504,7 +501,7 @@ class CaKhoBoss:
 
         return random.choice(best_moves), time.time() - t0, f"CáKho-Lv.{self.level}"
 
-    def _eval_python_chess_board(self, board) -> int:
+    def _eval_python_chess_board(self, board: chess.Board) -> int:
         score = 0
         for sq, piece in board.piece_map().items():
             val = self.PIECE_SCORES[piece.symbol().upper()]
@@ -569,9 +566,9 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple:
                 "num_predict": 5,
                 "num_ctx": 384,
                 "num_thread": 4,
-                "stop": ["\n", " ", ",", ".", "]", ")"]
+                "stop": ["\n", " ", ",", ".", "]", ")"],
             },
-            "stream": False
+            "stream": False,
         }
 
         if use_strict_fallback:
@@ -593,8 +590,7 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple:
 
             prompt = f"{base_prompt} (Invalid '{raw}', pick strictly from Legal):"
 
-        except (requests.RequestException, ValueError, AttributeError) as e:
-            print(f"⚠️  Lỗi kết nối Ollama (lần {attempt}): {e}")
+        except (requests.RequestException, ValueError, AttributeError):
             time.sleep(0.2)
 
     # Hết số lần thử: chọn nước hợp lệ đầu tiên thay vì treo vô hạn.
@@ -605,70 +601,46 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple:
 # ==============================================================================
 # VÒNG LẶP LEO THÁP: AI (TRẮNG) VS CÁ KHO (ĐEN) - AI THẮNG THÌ TĂNG LEVEL
 # ==============================================================================
-def run_gauntlet():
+def run_gauntlet() -> None:
     boss = CaKhoBoss(level=START_CA_KHO_LEVEL)
     ai_wins, boss_wins, draws = 0, 0, 0
 
-    print("=" * 68)
-    print(f"🔥 AI ({MODEL_NAME}) VS CÁ KHO - LEO THÁP TĂNG CẤP")
-    print(f"🐟 Boss khởi điểm: {boss.engine_label}")
-    print("=" * 68)
 
     try:
-        for match_idx in range(1, MAX_MATCHES + 1):
+        for _match_idx in range(1, MAX_MATCHES + 1):
             game = ChessGameWrapper()
-            print(f"\n{'#' * 68}")
-            print(f"⚔️  VÁN {match_idx}/{MAX_MATCHES} | Trắng: {MODEL_NAME}  vs  Đen: {boss.engine_label}")
-            print(f"📈 Tỷ số hiện tại: AI {ai_wins} - {boss_wins} Cá Kho (Hòa: {draws})")
-            print(f"{'#' * 68}")
-            print(game.board_ascii())
 
             winner_side = None
-            end_reason = ""
 
-            for turn_idx in range(1, MAX_MOVES + 1):
-                over, winner, reason = game.is_over()
+            for _turn_idx in range(1, MAX_MOVES + 1):
+                over, winner, _reason = game.is_over()
                 if over:
                     winner_side = winner
-                    end_reason = reason
                     break
 
                 if game.turn_name == "W":
-                    sit = game.situation_summary()
-                    uci_move, elapsed, tag = ask_ai_move(game)
+                    game.situation_summary()
+                    uci_move, _elapsed, _tag = ask_ai_move(game)
                     game.push_move(uci_move)
-                    print(f"\nLượt {turn_idx} [AI - Trắng]: \033[1;32m{uci_move}\033[0m ({tag} | {elapsed:.3f}s)")
-                    print(f"📊 {sit}")
                 else:
-                    uci_move, elapsed, tag = boss.choose_move(game)
+                    uci_move, _elapsed, _tag = boss.choose_move(game)
                     game.push_move(uci_move)
-                    print(f"\nLượt {turn_idx} [Cá Kho - Đen]: \033[1;33m{uci_move}\033[0m ({tag} | {elapsed:.3f}s)")
 
-                print(game.board_ascii())
 
             if winner_side is None:
                 winner_side = "Draw"
-                end_reason = f"Hòa do chạm giới hạn {MAX_MOVES} lượt!"
 
-            print(f"\n🏁 KẾT QUẢ VÁN {match_idx}: {end_reason}")
 
             if winner_side == "White":
                 ai_wins += 1
-                old_lv = boss.level
                 boss.level_up()
-                print(f"🎉 \033[1;36mAI CHIẾN THẮNG! Cá Kho thăng cấp: Lv.{old_lv} -> Lv.{boss.level} ({boss.engine_label})\033[0m")
             elif winner_side == "Black":
                 boss_wins += 1
-                print(f"🐟 Cá Kho giữ vững ngôi vương ở Lv.{boss.level}! AI sẽ tái đấu ở cùng cấp độ.")
             else:
                 draws += 1
-                print(f"🤝 Hòa cờ! Cá Kho giữ nguyên Lv.{boss.level}.")
 
             time.sleep(1.0)
 
-        print("\n" + "=" * 68)
-        print(f"🏆 TỔNG KẾT SAU {MAX_MATCHES} VÁN: AI {ai_wins} - {boss_wins} Cá Kho (Hòa: {draws}) | Đỉnh đạt được: Lv.{boss.level}")
-        print("=" * 68)
     finally:
         boss.close()
 

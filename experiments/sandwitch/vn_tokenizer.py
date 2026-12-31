@@ -1,13 +1,13 @@
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
+lazy from collections.abc import Iterable
 
 ToneStyle = Literal["old", "new"]
 
-# Tập chữ cái Latin/Việt sau khi chuẩn hóa NFC (loại trừ dấu × và ÷ trong Latin-1)
+# Tập chữ cái Latin/Việt sau khi chuẩn hóa NFC (loại trừ dấu x và ÷ trong Latin-1)
 VN_LETTER_CORE = r"A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF"
 VN_LOOKAHEAD = VN_LETTER_CORE + r"\u0300-\u036F"
 VN_WORD = rf"[{VN_LETTER_CORE}]+"
@@ -15,10 +15,10 @@ TONE_MARKS = {"\u0300", "\u0301", "\u0309", "\u0303", "\u0323"}
 
 # Đổi vị trí dấu trên oa, oe, uy ở âm tiết mở (bỏ qua sau q/Q với uy để bảo vệ quý, quỳ...)
 _OLD_TO_NEW_RE = re.compile(
-    rf"(?P<pair>[òóỏõọÒÓỎÕỌ][aAeE]|(?<![qQ])[ùúủũụÙÚỦŨỤ][yY])(?![{VN_LOOKAHEAD}])"
+    rf"(?P<pair>[òóỏõọÒÓỎÕỌ][aAeE]|(?<![qQ])[ùúủũụÙÚỦŨỤ][yY])(?![{VN_LOOKAHEAD}])",
 )
 _NEW_TO_OLD_RE = re.compile(
-    rf"(?P<pair>[oO][àáảãạÀÁẢÃẠèéẻẽẹÈÉẺẼẸ]|(?<![qQ])[uU][ỳýỷỹỵỲÝỶỸỴ])(?![{VN_LOOKAHEAD}])"
+    rf"(?P<pair>[oO][àáảãạÀÁẢÃẠèéẻẽẹÈÉẺẼẸ]|(?<![qQ])[uU][ỳýỷỹỵỲÝỶỸỴ])(?![{VN_LOOKAHEAD}])",
 )
 
 
@@ -59,8 +59,8 @@ class EncodeResult:
 
 
 class VietnameseTokenizer:
-    JOIN_TOKEN = "<JOIN>"
-    SPECIAL_TOKENS = ("<PAD>", "<UNK>", "<BOS>", "<EOS>", "<CAP>", "<ALLCAP>", JOIN_TOKEN)
+    JOIN_MARKER = "<JOIN>"
+    SPECIAL_TOKENS = ("<PAD>", "<UNK>", "<BOS>", "<EOS>", "<CAP>", "<ALLCAP>", JOIN_MARKER)
 
     def __init__(
         self,
@@ -119,7 +119,7 @@ class VietnameseTokenizer:
                 re.escape(w) for w in sorted(self.loanwords, key=len, reverse=True)
             )
             parts.append(
-                rf"(?P<loan>(?<![{VN_LETTER_CORE}])(?:{lw})(?![{VN_LETTER_CORE}]))"
+                rf"(?P<loan>(?<![{VN_LETTER_CORE}])(?:{lw})(?![{VN_LETTER_CORE}]))",
             )
         parts.append(r"(?P<ws>\n|\t| +)")
         if include_hyphen_word:
@@ -164,7 +164,7 @@ class VietnameseTokenizer:
         freq: Counter[str] = Counter()
         for text in texts:
             events = self._segment(
-                text, hyphenated_input=hyphenated_input, use_compounds=False
+                text, hyphenated_input=hyphenated_input, use_compounds=False,
             )
             for kind, val, _, _ in events:
                 if kind == "word" and self._case_kind(val) != "mixed":
@@ -181,7 +181,7 @@ class VietnameseTokenizer:
             self._add_token(s)
 
     def _segment(
-        self, text: str, hyphenated_input: bool, use_compounds: bool = True
+        self, text: str, hyphenated_input: bool, use_compounds: bool = True,
     ) -> list[tuple[str, str, bool, bool]]:
         """Trả về list (kind, value, is_word_start, space_before)."""
         text = self.normalize(text)
@@ -253,7 +253,7 @@ class VietnameseTokenizer:
                 if all_known:
                     for j, p in enumerate(parts):
                         events.append(
-                            ("word", p, j == 0, pending_space if j == 0 else False)
+                            ("word", p, j == 0, pending_space if j == 0 else False),
                         )
                 else:
                     # Giữ dấu '-' gốc nếu cụm chứa từ OOV (tránh nuốt '-' ở tên riêng/ngoại lai)
@@ -261,7 +261,7 @@ class VietnameseTokenizer:
                         if j > 0:
                             events.append(("other", "-", False, False))
                         events.append(
-                            ("word", p, j == 0, pending_space if j == 0 else False)
+                            ("word", p, j == 0, pending_space if j == 0 else False),
                         )
                 pending_space = False
             else:
@@ -323,7 +323,7 @@ class VietnameseTokenizer:
 
             # Chèn token <JOIN> để nối âm tiết kế tiếp vào cùng từ ghép
             if prev_is_word and not is_start:
-                self._emit_token(self.JOIN_TOKEN, ids, tokens)
+                self._emit_token(self.JOIN_MARKER, ids, tokens)
 
             if ck == "title":
                 self._emit_token("<CAP>", ids, tokens)
@@ -374,7 +374,7 @@ class VietnameseTokenizer:
             if tok == "<ALLCAP>":
                 pending_allcap = True
                 continue
-            if tok == self.JOIN_TOKEN:
+            if tok == self.JOIN_MARKER:
                 pending_join = True
                 continue
 
@@ -586,38 +586,3 @@ if __name__ == "__main__":
             extra_corpus=extra_corpus,
             output_path="data/extra_test_report.txt",
         )
-    print(f"Đã xuất báo cáo kiểm thử tại: {report_path}")
-
-#     sample_1 = "Học-sinh học sinh-học tại trường-học."
-#     sample_2 = "Ông-già đi nhanh quá. Ông già-đi nhanh quá."
-#     sample_3 = "Cà-phê nóng (10-20 độ): a - b, iPhone và tởm ở nhà!"
-#
-#     print("=== 1. Kiểm thử chuẩn hóa vị trí dấu (old vs new) ===")
-#     raw_tone_test = "Thủy điện và hòa bình, quý trọng sức khỏe."
-#     for style in ("old", "new"):
-#         tok = VietnameseTokenizer(tone_style=style)
-#         print(f"  {style:3s}: {tok.normalize(raw_tone_test)}")
-#
-#     tok = VietnameseTokenizer(tone_style="new")
-#     tok.fit(extra_corpus, hyphenated_input=True)
-#
-#     print(f"\n=== 2. Mã hóa với token <JOIN> (vocab={tok.vocab_size}) ===")
-#     r1 = tok.encode(sample_1, hyphenated_input=True)
-#     print("  tokens        :", r1.tokens)
-#     print("  decode (space):", tok.decode(r1.ids, restore_hyphen=False))
-#     print("  decode (hy)   :", tok.decode(r1.ids, restore_hyphen=True))
-#
-#     print("\n=== 3. Phân biệt 'Ông-già đi' vs 'Ông già-đi' ===")
-#     r2 = tok.encode(sample_2, hyphenated_input=True)
-#     print("  tokens :", r2.tokens)
-#     print("  decode :", tok.decode(r2.ids, restore_hyphen=True))
-#
-#     print("\n=== 4. Kiểm thử biên: cà-phê, 10-20, a - b, iPhone, OOV 'tởm' ===")
-#     r3 = tok.encode(sample_3, hyphenated_input=True)
-#     print("  tokens :", r3.tokens)
-#     print("  decode :", tok.decode(r3.ids, restore_hyphen=True))
-#
-#     print("\n=== 5. Văn bản thường (không gạch nối, greedy longest-match) ===")
-#     r4 = tok.encode("Học sinh học sinh học tại trường học.", hyphenated_input=False)
-#     print("  tokens :", r4.tokens)
-#     print("  decode :", tok.decode(r4.ids, restore_hyphen=True))

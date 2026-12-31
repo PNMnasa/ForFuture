@@ -5,15 +5,15 @@ Keys: Space = replay the demo, Esc = quit.
 """
 import sys
 import tkinter as tk
-from collections.abc import Callable
 from pathlib import Path
 from typing import cast
+lazy from collections.abc import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from source.environment.fake_env import VirtualWeather
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
+lazy from source.environment.fake_env import VirtualWeather
 
 CODE = "def greet(name):\n    return f'Hello, {name}!'\n"
 
@@ -51,7 +51,7 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
 
 def main() -> None:
     root = tk.Tk()
-    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast(VirtualWeather, StubWeather()))
+    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast("VirtualWeather", StubWeather()))
     if "--no-anim" in sys.argv:
         studio.animator.enabled = False
     running = {"on": False}

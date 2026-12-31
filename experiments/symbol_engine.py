@@ -66,8 +66,7 @@ def prepare_fit_docs(
     symbol_table: dict[str, dict[str, str]],
     inject_result: bool = True,
 ) -> list[str]:
-    """
-    Làm sạch tài liệu trước khi gọi tok.fit():
+    """Làm sạch tài liệu trước khi gọi tok.fit():
     - Bỏ tag '[NameOf]' để tokenizer không học rác '[', 'Name', 'Of', ']'.
     - Khi inject_result=True, chèn sẵn giá trị ('Sắt', ...) để vocab có token của chúng.
     """
@@ -104,7 +103,7 @@ def _encode_segment(text: str, tok: Any, hyphenated_input: bool) -> list[int]:
                         clean,
                         hyphenated_input=hyphenated_input,
                         add_special_tokens=False,
-                    ).ids
+                    ).ids,
                 )
     return ids
 
@@ -118,8 +117,7 @@ def encode_with_symbol_mask(
     add_special_tokens: bool = True,
     strict: bool = True,
 ) -> tuple[list[int], list[int]]:
-    """
-    Trả về (ids, loss_mask):
+    """Trả về (ids, loss_mask):
     - loss_mask = 1: model phải học sinh token này (gồm cả '[NameOf]' và tham số 'Fe').
     - loss_mask = 0: token do symbol trả về ('Sắt') -> giữ ở x, mask khỏi y.
     """
@@ -140,7 +138,7 @@ def encode_with_symbol_mask(
         sym, arg = m.group(1), m.group(2)
         sym_id = tok.token_to_id[sym]
         arg_ids = tok.encode(
-            arg.strip(), hyphenated_input=hyphenated_input, add_special_tokens=False
+            arg.strip(), hyphenated_input=hyphenated_input, add_special_tokens=False,
         ).ids
         ids.append(sym_id)
         mask.append(1)
@@ -162,7 +160,8 @@ def encode_with_symbol_mask(
                     ids.extend(v_ids)
                     mask.extend([0] * len(v_ids))
             elif strict:
-                raise KeyError(f"Chưa có khóa {arg!r} trong bảng tra cho {sym}")
+                msg = f"Chưa có khóa {arg!r} trong bảng tra cho {sym}"
+                raise KeyError(msg)
 
         pos = m.end()
 
@@ -194,7 +193,7 @@ def encode_prompt_with_symbols(
         add_special_tokens=False,
         strict=False,
     )
-    return [tok.token_to_id["<BOS>"]] + ids
+    return [tok.token_to_id["<BOS>"], *ids]
 
 
 def decode_with_symbols(
@@ -276,7 +275,7 @@ class SymbolInterceptor:
                         key.strip(),
                         hyphenated_input=hyphenated_input,
                         add_special_tokens=False,
-                    ).ids
+                    ).ids,
                 )
                 v_ids = tok.encode(
                     val.strip(),
@@ -330,7 +329,7 @@ class SymbolInterceptor:
         sym_id = self.active_sym
         compiled = self.rules[sym_id]
         pref_set = self.prefixes[sym_id]
-        cand = tuple(self.arg_buf + [next_id])
+        cand = (*self.arg_buf, next_id)
 
         # Khớp trọn khóa và không trùng tiền tố khóa dài hơn -> chèn ngay
         if cand in compiled and cand not in pref_set:

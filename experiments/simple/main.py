@@ -1,16 +1,16 @@
 import json
-import os
 import signal
 import time
-from datetime import datetime
+from datetime import UTC, datetime
+from pathlib import Path
 
 import ollama
 
 MODEL_A = "qwen3:1.7b"
 MODEL_B = "qwen3:1.7b"
 
-STATE_FILE = "session_state.json"
-LOG_FILE = "chat_log.txt"
+STATE_FILE = Path("session_state.json")
+LOG_FILE = Path("chat_log.txt")
 MAX_SESSION_SECONDS = 30  # đặt None nếu muốn chạy vô hạn
 
 CHAT_OPTIONS = {
@@ -21,15 +21,14 @@ CHAT_OPTIONS = {
 }
 
 SESSION_START_TS = time.time()
-SESSION_START_STR = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+SESSION_START_STR = datetime.now(tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S")
 STOP_REQUESTED = False
 
 
-def handle_shutdown(signum, frame):
+def handle_shutdown(_signum: int, _frame: object) -> None:
     global STOP_REQUESTED
     if not STOP_REQUESTED:
         STOP_REQUESTED = True
-        print("\n[System] Đang tắt an toàn, sẽ lưu trạng thái và log...")
 
 
 signal.signal(signal.SIGINT, handle_shutdown)
@@ -64,16 +63,15 @@ def should_stop() -> bool:
     remaining = get_remaining_seconds()
     if remaining is not None and remaining <= 0:
         STOP_REQUESTED = True
-        print(f"\n[System] Đã hết giới hạn {format_duration(MAX_SESSION_SECONDS)}, đang tắt an toàn...")
         return True
     return False
 
 
 def load_downtime_seconds() -> float | None:
-    if not os.path.exists(STATE_FILE):
+    if not STATE_FILE.exists():
         return None
     try:
-        with open(STATE_FILE, "r", encoding="utf-8") as f:
+        with STATE_FILE.open(encoding="utf-8") as f:
             data = json.load(f)
         last_shutdown = float(data["last_shutdown_ts"])
         return max(0.0, SESSION_START_TS - last_shutdown)
@@ -86,23 +84,23 @@ def save_state() -> dict:
     duration = now_ts - SESSION_START_TS
     data = {
         "last_session_start": SESSION_START_STR,
-        "last_shutdown_at": datetime.fromtimestamp(now_ts).strftime("%Y-%m-%d %H:%M:%S"),
+        "last_shutdown_at": datetime.fromtimestamp(now_ts, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S"),
         "last_shutdown_ts": now_ts,
         "last_session_duration_seconds": round(duration, 2),
         "last_session_duration": format_duration(duration),
     }
-    tmp_file = STATE_FILE + ".tmp"
-    with open(tmp_file, "w", encoding="utf-8") as f:
+    tmp_file = Path(f"{STATE_FILE}.tmp")
+    with tmp_file.open("w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_file, STATE_FILE)
+    tmp_file.replace(STATE_FILE)
     return data
 
 
 DOWNTIME_SECONDS = load_downtime_seconds()
 
 
-def log_line(text: str):
-    with open(LOG_FILE, "a", encoding="utf-8") as f:
+def log_line(text: str) -> None:
+    with LOG_FILE.open("a", encoding="utf-8") as f:
         f.write(text + "\n")
 
 
@@ -146,7 +144,6 @@ history_b = [{"role": "system", "content": SYSTEM_B}]
 
 def chat_stream(label: str, model: str, messages: list[dict], think: bool = False) -> str:
     header = f"=== [{label} - {model}] ==="
-    print(header)
     log_line(header)
 
     full_reply = ""
@@ -164,20 +161,17 @@ def chat_stream(label: str, model: str, messages: list[dict], think: bool = Fals
 
         text = chunk["message"].get("content", "")
         if text:
-            print(text, end="", flush=True)
             full_reply += text
 
         if chunk.get("done"):
             token_count = chunk.get("eval_count", 0)
 
-    footer = f"\n[tokens: {token_count}]\n"
-    print(footer)
     log_line(full_reply)
     log_line(f"[tokens: {token_count}]\n")
     return full_reply
 
 
-def main():
+def main() -> None:
     downtime_label = (
         "chưa có (phiên đầu tiên)"
         if DOWNTIME_SECONDS is None
@@ -193,7 +187,6 @@ def main():
         f"Thời gian tắt nguồn trước đó: {downtime_label} | "
         f"Giới hạn phiên: {limit_label} ##########\n"
     )
-    print(start_banner)
     log_line(start_banner)
 
     current_msg = (
@@ -201,7 +194,6 @@ def main():
     )
     history_a.append({"role": "assistant", "content": current_msg})
     open_msg = f"=== [A - {MODEL_A}] ===\n{current_msg}\n"
-    print(open_msg)
     log_line(open_msg)
 
     try:
@@ -225,7 +217,6 @@ def main():
             f"########## KẾT THÚC PHIÊN: {state['last_shutdown_at']} | "
             f"Tổng thời gian nói chuyện: {state['last_session_duration']} ##########\n"
         )
-        print(end_banner)
         log_line(end_banner)
 
 

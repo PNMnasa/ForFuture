@@ -6,10 +6,11 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
+lazy from collections.abc import Callable
 
 import torch
-import torch.nn.functional as F
 from torch import nn
+from torch.nn import functional
 from torch.utils.data import DataLoader, Dataset
 from vn_tokenizer import VietnameseTokenizer
 
@@ -34,7 +35,7 @@ class TrainConfig:
     data_files: dict[str, int] = field(default_factory=lambda: {
             "data/train.jsonl": 1,
             "data/train/chemical_element.jsonl": 1,
-            "data/train/chat_hoa_hoc.jsonl": 1
+            "data/train/chat_hoa_hoc.jsonl": 1,
         })
 
     out_dir: str = "checkpoints/vn_gpt"
@@ -87,7 +88,7 @@ def save_tokenizer(
         "token_to_id": tok.token_to_id,
     }
     Path(path).write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8",
     )
 
 
@@ -119,17 +120,19 @@ def _load_single_file(p: Path) -> list[str]:
     if p.suffix.lower() == ".jsonl":
         docs: list[str] = []
         for lineno, line in enumerate(
-            p.read_text(encoding="utf-8").splitlines(), start=1
+            p.read_text(encoding="utf-8").splitlines(), start=1,
         ):
-            line = line.strip()
-            if not line:
+            stripped = line.strip()
+            if not stripped:
                 continue
             try:
-                obj = json.loads(line)
+                obj = json.loads(stripped)
             except json.JSONDecodeError as exc:
-                raise ValueError(f"Lỗi cú pháp JSON ở {p} dòng {lineno}: {exc}") from exc
+                msg = f"Lỗi cú pháp JSON ở {p} dòng {lineno}: {exc}"
+                raise ValueError(msg) from exc
             if "text" not in obj or not isinstance(obj["text"], str):
-                raise ValueError(f"Thiếu trường 'text' dạng chuỗi ở {p} dòng {lineno}.")
+                msg = f"Thiếu trường 'text' dạng chuỗi ở {p} dòng {lineno}."
+                raise ValueError(msg)
             text = obj["text"].strip()
             if text:
                 docs.append(text)
@@ -141,31 +144,29 @@ def _load_single_file(p: Path) -> list[str]:
 
 def load_documents(data_files: dict[str, int]) -> list[str]:
     if not data_files:
-        print(f"[INFO] Danh sách data_files trống, dùng {len(DEMO_DOCS)} đoạn mẫu.")
         return DEMO_DOCS
 
     all_docs: list[str] = []
-    print(f"[DATA] Đang nạp {len(data_files)} file đã chọn:")
     for file_str, weight in data_files.items():
         p = Path(file_str)
         if not p.is_file():
-            raise FileNotFoundError(f"Không tìm thấy file đã chọn: {p}")
+            msg = f"Không tìm thấy file đã chọn: {p}"
+            raise FileNotFoundError(msg)
         w = int(weight)
         if w <= 0:
-            print(f"  - {p}: bỏ qua (weight={w})")
             continue
         file_docs = _load_single_file(p)
         all_docs.extend(file_docs * w)
-        print(f"  - {p}: {len(file_docs)} dòng (x{w} = {len(file_docs) * w} mẫu)")
 
     if not all_docs:
-        raise ValueError("Không có đoạn văn bản hợp lệ nào từ các file đã chọn.")
+        msg = "Không có đoạn văn bản hợp lệ nào từ các file đã chọn."
+        raise ValueError(msg)
 
     if not any(v > 1 for v in data_files.values()):
         counts = Counter(all_docs)
         dup_lines = sum(c - 1 for c in counts.values() if c > 1)
         if dup_lines > 0:
-            print(f"[WARN] Phát hiện {dup_lines} dòng trùng lặp giữa các file.")
+            pass
 
     return all_docs
 
@@ -187,12 +188,12 @@ class PerDocDataset(Dataset):
         self.byte_fallback_tokens = 0
         self.split_docs = 0
 
-        for doc in docs:
-            doc = doc.strip()
+        for raw_doc in docs:
+            doc = raw_doc.strip()
             if not doc:
                 continue
             res = tok.encode(
-                doc, hyphenated_input=hyphenated_input, add_special_tokens=True
+                doc, hyphenated_input=hyphenated_input, add_special_tokens=True,
             )
             ids = res.ids
             if len(ids) < 2:
@@ -215,7 +216,8 @@ class PerDocDataset(Dataset):
                         break
 
         if not self.samples:
-            raise ValueError("Không có mẫu hợp lệ nào sau khi mã hóa.")
+            msg = "Không có mẫu hợp lệ nào sau khi mã hóa."
+            raise ValueError(msg)
 
         lengths = [len(s) for s in self.samples]
         self.min_len = min(lengths)
@@ -229,7 +231,7 @@ class PerDocDataset(Dataset):
         return self.samples[idx]
 
 
-def make_collate_fn(pad_id: int):
+def make_collate_fn(pad_id: int) -> Callable[[list[list[int]]], tuple[torch.Tensor, torch.Tensor]]:
     """Đệm động theo mẫu dài nhất trong batch thay vì đệm cứng toàn bộ lên block_size."""
 
     def collate_fn(batch: list[list[int]]) -> tuple[torch.Tensor, torch.Tensor]:
@@ -297,7 +299,7 @@ class CausalSelfAttention(nn.Module):
         k = apply_rope(k, cos, sin)
 
         # Với right-padding + is_causal=True, token thật không thể nhìn thấy <PAD> phía sau
-        y = F.scaled_dot_product_attention(
+        y = functional.scaled_dot_product_attention(
             q,
             k,
             v,
@@ -331,8 +333,7 @@ class Block(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = x + self.attn(self.ln1(x))
-        x = x + self.mlp(self.ln2(x))
-        return x
+        return x + self.mlp(self.ln2(x))
 
 
 class MiniGPT(nn.Module):
@@ -368,7 +369,8 @@ class MiniGPT(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         _, t = idx.shape
         if t > self.cfg.block_size:
-            raise ValueError(f"Độ dài chuỗi {t} vượt quá block_size={self.cfg.block_size}")
+            msg = f"Độ dài chuỗi {t} vượt quá block_size={self.cfg.block_size}"
+            raise ValueError(msg)
 
         x = self.emb_drop(self.tok_emb(idx))
         for block in self.blocks:
@@ -377,7 +379,7 @@ class MiniGPT(nn.Module):
 
         loss = None
         if targets is not None:
-            loss = F.cross_entropy(
+            loss = functional.cross_entropy(
                 logits.reshape(-1, logits.size(-1)),
                 targets.reshape(-1),
                 ignore_index=pad_id,
@@ -441,22 +443,22 @@ def get_lr(
 
 @torch.no_grad()
 def evaluate_loss(
-    model: MiniGPT, loader: DataLoader, device: str, pad_id: int
+    model: MiniGPT, loader: DataLoader, device: str, pad_id: int,
 ) -> float:
     """Tính cross-entropy trung bình chính xác theo tổng số token thật (không theo batch)."""
     was_training = model.training
     model.eval()
     loss_sum, total_toks = 0.0, 0
     for x, y in loader:
-        x, y = x.to(device), y.to(device)
-        logits, _ = model(x)
-        loss_sum += F.cross_entropy(
+        x_dev, y_dev = x.to(device), y.to(device)
+        logits, _ = model(x_dev)
+        loss_sum += functional.cross_entropy(
             logits.view(-1, logits.size(-1)),
-            y.reshape(-1),
+            y_dev.reshape(-1),
             ignore_index=pad_id,
             reduction="sum",
         ).item()
-        total_toks += int((y != pad_id).sum().item())
+        total_toks += int((y_dev != pad_id).sum().item())
     model.train(was_training)
     return loss_sum / max(1, total_toks)
 
@@ -482,9 +484,7 @@ def generate(
 
     # Bỏ khoảng trắng đầu/cuối để khớp tokenizer (tránh token " " thừa sau từ tiếng Việt)
     clean_prompt = prompt.strip()
-    prompt_ids = [bos_id] + tok.encode(
-        clean_prompt, hyphenated_input=hyphenated_input, add_special_tokens=False
-    ).ids
+    prompt_ids = [bos_id, *tok.encode(clean_prompt, hyphenated_input=hyphenated_input, add_special_tokens=False).ids]
     idx = torch.tensor([prompt_ids], dtype=torch.long, device=device)
 
     for _ in range(max_new_tokens):
@@ -495,14 +495,13 @@ def generate(
             logits[:, bid] = float("-inf")
 
         if debug_top_k > 0:
-            probs_dbg = F.softmax(logits, dim=-1)
+            probs_dbg = functional.softmax(logits, dim=-1)
             k_dbg = min(debug_top_k, probs_dbg.size(-1))
             top_p, top_i = torch.topk(probs_dbg, k_dbg)
-            pairs = [
+            [
                 f"{tok.id_to_token.get(i.item(), '<UNK>')!r}:{p.item():.3f}"
-                for p, i in zip(top_p[0], top_i[0])
+                for p, i in zip(top_p[0], top_i[0], strict=False)
             ]
-            print(f"  [debug] {', '.join(pairs)}")
 
         if temperature <= 0.0:
             next_id = torch.argmax(logits, dim=-1, keepdim=True)
@@ -512,7 +511,7 @@ def generate(
                 k = min(top_k, logits.size(-1))
                 v, _ = torch.topk(logits, k)
                 logits[logits < v[:, [-1]]] = float("-inf")
-            probs = F.softmax(logits, dim=-1)
+            probs = functional.softmax(logits, dim=-1)
             next_id = torch.multinomial(probs, num_samples=1)
 
         if next_id.item() == eos_id:
@@ -573,17 +572,14 @@ def evaluate_exact_match(
         else:
             mismatches.append((prefix, target, pred))
 
-    print(f"\n[Kiểm tra nhớ chính xác] {ok}/{len(selected)} khớp nguyên văn ({100.0 * ok / max(1, len(selected)):.1f}%)")
-    for prefix, target, pred in mismatches[:5]:
-        print(f"  ✗ prompt={prefix!r}\n    chuẩn : {target!r}\n    sinh  : {pred!r}")
-
 
 # =========================================================
 # 6. Vòng lặp huấn luyện chính
 # =========================================================
 def train(cfg: TrainConfig) -> None:
     if not (0.0 <= cfg.val_ratio < 1.0):
-        raise ValueError("val_ratio phải nằm trong [0.0, 1.0).")
+        msg = "val_ratio phải nằm trong [0.0, 1.0)."
+        raise ValueError(msg)
 
     set_seed(cfg.seed)
     docs = load_documents(cfg.data_files)
@@ -606,10 +602,7 @@ def train(cfg: TrainConfig) -> None:
         hyphenated_input=cfg.hyphenated_input,
     )
     if full_ds.split_docs > 0:
-        print(
-            f"[WARN] Có {full_ds.split_docs} dòng vượt quá block_size={cfg.block_size}, "
-            "đã tự cắt sliding window."
-        )
+        pass
 
     collate_fn = make_collate_fn(pad_id)
     val_loader = None
@@ -617,10 +610,10 @@ def train(cfg: TrainConfig) -> None:
         n_val = min(len(full_ds) - 1, max(1, int(len(full_ds) * cfg.val_ratio)))
         n_train = len(full_ds) - n_val
         train_ds, val_ds = torch.utils.data.random_split(
-            full_ds, [n_train, n_val], generator=torch.Generator().manual_seed(cfg.seed)
+            full_ds, [n_train, n_val], generator=torch.Generator().manual_seed(cfg.seed),
         )
         val_loader = DataLoader(
-            val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=collate_fn
+            val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=collate_fn,
         )
     else:
         train_ds = full_ds
@@ -645,13 +638,8 @@ def train(cfg: TrainConfig) -> None:
         label_smoothing=cfg.label_smoothing,
     )
     model = MiniGPT(model_cfg).to(cfg.device)
-    n_params = sum(p.numel() for p in model.parameters())
-    byte_ratio = 100.0 * full_ds.byte_fallback_tokens / max(1, full_ds.total_tokens)
-    print(
-        f"device={cfg.device} | vocab={tok.vocab_size} | docs={len(docs)} | samples={len(full_ds)} "
-        f"| tokens={full_ds.total_tokens} (len {full_ds.min_len}/{full_ds.avg_len:.1f}/{full_ds.max_len}, "
-        f"byte={byte_ratio:.1f}%) | params={n_params:,}"
-    )
+    sum(p.numel() for p in model.parameters())
+    100.0 * full_ds.byte_fallback_tokens / max(1, full_ds.total_tokens)
 
     optimizer = build_optimizer(model, lr=cfg.lr, weight_decay=cfg.weight_decay)
     total_steps = max(1, cfg.epochs * len(train_loader))
@@ -660,7 +648,6 @@ def train(cfg: TrainConfig) -> None:
     lr_now = cfg.lr
 
     best_metric = float("inf")
-    best_epoch = 0
     best_state: dict[str, torch.Tensor] | None = None
 
     def snapshot_state() -> dict[str, torch.Tensor]:
@@ -675,27 +662,27 @@ def train(cfg: TrainConfig) -> None:
         epoch_body_tokens = 0
 
         for x, y in train_loader:
-            x, y = x.to(cfg.device), y.to(cfg.device)
+            x_dev, y_dev = x.to(cfg.device), y.to(cfg.device)
             lr_now = get_lr(step, total_steps, cfg.lr, warmup_steps, cfg.min_lr_ratio)
             for pg in optimizer.param_groups:
                 pg["lr"] = lr_now
 
-            logits, loss = model(x, y, pad_id=pad_id)
+            logits, loss = model(x_dev, y_dev, pad_id=pad_id)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
             optimizer.step()
 
-            batch_tokens = int((y != pad_id).sum().item())
+            batch_tokens = int((y_dev != pad_id).sum().item())
             epoch_loss_sum += loss.item() * batch_tokens
             epoch_tokens += batch_tokens
 
             # Tính thêm body_loss (bỏ qua vị trí dự đoán đầu tiên ngay sau <BOS>)
-            if y.size(1) > 1:
+            if y_dev.size(1) > 1:
                 with torch.no_grad():
-                    body_y = y[:, 1:]
+                    body_y = y_dev[:, 1:]
                     body_logits = logits[:, 1:, :]
-                    body_sum = F.cross_entropy(
+                    body_sum = functional.cross_entropy(
                         body_logits.reshape(-1, body_logits.size(-1)),
                         body_y.reshape(-1),
                         ignore_index=pad_id,
@@ -708,35 +695,23 @@ def train(cfg: TrainConfig) -> None:
             step += 1
 
         train_loss = epoch_loss_sum / max(1, epoch_tokens)
-        body_loss = epoch_body_loss_sum / max(1, epoch_body_tokens)
+        epoch_body_loss_sum / max(1, epoch_body_tokens)
         should_log = epoch == 1 or epoch % cfg.log_every == 0 or epoch == cfg.epochs
 
         if val_loader is None:
             if train_loss < best_metric:
                 best_metric = train_loss
-                best_epoch = epoch
                 best_state = snapshot_state()
             if should_log:
-                ppl = math.exp(min(train_loss, 20.0))
-                print(
-                    f"epoch {epoch:4d}/{cfg.epochs} | lr={lr_now:.2e} "
-                    f"| train_loss={train_loss:.5f} | body_loss={body_loss:.5f} | ppl={ppl:.3f}"
-                )
+                math.exp(min(train_loss, 20.0))
         elif should_log:
             val_loss = evaluate_loss(model, val_loader, cfg.device, pad_id)
             if val_loss < best_metric:
                 best_metric = val_loss
-                best_epoch = epoch
                 best_state = snapshot_state()
-            print(
-                f"epoch {epoch:4d}/{cfg.epochs} | lr={lr_now:.2e} "
-                f"| train_loss={train_loss:.5f} | body_loss={body_loss:.5f} | val_loss={val_loss:.5f}"
-            )
 
     if best_state is not None:
         model.load_state_dict(best_state)
-        metric_name = "val_loss" if val_loader is not None else "train_loss"
-        print(f"Đã chọn best checkpoint ở epoch {best_epoch} ({metric_name}={best_metric:.5f})")
 
     # Bước 5: Lưu checkpoint & tokenizer đi kèm
     out_dir = Path(cfg.out_dir)
@@ -747,7 +722,6 @@ def train(cfg: TrainConfig) -> None:
         {"config": asdict(model_cfg), "model_state_dict": save_state},
         out_dir / "model.pt",
     )
-    print(f"Đã lưu mô hình & tokenizer tại: {out_dir}")
 
     # Bước 6: Tự kiểm tra độ nhớ trên dữ liệu thật
     evaluate_exact_match(
