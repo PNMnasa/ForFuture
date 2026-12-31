@@ -3,6 +3,7 @@
 # ruff: noqa: D100, D103 - pydocstyle is not enforced
 # ruff: noqa: PLR2004 - magic numbers are readable here
 # ruff: noqa: S311 - non-cryptographic randomness for simulation
+# pyright: reportDeprecated=false
 import msvcrt
 import os
 import pkgutil

@@ -8,12 +8,15 @@
 # ruff: noqa: PLR0912, PLR0913 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0917 - complexity limits are not enforced for these flows
 # ruff: noqa: SLF001 - internal modules/tests share private helpers
+# ruff: noqa: ANN401 - Any at dynamic optional-dependency boundaries
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
+# pyright: reportPrivateUsage=false
 import logging
 import random
 import re
 import shutil
 import time
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import requests
 
@@ -30,13 +33,20 @@ STOCKFISH_PATH = shutil.which("stockfish")  # Tự dò stockfish trên hệ th�
 SESSION = requests.Session()
 
 try:
-    import chess
-    import chess.engine
-    HAS_PYTHON_CHESS = True
-    _ENGINE_ERRORS = (OSError, ValueError, chess.engine.EngineError)
+    import chess as _chess
+    import chess.engine as _chess_engine
 except ImportError:
-    HAS_PYTHON_CHESS = False
-    _ENGINE_ERRORS = (OSError, ValueError)
+    _chess = None
+    _chess_engine = None
+
+chess: Any = _chess
+chess_engine: Any = _chess_engine
+HAS_PYTHON_CHESS = _chess is not None and _chess_engine is not None
+_ENGINE_ERRORS: tuple[type[BaseException], ...] = (
+    (OSError, ValueError, chess_engine.EngineError)
+    if _chess_engine is not None
+    else (OSError, ValueError)
+)
 
 
 # ==============================================================================
@@ -49,7 +59,7 @@ class MiniChessBoard:
     }
 
     def __init__(self) -> None:
-        self.board = [
+        self.board: list[list[str]] = [
             list("rnbqkbnr"),
             list("pppppppp"),
             list("........"),
@@ -59,8 +69,8 @@ class MiniChessBoard:
             list("PPPPPPPP"),
             list("RNBQKBNR"),
         ]
-        self.turn = "white"
-        self.history = []
+        self.turn: str = "white"
+        self.history: list[str] = []
 
     def is_white(self, p: str) -> bool:
         return p.isupper()
@@ -76,8 +86,8 @@ class MiniChessBoard:
     def coords_to_uci(self, r1: int, c1: int, r2: int, c2: int) -> str:
         return f"{chr(ord('a') + c1)}{8 - r1}{chr(ord('a') + c2)}{8 - r2}"
 
-    def _pseudo_moves_for_side(self, board_grid: list, side: str) -> list:
-        moves = []
+    def _pseudo_moves_for_side(self, board_grid: list[list[str]], side: str) -> list[tuple[int, int, int, int]]:
+        moves: list[tuple[int, int, int, int]] = []
         enemy = "black" if side == "white" else "white"
 
         for r in range(8):
@@ -103,7 +113,7 @@ class MiniChessBoard:
                         if 0 <= nr < 8 and 0 <= nc < 8 and not self.is_side_piece(board_grid[nr][nc], side):
                             moves.append((r, c, nr, nc))
                 elif pt in ("B", "R", "Q"):
-                    dirs = []
+                    dirs: list[tuple[int, int]] = []
                     if pt in ("B", "Q"):
                         dirs += [(-1, -1), (-1, 1), (1, -1), (1, 1)]
                     if pt in ("R", "Q"):
@@ -129,9 +139,9 @@ class MiniChessBoard:
                                 moves.append((r, c, nr, nc))
         return moves
 
-    def _is_in_check_grid(self, board_grid: list, side: str) -> bool:
+    def _is_in_check_grid(self, board_grid: list[list[str]], side: str) -> bool:
         king_char = "K" if side == "white" else "k"
-        king_pos = None
+        king_pos: tuple[int, int] | None = None
         for r in range(8):
             for c in range(8):
                 if board_grid[r][c] == king_char:
@@ -151,7 +161,11 @@ class MiniChessBoard:
     def is_in_check(self, side: str | None = None) -> bool:
         return self._is_in_check_grid(self.board, side or self.turn)
 
-    def _apply_on_copy(self, move_tuple: tuple, grid_src: list | None = None) -> list:
+    def _apply_on_copy(
+        self,
+        move_tuple: tuple[int, int, int, int],
+        grid_src: list[list[str]] | None = None,
+    ) -> list[list[str]]:
         r1, c1, r2, c2 = move_tuple
         grid = [row[:] for row in (grid_src or self.board)]
         piece = grid[r1][c1]
@@ -163,15 +177,15 @@ class MiniChessBoard:
         grid[r2][c2] = piece
         return grid
 
-    def _legal_moves_on_grid(self, board_grid: list, side: str) -> list:
-        valid = []
+    def _legal_moves_on_grid(self, board_grid: list[list[str]], side: str) -> list[str]:
+        valid: list[str] = []
         for mv in self._pseudo_moves_for_side(board_grid, side):
             next_grid = self._apply_on_copy(mv, board_grid)
             if not self._is_in_check_grid(next_grid, side):
                 valid.append(self.coords_to_uci(*mv))
         return valid
 
-    def legal_moves_uci(self) -> list:
+    def legal_moves_uci(self) -> list[str]:
         return self._legal_moves_on_grid(self.board, self.turn)
 
     def is_checkmate_after_uci(self, uci: str) -> bool:
@@ -190,7 +204,7 @@ class MiniChessBoard:
         self.history.append(uci)
         self.turn = "black" if self.turn == "white" else "white"
 
-    def is_game_over(self) -> tuple:
+    def is_game_over(self) -> tuple[bool, str | None, str]:
         if not self.legal_moves_uci():
             if self.is_in_check(self.turn):
                 winner = "Black" if self.turn == "white" else "White"
@@ -233,8 +247,8 @@ class ChessGameWrapper:
     PIECE_VALUES: ClassVar[dict[str, int]] = {"P": 1, "N": 3, "B": 3, "R": 5, "Q": 9}
 
     def __init__(self) -> None:
-        self.board = chess.Board() if HAS_PYTHON_CHESS else MiniChessBoard()
-        self.move_history = []
+        self.board: Any = chess.Board() if HAS_PYTHON_CHESS else MiniChessBoard()
+        self.move_history: list[str] = []
 
     @property
     def turn_name(self) -> str:
@@ -242,7 +256,7 @@ class ChessGameWrapper:
             return "W" if self.board.turn == chess.WHITE else "B"
         return "W" if self.board.turn == "white" else "B"
 
-    def legal_moves(self) -> list:
+    def legal_moves(self) -> list[str]:
         if HAS_PYTHON_CHESS:
             return [m.uci() for m in self.board.legal_moves]
         return self.board.legal_moves_uci()
@@ -335,7 +349,7 @@ class ChessGameWrapper:
             self.board.push_uci(uci)
         self.move_history.append(uci)
 
-    def is_over(self) -> tuple:
+    def is_over(self) -> tuple[bool, str | None, str]:
         """Trả về (is_over, winner_side ['White'|'Black'|'Draw'|None], message)."""
         if HAS_PYTHON_CHESS:
             if self.board.is_game_over():
@@ -374,11 +388,11 @@ class CaKhoBoss:
     PIECE_SCORES: ClassVar[dict[str, int]] = {"P": 100, "N": 320, "B": 330, "R": 500, "Q": 900, "K": 20000}
 
     def __init__(self, level: int = 1) -> None:
-        self.level = level
-        self.sf_engine = None
+        self.level: int = level
+        self.sf_engine: Any = None
         if HAS_PYTHON_CHESS and STOCKFISH_PATH:
             try:
-                self.sf_engine = chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH)
+                self.sf_engine = chess_engine.SimpleEngine.popen_uci(STOCKFISH_PATH)
             except _ENGINE_ERRORS:
                 self.sf_engine = None
 
@@ -401,7 +415,7 @@ class CaKhoBoss:
             except _ENGINE_ERRORS as e:
                 logger.debug("Stockfish quit failed: %s", e)
 
-    def _eval_grid(self, grid: list) -> int:
+    def _eval_grid(self, grid: list[list[str]]) -> int:
         """Đánh giá điểm bàn cờ (dương = lợi cho Đen / Cá Kho, âm = lợi cho Trắng)."""
         score = 0
         for r in range(8):
@@ -418,7 +432,15 @@ class CaKhoBoss:
                     score -= val + center_bonus
         return score
 
-    def _minimax_mini(self, mini_board: MiniChessBoard, grid: list, depth: int, alpha: int, beta: int, maximizing_black: bool) -> int:
+    def _minimax_mini(
+        self,
+        mini_board: MiniChessBoard,
+        grid: list[list[str]],
+        depth: int,
+        alpha: int,
+        beta: int,
+        maximizing_black: bool,
+    ) -> int:
         side = "black" if maximizing_black else "white"
         legal = mini_board._legal_moves_on_grid(grid, side)
         if not legal:
@@ -452,7 +474,7 @@ class CaKhoBoss:
                 break
         return best
 
-    def choose_move(self, game: ChessGameWrapper) -> tuple:
+    def choose_move(self, game: ChessGameWrapper) -> tuple[str, float, str]:
         t0 = time.time()
         legal = game.legal_moves()
 
@@ -471,7 +493,7 @@ class CaKhoBoss:
             except _ENGINE_ERRORS as e:
                 logger.debug("Stockfish configure failed; playing at current strength: %s", e)
             depth = min(12, 1 + self.level)
-            res = self.sf_engine.play(game.board, chess.engine.Limit(depth=depth, time=0.05))
+            res = self.sf_engine.play(game.board, chess_engine.Limit(depth=depth, time=0.05))
             return res.move.uci(), time.time() - t0, f"Stockfish-Lv.{self.level}"
 
         # 2. Nếu chạy bộ tích hợp sẵn (python-chess không có binary stockfish hoặc MiniChessBoard)
@@ -511,7 +533,7 @@ class CaKhoBoss:
 
         return random.choice(best_moves), time.time() - t0, f"CáKho-Lv.{self.level}"
 
-    def _eval_python_chess_board(self, board: chess.Board) -> int:
+    def _eval_python_chess_board(self, board: Any) -> int:
         score = 0
         for sq, piece in board.piece_map().items():
             val = self.PIECE_SCORES[piece.symbol().upper()]
@@ -531,7 +553,7 @@ class CaKhoBoss:
 UCI_PATTERN = re.compile(r"\b([a-h][1-8][a-h][1-8][qrbn]?)\b")
 
 
-def ask_ai_move(game: ChessGameWrapper) -> tuple:
+def ask_ai_move(game: ChessGameWrapper) -> tuple[str, float, str]:
     t0 = time.time()
     legal = game.legal_moves()
 
@@ -563,7 +585,7 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple:
         attempt += 1
         use_strict_fallback = (attempt >= 2)
 
-        payload = {
+        payload: dict[str, object] = {
             "model": MODEL_NAME,
             "system": (
                 "Chess engine. Pick ONE best UCI move from Legal based on Phase, Status, Mat, and Tactical (+ check, x capture). "

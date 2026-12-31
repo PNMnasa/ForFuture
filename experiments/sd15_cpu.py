@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 # ruff: noqa: E501 - long UI strings/comments are intentional
 # ruff: noqa: D100 - pydocstyle is not enforced
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 import os
 
 import torch

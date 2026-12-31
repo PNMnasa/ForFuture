@@ -3,6 +3,7 @@
 # ruff: noqa: D100, D103 - pydocstyle is not enforced
 # ruff: noqa: FBT001, FBT002 - established boolean APIs/call sites
 # ruff: noqa: PLW0603 - module-level state is part of the design
+# pyright: reportMissingImports=false
 import json
 import signal
 import time
@@ -16,7 +17,7 @@ MODEL_B = "qwen3:1.7b"
 
 STATE_FILE = Path("session_state.json")
 LOG_FILE = Path("chat_log.txt")
-MAX_SESSION_SECONDS = 30  # đặt None nếu muốn chạy vô hạn
+MAX_SESSION_SECONDS: int | None = 30  # đặt None nếu muốn chạy vô hạn
 
 CHAT_OPTIONS = {
     "temperature": 0.85,
@@ -27,13 +28,13 @@ CHAT_OPTIONS = {
 
 SESSION_START_TS = time.time()
 SESSION_START_STR = datetime.now(tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S")
-STOP_REQUESTED = False
+stop_requested = False
 
 
 def handle_shutdown(_signum: int, _frame: object) -> None:
-    global STOP_REQUESTED
-    if not STOP_REQUESTED:
-        STOP_REQUESTED = True
+    global stop_requested
+    if not stop_requested:
+        stop_requested = True
 
 
 signal.signal(signal.SIGINT, handle_shutdown)
@@ -62,12 +63,12 @@ def get_remaining_seconds() -> float | None:
 
 
 def should_stop() -> bool:
-    global STOP_REQUESTED
-    if STOP_REQUESTED:
+    global stop_requested
+    if stop_requested:
         return True
     remaining = get_remaining_seconds()
     if remaining is not None and remaining <= 0:
-        STOP_REQUESTED = True
+        stop_requested = True
         return True
     return False
 
@@ -84,10 +85,10 @@ def load_downtime_seconds() -> float | None:
         return None
 
 
-def save_state() -> dict:
+def save_state() -> dict[str, object]:
     now_ts = time.time()
     duration = now_ts - SESSION_START_TS
-    data = {
+    data: dict[str, object] = {
         "last_session_start": SESSION_START_STR,
         "last_shutdown_at": datetime.fromtimestamp(now_ts, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S"),
         "last_shutdown_ts": now_ts,
@@ -109,7 +110,7 @@ def log_line(text: str) -> None:
         f.write(text + "\n")
 
 
-def make_clock_msg() -> dict:
+def make_clock_msg() -> dict[str, str]:
     elapsed_str = format_duration(get_elapsed_seconds())
     remaining = get_remaining_seconds()
     rem_str = "unlimited" if remaining is None else format_duration(remaining)
@@ -147,7 +148,7 @@ history_a = [{"role": "system", "content": SYSTEM_A}]
 history_b = [{"role": "system", "content": SYSTEM_B}]
 
 
-def chat_stream(label: str, model: str, messages: list[dict], think: bool = False) -> str:
+def chat_stream(label: str, model: str, messages: list[dict[str, str]], think: bool = False) -> str:
     header = f"=== [{label} - {model}] ==="
     log_line(header)
 

@@ -55,7 +55,7 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
 
 def main() -> None:
     root = tk.Tk()
-    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast("VirtualWeather", StubWeather()))
+    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast("VirtualWeather", cast("object", StubWeather())))
     if "--no-anim" in sys.argv:
         studio.animator.enabled = False
     running = {"on": False}

@@ -7,6 +7,8 @@
 # ruff: noqa: C901, PLR0912 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0913, PLR0915 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0917 - complexity limits are not enforced for these flows
+# pyright: reportMissingImports=false, reportImplicitRelativeImport=false
+# pyright: reportUntypedBaseClass=false, reportUntypedFunctionDecorator=false
 import json
 import math
 import random
@@ -190,6 +192,7 @@ class PerDocDataset(Dataset):
         block_size: int,
         hyphenated_input: bool = False,
     ) -> None:
+        super().__init__()
         max_len = block_size + 1
         stride = max(1, block_size // 2)
         self.samples: list[list[int]] = []
@@ -648,7 +651,7 @@ def train(cfg: TrainConfig) -> None:
     )
     model = MiniGPT(model_cfg).to(cfg.device)
     sum(p.numel() for p in model.parameters())
-    100.0 * full_ds.byte_fallback_tokens / max(1, full_ds.total_tokens)
+    _ = 100.0 * full_ds.byte_fallback_tokens / max(1, full_ds.total_tokens)
 
     optimizer = build_optimizer(model, lr=cfg.lr, weight_decay=cfg.weight_decay)
     total_steps = max(1, cfg.epochs * len(train_loader))
@@ -704,7 +707,7 @@ def train(cfg: TrainConfig) -> None:
             step += 1
 
         train_loss = epoch_loss_sum / max(1, epoch_tokens)
-        epoch_body_loss_sum / max(1, epoch_body_tokens)
+        _ = epoch_body_loss_sum / max(1, epoch_body_tokens)
         should_log = epoch == 1 or epoch % cfg.log_every == 0 or epoch == cfg.epochs
 
         if val_loader is None:
