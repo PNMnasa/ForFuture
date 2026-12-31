@@ -18,19 +18,44 @@ import os
 import queue
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
-from typing import Any
+from typing import Protocol, Self
 
 from .account_manager import AccountManager, resolve_access_token
 from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
 
+
+class _HTTPResponse(Protocol):
+    """Protocol for http.client.HTTPResponse-like objects."""
+
+    def read(self) -> bytes: ...
+    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: object) -> None: ...
+    @property
+    def status(self) -> int: ...
+    @property
+    def headers(self) -> object: ...
+
+
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
+    """Open URL only for http/https schemes (mitigates B310)."""
+    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+    parsed = urllib.parse.urlparse(full_url)
+    if parsed.scheme not in ("http", "https"):
+        msg = f"Unsafe URL scheme: {parsed.scheme}"
+        raise ValueError(msg)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+
+
 _GITHUB_API_BASE = "https://api.github.com"
 _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 
 
-def _format_event(event: dict[str, Any]) -> ChatMessage | None:
+def _format_event(event: dict[str, object]) -> ChatMessage | None:
     """Convert a GitHub repository event payload into a normalized ChatMessage."""
     event_type = str(event.get("type", ""))
     actor = str((event.get("actor") or {}).get("login", "")).strip() or "github"
@@ -68,7 +93,7 @@ def _format_event(event: dict[str, Any]) -> ChatMessage | None:
     return ChatMessage(platform="github", author=actor, text=text[:240])
 
 
-def _parse_events(events: list[dict[str, Any]], seen_ids: set[str]) -> list[ChatMessage]:
+def _parse_events(events: list[dict[str, object]], seen_ids: set[str]) -> list[ChatMessage]:
     """Return unseen formatted events in oldest-first order, updating seen_ids."""
     messages: list[ChatMessage] = []
     for event in reversed(events):
@@ -176,7 +201,7 @@ class GitHubBridge:
             headers=self._headers({"Content-Type": "application/json"}),
         )
         try:
-            with urllib.request.urlopen(req, timeout=10.0) as resp:
+            with _safe_urlopen(req, 10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             return str(data.get("html_url", "")) or None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
@@ -210,7 +235,7 @@ class GitHubBridge:
             try:
                 extra = {"If-None-Match": self._etag} if self._etag else None
                 req = urllib.request.Request(url, headers=self._headers(extra))
-                with urllib.request.urlopen(req, timeout=10.0) as resp:
+                with _safe_urlopen(req, 10.0) as resp:
                     self._etag = resp.headers.get("ETag", self._etag)
                     events = json.loads(resp.read().decode("utf-8"))
 

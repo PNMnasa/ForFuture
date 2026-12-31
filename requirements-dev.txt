@@ -9,3 +9,6 @@ pytest
 mypy
 basedpyright
 radon
+
+# Runtime deps needed for tests (memory module uses SQLAlchemy)
+SQLAlchemy>=2.0,<3.0

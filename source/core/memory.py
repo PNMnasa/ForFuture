@@ -15,6 +15,7 @@ import logging
 import threading
 import time
 from pathlib import Path
+from typing import Self
 
 from sqlalchemy import Float, Index, Integer, Text, create_engine, desc, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -254,7 +255,7 @@ class StudioMemory:
                     self._engine.dispose()
                 self._engine = None
 
-    def __enter__(self) -> StudioMemory:
+    def __enter__(self) -> Self:
         self.start()
         return self
 

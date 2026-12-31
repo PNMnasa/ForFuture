@@ -54,7 +54,7 @@ def _parse_clamped_int(value: object, default: int, minimum: int) -> int:
 class Settings(BaseSettings):  # type: ignore[explicit-any]
     """Environment-backed application settings with tolerant fallbacks."""
 
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore", env_file=".env", env_file_encoding="utf-8")
 
     # Logging and UI
     log_level: str = "INFO"

@@ -10,14 +10,23 @@ import logging
 import queue
 import random
 from pathlib import Path
-from typing import Any, ClassVar
-
-lazy from numpy.typing import NDArray
+from typing import TYPE_CHECKING, ClassVar
+lazy from types import ModuleType
 
 logger = logging.getLogger(__name__)
 
 
-def _optional_module(name: str) -> Any:
+if TYPE_CHECKING:
+    import numpy as _np
+    import sounddevice as _sd
+    import soundfile as _sf
+else:
+    _np = None  # type: ignore[assignment]
+    _sd = None  # type: ignore[assignment]
+    _sf = None  # type: ignore[assignment]
+
+
+def _optional_module(name: str) -> ModuleType | None:
     try:
         return importlib.import_module(name)
     except (ImportError, OSError) as exc:
@@ -25,9 +34,9 @@ def _optional_module(name: str) -> Any:
         return None
 
 
-np: Any = _optional_module("numpy")
-sd: Any = _optional_module("sounddevice")
-sf: Any = _optional_module("soundfile")
+np: _np | None = _optional_module("numpy")  # type: ignore[assignment]
+sd: _sd | None = _optional_module("sounddevice")  # type: ignore[assignment]
+sf: _sf | None = _optional_module("soundfile")  # type: ignore[assignment]
 
 CHAR_MAP = {
     " ": "Space", "\n": "Enter", "\r": "Enter", "\t": "Tab", "\b": "Backspace",
@@ -49,19 +58,19 @@ class AITypingSound:
 
     def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8) -> None:
         self.volume = volume
-        self.cmd_queue: queue.SimpleQueue[tuple[Any, int]] = queue.SimpleQueue()
-        self.voices: list[Any] = [None] * 16
+        self.cmd_queue: queue.SimpleQueue[tuple[_np.ndarray, int]] = queue.SimpleQueue()  # type: ignore[explicit-any]
+        self.voices: list[_np.ndarray | None] = [None] * 16  # type: ignore[explicit-any]
         self.positions = [0] * 16
         self.next_slot = 0
-        self.key_slices: dict[str, tuple[Any, ...]] = {}
-        self.fallback_list: tuple[Any, ...] = ()
-        self.stream: Any = None
+        self.key_slices: dict[str, tuple[_np.ndarray, ...]] = {}  # type: ignore[explicit-any]
+        self.fallback_list: tuple[_np.ndarray, ...] = ()  # type: ignore[explicit-any]
+        self.stream: _sd.OutputStream | None = None  # type: ignore[explicit-any]
         self.sample_rate = 44100
 
         self._load(json_path, wav_path)
 
     def _load(self, json_path: str, wav_path: str | None = None) -> None:
-        if np is None or sd is None or sf is None:
+        if _np is None or _sd is None or _sf is None:
             logger.warning(
                 "[typing_sound] keyboard ASMR disabled: missing audio dependency (install numpy, sounddevice and soundfile)",
             )
@@ -75,14 +84,14 @@ class AITypingSound:
                 sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
                 wav_path = str(Path(json_path).absolute().parent / sound_name)
 
-            data, sr = sf.read(wav_path, dtype="float32", always_2d=True)
+            data, sr = _sf.read(wav_path, dtype="float32", always_2d=True)
             channels = int(data.shape[1])
 
             # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
             try:
-                sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
-            except (sd.PortAudioError, ValueError):
-                dev_info = sd.query_devices(kind="output")
+                _sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
+            except (_sd.PortAudioError, ValueError):
+                dev_info = _sd.query_devices(kind="output")
                 target_sr = int(dev_info["default_samplerate"])
                 channels = max(1, min(channels, int(dev_info["max_output_channels"])))
                 data = data[:, :channels]
@@ -90,19 +99,19 @@ class AITypingSound:
                 # Nội suy tuyến tính bằng numpy thuần (không cần scipy)
                 old_len = len(data)
                 new_len = max(1, int(old_len * target_sr / sr))
-                old_idx = np.linspace(0, old_len - 1, old_len)
-                new_idx = np.linspace(0, old_len - 1, new_len)
-                data = np.column_stack([np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(np.float32)
+                old_idx = _np.linspace(0, old_len - 1, old_len)
+                new_idx = _np.linspace(0, old_len - 1, new_len)
+                data = _np.column_stack([_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(_np.float32)
                 sr = target_sr
                 logger.info("[typing_sound] resampled key sounds to %d Hz (%d channel(s))", sr, channels)
 
-            all_clips: list[NDArray[Any]] = []
+            all_clips: list[_np.ndarray] = []
             for key_name, item in config.get("definitions", {}).items():
-                clips: list[NDArray[Any]] = []
+                clips: list[_np.ndarray] = []
                 for start_ms, end_ms in item.get("timing", []):
                     s = int((start_ms / 1000.0) * sr)
                     e = int((end_ms / 1000.0) * sr)
-                    clip = np.ascontiguousarray(data[s:e])
+                    clip = _np.ascontiguousarray(data[s:e])
                     if len(clip) > 0:
                         clips.append(clip)
                         all_clips.append(clip)
@@ -113,7 +122,7 @@ class AITypingSound:
             self.sample_rate = int(sr)
 
             # Mở stream mặc định của hệ thống (an toàn nhất, không ép driver/latency)
-            self.stream = sd.OutputStream(
+            self.stream = _sd.OutputStream(
                 samplerate=self.sample_rate,
                 channels=channels,
                 dtype="float32",
@@ -136,7 +145,9 @@ class AITypingSound:
             self.key_slices.clear()
             self.fallback_list = ()
 
-    def _callback(self, outdata: Any, frames: int, _time_info: Any, _status: Any) -> None:
+    def _callback(  # type: ignore[explicit-any]
+        self, outdata: _np.ndarray, frames: int, _time_info: object, _status: object,
+    ) -> None:
         outdata.fill(0)
         while not self.cmd_queue.empty():
             try:
@@ -176,7 +187,7 @@ class AITypingSound:
             else:
                 self.positions[i] = new_pos
 
-        np.clip(outdata, -1.0, 1.0, out=outdata)
+        _np.clip(outdata, -1.0, 1.0, out=outdata)
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
 

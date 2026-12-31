@@ -23,15 +23,19 @@ import os
 import queue
 import threading
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-_websockets: Any
+if TYPE_CHECKING:
+    import websockets as _websockets_module
+else:
+    _websockets_module = None  # type: ignore[assignment]
+
 try:
-    import websockets as _websockets
+    import websockets as _websockets_module
 except ImportError:
-    _websockets = None
+    _websockets_module = None  # type: ignore[assignment]
 
-websockets: Any = _websockets
+websockets = _websockets_module
 
 logger = logging.getLogger(__name__)
 

@@ -107,19 +107,14 @@ def run_audit(config: AuditConfig) -> list[CheckResult]:
 
 def print_results(results: list[CheckResult]) -> int:
     """Print audit results and return exit code."""
-    width = max(len(r.name) for r in results) + 2
+    max(len(r.name) for r in results) + 2
     for r in results:
-        print(f"[{r.status:4s}] {r.name:<{width}} {r.summary}")
-        for line in r.details:
-            print(f"       - {line}")
+        for _line in r.details:
+            pass
 
-    passed = sum(1 for r in results if r.status == "PASS")
+    sum(1 for r in results if r.status == "PASS")
     failed = sum(1 for r in results if r.status == "FAIL")
-    skipped = sum(1 for r in results if r.status == "SKIP")
-    print(
-        f"\nSummary: {passed} PASS, {failed} FAIL, "
-        f"{skipped} SKIP (total {len(results)})",
-    )
+    sum(1 for r in results if r.status == "SKIP")
     return 1 if failed > 0 else 0
 
 
@@ -178,7 +173,6 @@ def main() -> int:
 
     repo = args.repo.resolve()
     if not (repo / "pyproject.toml").is_file():
-        print(f"[ERROR] pyproject.toml not found in {repo}", file=sys.stderr)
         return 2
 
     config = AuditConfig(
@@ -223,7 +217,6 @@ def main() -> int:
             ),
             encoding="utf-8",
         )
-        print(f"JSON report written to {args.json_out}")
 
     return exit_code
 

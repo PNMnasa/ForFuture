@@ -29,6 +29,33 @@ from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
 
+
+from typing import Protocol, Self
+
+
+class _HTTPResponse(Protocol):
+    """Protocol for http.client.HTTPResponse-like objects."""
+
+    def read(self) -> bytes: ...
+    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: object) -> None: ...
+    @property
+    def status(self) -> int: ...
+    @property
+    def headers(self) -> object: ...
+
+
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
+    """Open URL only for http/https schemes (mitigates B310)."""
+    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+    parsed = urllib.parse.urlparse(full_url)
+    if parsed.scheme not in ("http", "https"):
+        msg = f"Unsafe URL scheme: {parsed.scheme}"
+        raise ValueError(msg)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+
+
 _DISCORD_API_BASE = "https://discord.com/api/v10"
 _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _MAX_MESSAGE_LEN = 2000
@@ -151,7 +178,7 @@ class DiscordBridge:
 
         req = urllib.request.Request(url, data=payload, method="POST", headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=10.0) as resp:
+            with _safe_urlopen(req, 10.0) as resp:
                 return bool(200 <= resp.status < 300)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[discord_bridge] send_message failed: %s", e)
@@ -189,7 +216,7 @@ class DiscordBridge:
         while not stop_event.is_set():
             try:
                 req = urllib.request.Request(self._build_read_url(), headers=self._bot_headers())
-                with urllib.request.urlopen(req, timeout=10.0) as resp:
+                with _safe_urlopen(req, 10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
 
                 messages, newest_id = _parse_messages(data if isinstance(data, list) else [], self._seen_ids)

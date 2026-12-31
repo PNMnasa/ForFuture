@@ -15,28 +15,22 @@ import contextlib
 import ctypes
 import logging
 import os
-import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Self, override
 
-if sys.version_info >= (3, 11):
-    from typing import Self, TypeAlias
-else:
-    from typing import Self, TypeAlias
-
 if TYPE_CHECKING:
-    import numpy as _np
+    import numpy as np
     import sounddevice as _sd
     import soundfile as _sf
-    _NumpyArray: TypeAlias = _np.ndarray
-    _SoundDeviceStream: TypeAlias = _sd.OutputStream
+    type _NumpyArray = np.ndarray
+    type _SoundDeviceStream = _sd.OutputStream
 else:
-    _np = None  # type: ignore[assignment]
+    np = None  # type: ignore[assignment]
     _sd = None  # type: ignore[assignment]
     _sf = None  # type: ignore[assignment]
-    _NumpyArray: TypeAlias = object
-    _SoundDeviceStream: TypeAlias = object
+    type _NumpyArray = object
+    type _SoundDeviceStream = object
 
 logger = logging.getLogger(__name__)
 
@@ -199,7 +193,7 @@ class SoundDevicePlayer(AudioPlayer):
             logger.warning("[audio] file not found: %s", self.file_path)
             self._load_failed = True
             return False
-        if _np is None or _sd is None or _sf is None:
+        if np is None or _sd is None or _sf is None:
             logger.warning(
                 "[audio] portable playback unavailable (install numpy, sounddevice and soundfile)",
             )
@@ -219,11 +213,11 @@ class SoundDevicePlayer(AudioPlayer):
                 data = data[:, :channels]
                 old_len = len(data)
                 new_len = max(1, int(old_len * target_sr / sr))
-                old_idx = _np.linspace(0, old_len - 1, old_len)
-                new_idx = _np.linspace(0, old_len - 1, new_len)
-                data = _np.column_stack(
-                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
-                ).astype(_np.float32)
+                old_idx = np.linspace(0, old_len - 1, old_len)
+                new_idx = np.linspace(0, old_len - 1, new_len)
+                data = np.column_stack(
+                    [np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
+                ).astype(np.float32)
                 sr = target_sr
                 logger.info(
                     "[audio] resampled %s to %d Hz (%d channel(s)) for the default output device",
@@ -231,7 +225,7 @@ class SoundDevicePlayer(AudioPlayer):
                     sr,
                     channels,
                 )
-            self._data = _np.ascontiguousarray(data, dtype=_np.float32)
+            self._data = np.ascontiguousarray(data, dtype=np.float32)
             self._samplerate = int(sr)
             self._cursor = 0
             self._load_failed = False
@@ -253,7 +247,7 @@ class SoundDevicePlayer(AudioPlayer):
             return True
         if not self._load_audio():
             return False
-        if _np is None or _sd is None:
+        if np is None or _sd is None:
             return False
         # _data is guaranteed to be set after successful _load_audio()
         assert self._data is not None
@@ -314,7 +308,7 @@ class SoundDevicePlayer(AudioPlayer):
                 else:
                     self._playing = False
         self._cursor = cursor
-        _np.clip(outdata, -1.0, 1.0, out=outdata)
+        np.clip(outdata, -1.0, 1.0, out=outdata)
 
     @override
     def play_loop(self) -> bool:

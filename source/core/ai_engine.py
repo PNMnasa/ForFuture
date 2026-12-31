@@ -27,9 +27,7 @@ lazy from source.ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .editor_stream import write_file_stream
 from .fake_gh_cli import FakeGHCLI
-from .llm_engine import close_active_stream as close_active_stream
 from .llm_engine import init_models_auto
-from .lounge_worker import independent_lounge_chatter as independent_lounge_chatter
 from .sprint_agents import generate_project_blueprint, review_code_with_reviewer_role
 from .terminal_simulator import (
     run_fake_terminal_scaffold,

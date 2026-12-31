@@ -30,6 +30,29 @@ from typing import override
 
 logger = logging.getLogger(__name__)
 
+
+from typing import Protocol, Self
+
+
+class _HTTPResponse(Protocol):
+    """Protocol for http.client.HTTPResponse-like objects."""
+
+    def read(self) -> bytes: ...
+    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: object) -> None: ...
+
+
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
+    """Open URL only for http/https schemes (mitigates B310)."""
+    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+    parsed = urllib.parse.urlparse(full_url)
+    if parsed.scheme not in ("http", "https"):
+        msg = f"Unsafe URL scheme: {parsed.scheme}"
+        raise ValueError(msg)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+
+
 _SEARCH_BASE_URL = "https://html.duckduckgo.com/html/"
 _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _TRUTHY = {"1", "true", "yes", "on"}
@@ -288,7 +311,7 @@ class BrowserLookup:
 
     def _fetch_html(self, url: str) -> str:
         req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+        with _safe_urlopen(req, self.timeout_sec) as resp:
             raw = resp.read()
         return str(raw.decode("utf-8", errors="replace"))
 

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import queue
+import shutil
 import subprocess
 import threading
 import time
@@ -50,16 +51,23 @@ class MCPClientBridge:
                 if isinstance(msg, dict) and msg.get("id") == msg_id:
                     return msg
 
+        # Resolve executable without shell=True (avoids B602)
+        # On Windows, npx.cmd needs shell to be found in PATH; use shutil.which instead.
+        cmd = list(self.command)
+        if os.name == "nt" and cmd:
+            resolved = shutil.which(cmd[0])
+            if resolved:
+                cmd[0] = resolved
+
         try:
-            # shell=True chỉ cần trên Windows để chạy npx.cmd; trên POSIX dùng list trực tiếp.
             proc = subprocess.Popen(
-                self.command,
+                cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 text=True,
                 encoding="utf-8",
-                shell=(os.name == "nt"),
+                shell=False,
             )
             if proc.stdin is None:
                 return ""

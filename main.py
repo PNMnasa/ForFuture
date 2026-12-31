@@ -79,6 +79,7 @@ if __name__ == "__main__":
     def shutdown_app() -> None:
         logger.info("Shutting down AI Vtuber Coding ASMR Studio")
         runtime.shutdown()
+        memory.close()
         sfx.close()
         weather.stop_audio()
         root.quit()

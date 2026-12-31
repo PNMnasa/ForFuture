@@ -15,7 +15,7 @@ import time
 import types
 import unittest
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 from unittest.mock import patch
 lazy import tkinter as tk
 
@@ -222,7 +222,7 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(studio)
         sentinel_code = object()
         sentinel_chat = object()
-        fake_llm: Any = types.ModuleType("source.core.llm_engine")
+        fake_llm: object = types.ModuleType("source.core.llm_engine")
         fake_llm.code_llm = sentinel_code
         fake_llm.chat_llm = sentinel_chat
         with (
@@ -240,9 +240,9 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(
             studio,
             Bridges(
-                stream_chat=cast("Any", _BridgeRecorder(events, "stream")),
-                x_bridge=cast("Any", _BridgeRecorder(events, "x")),
-                github_bridge=cast("Any", _BridgeRecorder(events, "github")),
+                stream_chat=cast("object", _BridgeRecorder(events, "stream")),
+                x_bridge=cast("object", _BridgeRecorder(events, "x")),
+                github_bridge=cast("object", _BridgeRecorder(events, "github")),
             ),
         )
         runtime.refresh_integrations()
@@ -253,8 +253,8 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(studio)
         events: list[str] = []
 
-        def record(name: str, result: bool) -> Any:
-            def _side_effect(*_args: Any, **_kwargs: Any) -> bool:
+        def record(name: str, result: bool) -> object:
+            def _side_effect(*_args: object, **_kwargs: object) -> bool:
                 events.append(name)
                 return result
 
@@ -277,8 +277,8 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(studio)
         events: list[str] = []
 
-        def record(name: str, result: bool) -> Any:
-            def _side_effect(*_args: Any, **_kwargs: Any) -> bool:
+        def record(name: str, result: bool) -> object:
+            def _side_effect(*_args: object, **_kwargs: object) -> bool:
                 events.append(name)
                 return result
 

@@ -89,7 +89,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="youtube",
         display_name="YouTube",
         authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
-        token_url="https://oauth2.googleapis.com/token",
+        token_url="https://oauth2.googleapis.com/token",  # nosec: B106 - OAuth token endpoint, not a password
         scopes=("https://www.googleapis.com/auth/youtube.readonly",),
         uses_pkce=True,
     ),
@@ -97,7 +97,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="twitch",
         display_name="Twitch",
         authorize_url="https://id.twitch.tv/oauth2/authorize",
-        token_url="https://id.twitch.tv/oauth2/token",
+        token_url="https://id.twitch.tv/oauth2/token",  # nosec: B106 - OAuth token endpoint, not a password
         device_code_url="https://id.twitch.tv/oauth2/device",
         scopes=("chat:read",),
         uses_pkce=False,
@@ -106,7 +106,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="x",
         display_name="X (Twitter)",
         authorize_url="https://twitter.com/i/oauth2/authorize",
-        token_url="https://api.x.com/2/oauth2/token",
+        token_url="https://api.x.com/2/oauth2/token",  # nosec: B106 - OAuth token endpoint, not a password
         scopes=("tweet.read", "tweet.write", "users.read", "offline.access"),
         uses_pkce=True,
     ),
@@ -114,7 +114,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="kick",
         display_name="Kick",
         authorize_url="https://id.kick.com/oauth/authorize",
-        token_url="https://id.kick.com/oauth/token",
+        token_url="https://id.kick.com/oauth/token",  # nosec: B106 - OAuth token endpoint, not a password
         scopes=("user:read", "chat:read"),
         uses_pkce=True,
     ),
@@ -122,7 +122,7 @@ PLATFORM_SPECS: dict[str, PlatformOAuthSpec] = {
         platform="github",
         display_name="GitHub",
         authorize_url="https://github.com/login/oauth/authorize",
-        token_url="https://github.com/login/oauth/access_token",
+        token_url="https://github.com/login/oauth/access_token",  # nosec: B106 - OAuth token endpoint, not a password
         device_code_url="https://github.com/login/device/code",
         scopes=("read:user", "repo"),
         uses_pkce=False,
@@ -265,6 +265,32 @@ def _coerce_session(platform: str, raw: dict[str, object]) -> AccountSession:
     }
 
 
+from typing import Protocol, Self
+
+
+class _HTTPResponse(Protocol):
+    """Protocol for http.client.HTTPResponse-like objects."""
+
+    def read(self) -> bytes: ...
+    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: object) -> None: ...
+    @property
+    def status(self) -> int: ...
+    @property
+    def headers(self) -> object: ...
+
+
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
+    """Open URL only for http/https schemes (mitigates B310)."""
+    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+    parsed = urllib.parse.urlparse(full_url)
+    if parsed.scheme not in ("http", "https"):
+        msg = f"Unsafe URL scheme: {parsed.scheme}"
+        raise ValueError(msg)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+
+
 def _post_form_json(
     url: str,
     params: dict[str, str],
@@ -281,7 +307,7 @@ def _post_form_json(
     if headers:
         req_headers.update(headers)
     req = urllib.request.Request(url, data=body, method="POST", headers=req_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _safe_urlopen(req, timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
         msg = f"Unexpected OAuth response format from {url}"

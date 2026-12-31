@@ -49,7 +49,7 @@ class TestPortableAudioPlayer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rain.wav"
             path.write_bytes(b"RIFF")
-            with patch("source.shared.audio_player.np", None):
+            with patch("source.shared.audio_player._np", None):
                 player = SoundDevicePlayer(str(path), volume_percent=50)
                 with self.assertLogs("source.shared.audio_player", level="WARNING") as logs:
                     assert not player.play_loop()

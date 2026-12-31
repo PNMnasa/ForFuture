@@ -12,7 +12,7 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import TypedDict
 
 import llama_cpp
 from llama_cpp import Llama
@@ -134,12 +134,12 @@ def strip_think_tags(text: str) -> str:
     return re.sub(r"<think>.*?(?:</think>|$)", "", text, flags=re.DOTALL).strip()
 
 
-def extract_json_safe(raw_text: str) -> dict[str, Any]:
+def extract_json_safe(raw_text: str) -> dict[str, object]:
     """Làm sạch reasoning tokens và markdown fence trước khi parse JSON."""
     cleaned = strip_think_tags(raw_text)
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE).strip()
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-    parsed: Any = json.loads(match.group(0)) if match else json.loads(cleaned)
+    parsed: object = json.loads(match.group(0)) if match else json.loads(cleaned)
     if not isinstance(parsed, dict):
         msg = "LLM output JSON is not an object"
         raise TypeError(msg)

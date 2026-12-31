@@ -9,7 +9,7 @@
 import logging
 import random
 import time
-from typing import Any, Protocol
+from typing import Protocol
 lazy import threading
 
 from source.environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
@@ -71,7 +71,7 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
                 temperature=0.85,
                 repeat_penalty=1.2,
             )
-        raw_res: Any = res
+        raw_res: object = res
         raw_content = str(raw_res["choices"][0]["message"]["content"])
         data = extract_json_safe(raw_content)
 
@@ -116,7 +116,7 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
                 temperature=0.8,
                 repeat_penalty=1.15,
             )
-        raw_reply_res: Any = res
+        raw_reply_res: object = res
         reply = llm_engine.strip_think_tags(str(raw_reply_res["choices"][0]["message"]["content"])).strip()[:110]
         if reply:
             return role_key, sender_name, reply

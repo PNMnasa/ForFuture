@@ -52,6 +52,29 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+
+from typing import Protocol, Self
+
+
+class _HTTPResponse(Protocol):
+    """Protocol for http.client.HTTPResponse-like objects."""
+
+    def read(self) -> bytes: ...
+    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: object) -> None: ...
+
+
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
+    """Open URL only for http/https schemes (mitigates B310)."""
+    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+    parsed = urllib.parse.urlparse(full_url)
+    if parsed.scheme not in ("http", "https"):
+        msg = f"Unsafe URL scheme: {parsed.scheme}"
+        raise ValueError(msg)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+
+
 _TWITCH_WS_URL = "wss://irc-ws.chat.twitch.tv:443"
 _TWITCH_PRIVMSG_RE = re.compile(r"^:(?P<user>[^!]+)![^ ]+ PRIVMSG #[^ ]+ :(?P<msg>.+)$")
 _KICK_PUSHER_URL = (
@@ -79,7 +102,7 @@ def _fetch_json(
     if headers:
         request_headers.update(headers)
     req = urllib.request.Request(url, headers=request_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _safe_urlopen(req, timeout) as resp:
         data: dict[str, object] = json.loads(resp.read().decode("utf-8"))
         return data
 
