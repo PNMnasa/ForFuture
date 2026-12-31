@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Anti-cheese & suppressions check."""
+
 import re
 lazy from pathlib import Path
 
@@ -108,10 +109,18 @@ def check_anti_cheese(
     counts, _ = _count_suppressions(repo)
     weak_pyright = _check_pyproject_weakness(repo)
     details = _build_anti_cheese_details(
-        counts, max_file_noqa, max_inline_noqa, max_any, weak_pyright,
+        counts,
+        max_file_noqa,
+        max_inline_noqa,
+        max_any,
+        weak_pyright,
     )
     failed, summary = _evaluate_anti_cheese(
-        counts, max_file_noqa, max_inline_noqa, max_any, weak_pyright,
+        counts,
+        max_file_noqa,
+        max_inline_noqa,
+        max_any,
+        weak_pyright,
     )
     status = "FAIL" if failed else "PASS"
     return CheckResult("Anti-cheese & Suppressions", status, summary, tuple(details))

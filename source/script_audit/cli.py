@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """CLI entry point for the audit script."""
+
 import argparse
 import json
 import logging
@@ -121,12 +122,13 @@ def print_results(results: list[CheckResult]) -> int:
 def main() -> int:
     """Run the audit script."""
     parser = argparse.ArgumentParser(
-        description=(
-            "Strict audit & anti-cheese checker for PNMnasa/ForFuture."
-        ),
+        description=("Strict audit & anti-cheese checker for PNMnasa/ForFuture."),
     )
     parser.add_argument(
-        "--repo", type=Path, default=Path(), help="Path to repo root (default: cwd)",
+        "--repo",
+        type=Path,
+        default=Path(),
+        help="Path to repo root (default: cwd)",
     )
     parser.add_argument(
         "--min-cov",

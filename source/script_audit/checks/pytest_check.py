@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Pytest with coverage check."""
+
 import os
 import re
 import tempfile
@@ -50,7 +51,10 @@ def check_pytest_cov(repo: Path, min_cov: float) -> CheckResult:
         )
     if cov_pct is None:
         return CheckResult(
-            name, "FAIL", f"pytest exit={code}, coverage unavailable", tuple(details),
+            name,
+            "FAIL",
+            f"pytest exit={code}, coverage unavailable",
+            tuple(details),
         )
     passed = code == 0 and cov_pct >= min_cov
     summary = (

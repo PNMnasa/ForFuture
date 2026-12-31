@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """OBS-style 'Connect Account' dialog for # Manager OAuth account linking."""
+
 import contextlib
 import functools
 import logging
@@ -124,7 +124,9 @@ class AccountsDialog:
 
             self.rows[platform] = (status_lbl, connect_btn, disconnect_btn)
 
-        self.feedback_var = tk.StringVar(value=f"Session store: {self.manager.store.backend_name}")
+        self.feedback_var = tk.StringVar(
+            value=f"Session store: {self.manager.store.backend_name}"
+        )
         tk.Label(
             self.win,
             textvariable=self.feedback_var,

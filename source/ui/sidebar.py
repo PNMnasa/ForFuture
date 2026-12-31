@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Left sidebar component containing the file explorer and agent tasks list."""
+
 import tkinter as tk
 
 from source.ui.theme import file_icon
@@ -17,13 +17,24 @@ class SidebarPanel:
         self.frame.pack_propagate(False)
 
         tk.Label(
-            self.frame, text="EXPLORER", font=("Segoe UI", 8, "bold"),
-            bg="#16161a", fg="#71717a", anchor="w", padx=14,
+            self.frame,
+            text="EXPLORER",
+            font=("Segoe UI", 8, "bold"),
+            bg="#16161a",
+            fg="#71717a",
+            anchor="w",
+            padx=14,
         ).pack(fill="x", pady=(10, 4))
 
         self.project_title_lbl = tk.Label(
-            self.frame, text="▾ WORKSPACE (main)", font=("Consolas", 10, "bold"),
-            bg="#16161a", fg="#e4e4e7", anchor="w", padx=12, pady=3,
+            self.frame,
+            text="▾ WORKSPACE (main)",
+            font=("Consolas", 10, "bold"),
+            bg="#16161a",
+            fg="#e4e4e7",
+            anchor="w",
+            padx=12,
+            pady=3,
         )
         self.project_title_lbl.pack(fill="x")
 
@@ -36,13 +47,19 @@ class SidebarPanel:
         task_header_frame.pack(fill="x", padx=14, pady=(6, 4))
 
         tk.Label(
-            task_header_frame, text="AGENT TASKS", font=("Segoe UI", 8, "bold"),
-            bg="#16161a", fg="#71717a",
+            task_header_frame,
+            text="AGENT TASKS",
+            font=("Segoe UI", 8, "bold"),
+            bg="#16161a",
+            fg="#71717a",
         ).pack(side="left")
 
         self.task_counter_lbl = tk.Label(
-            task_header_frame, text="0/0", font=("Consolas", 8, "bold"),
-            bg="#16161a", fg="#50FA7B",
+            task_header_frame,
+            text="0/0",
+            font=("Consolas", 8, "bold"),
+            bg="#16161a",
+            fg="#50FA7B",
         )
         self.task_counter_lbl.pack(side="right")
 
@@ -50,7 +67,9 @@ class SidebarPanel:
         self.tasks_list_frame.pack(fill="both", expand=True, pady=2)
 
     def set_project_title(self, project_name: str, branch: str, color: str) -> None:
-        self.project_title_lbl.config(text=f"▾ {project_name.upper()} ({branch})", fg=color)
+        self.project_title_lbl.config(
+            text=f"▾ {project_name.upper()} ({branch})", fg=color
+        )
 
     def rebuild_files(self, project_files: list[str], active_file: str) -> None:
         for widget in self.files_list_frame.winfo_children():
@@ -60,7 +79,7 @@ class SidebarPanel:
         for filepath in sorted(project_files, key=lambda p: ("/" not in p, p)):
             parts = filepath.split("/")
             for depth in range(len(parts) - 1):
-                dir_path = "/".join(parts[:depth + 1])
+                dir_path = "/".join(parts[: depth + 1])
                 if dir_path in rendered_dirs:
                     continue
                 rendered_dirs.add(dir_path)
@@ -69,7 +88,11 @@ class SidebarPanel:
                     self.files_list_frame,
                     text=f" {indent}▾ 📁 {parts[depth]}",
                     font=("Consolas", 10, "bold"),
-                    bg="#16161a", fg="#a1a1aa", anchor="w", padx=10, pady=2,
+                    bg="#16161a",
+                    fg="#a1a1aa",
+                    anchor="w",
+                    padx=10,
+                    pady=2,
                 ).pack(fill="x")
 
             indent = "  " * (len(parts) - 1)
@@ -82,7 +105,9 @@ class SidebarPanel:
                 font=("Consolas", 10, "bold" if is_active else "normal"),
                 bg="#27272f" if is_active else "#16161a",
                 fg="#50FA7B" if is_active else "#d4d4d8",
-                anchor="w", padx=10, pady=3,
+                anchor="w",
+                padx=10,
+                pady=3,
             ).pack(fill="x")
 
     def render_tasks(self, tasks: list[dict[str, str]]) -> None:
@@ -96,18 +121,38 @@ class SidebarPanel:
             status = t["status"]
             font: tuple[str, int] | tuple[str, int, str]
             if status == "done":
-                prefix, fg, bg, font = "☑", "#6272A4", "#16161a", ("Segoe UI", 9, "overstrike")
+                prefix, fg, bg, font = (
+                    "☑",
+                    "#6272A4",
+                    "#16161a",
+                    ("Segoe UI", 9, "overstrike"),
+                )
             elif status == "review":
-                prefix, fg, bg, font = "↺", "#FF79C6", "#251e29", ("Segoe UI", 9, "bold")
+                prefix, fg, bg, font = (
+                    "↺",
+                    "#FF79C6",
+                    "#251e29",
+                    ("Segoe UI", 9, "bold"),
+                )
             elif status == "active":
-                prefix, fg, bg, font = "◉", "#FFB86C", "#232229", ("Segoe UI", 9, "bold")
+                prefix, fg, bg, font = (
+                    "◉",
+                    "#FFB86C",
+                    "#232229",
+                    ("Segoe UI", 9, "bold"),
+                )
             else:
                 prefix, fg, bg, font = "☐", "#a1a1aa", "#16161a", ("Segoe UI", 9)
 
             tk.Label(
                 self.tasks_list_frame,
                 text=f" {prefix}  {t['label']}",
-                font=font, fg=fg, bg=bg,
-                anchor="w", justify="left", wraplength=215,
-                padx=12, pady=4,
+                font=font,
+                fg=fg,
+                bg=bg,
+                anchor="w",
+                justify="left",
+                wraplength=215,
+                padx=12,
+                pady=4,
             ).pack(fill="x")

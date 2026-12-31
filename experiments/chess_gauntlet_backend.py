@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Optional python-chess backend shared by the chess gauntlet modules."""
+
 import shutil
 from typing import Any
 

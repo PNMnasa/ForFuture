@@ -1,10 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
 # pyright: reportImportCycles=false
 """Application runtime: owns worker threads and supports a full soft restart.
 
@@ -13,6 +9,7 @@ workers and restarts integration threads, and rebuilds the UI. The already-loade
 Llama instances (and hardware/shared singleton objects) are preserved, so GGUF
 models and audio devices are not reopened.
 """
+
 import ast
 import importlib
 import logging
@@ -56,6 +53,7 @@ def close_active_stream() -> None:
     if callable(close_stream):
         close_stream()
 
+
 _SOURCE_ROOT = Path(__file__).resolve().parent
 _SOURCE_PACKAGE = "source"
 # source.runtime is deliberately excluded from reloading: it owns the live restart
@@ -88,7 +86,9 @@ def _top_level_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
             continue
         else:
             pending.extend(
-                child for child in ast.iter_child_nodes(node) if isinstance(child, ast.stmt)
+                child
+                for child in ast.iter_child_nodes(node)
+                if isinstance(child, ast.stmt)
             )
     return found
 
@@ -111,7 +111,9 @@ def module_dependencies() -> dict[str, set[str]]:
             else:
                 if node.level:
                     base_parts = package_parts[: len(package_parts) - (node.level - 1)]
-                    base = ".".join([*base_parts, node.module] if node.module else base_parts)
+                    base = ".".join(
+                        [*base_parts, node.module] if node.module else base_parts
+                    )
                 else:
                     base = node.module or ""
                 candidates.append(base)
@@ -319,7 +321,9 @@ class AppRuntime:
             globals()["close_active_stream"] = engine.close_active_stream
             return True
         except Exception as e:
-            logger.exception("[runtime] code reload failed; keeping the running app alive")
+            logger.exception(
+                "[runtime] code reload failed; keeping the running app alive"
+            )
             self.studio.push_term_line(
                 f"[runtime] code reload failed ({e}); restored models and kept current UI/workers.\n",
                 "out",
@@ -346,17 +350,27 @@ class AppRuntime:
             widget.destroy()
 
         clock_module = sys.modules.get("source.shared.virtual_clock")
-        clock_cls = clock_module.VirtualClock if clock_module is not None else type(self.fake_clock)
+        clock_cls = (
+            clock_module.VirtualClock
+            if clock_module is not None
+            else type(self.fake_clock)
+        )
         self.fake_clock = clock_cls(start_hour=1, start_minute=15)
         new_studio_cls = ui_module.AICodingASMRStudio
         previous_studio_cls = type(old_studio)
         try:
-            self.studio = new_studio_cls(self.root, self.fake_clock, self.services.weather)
+            self.studio = new_studio_cls(
+                self.root, self.fake_clock, self.services.weather
+            )
             return True
         except Exception:
-            logger.exception("[runtime] failed to rebuild the studio UI after reload; trying previous UI class")
+            logger.exception(
+                "[runtime] failed to rebuild the studio UI after reload; trying previous UI class"
+            )
         try:
-            self.studio = previous_studio_cls(self.root, self.fake_clock, self.services.weather)
+            self.studio = previous_studio_cls(
+                self.root, self.fake_clock, self.services.weather
+            )
         except Exception:
             logger.exception("[runtime] previous UI class fallback also failed")
             return False
@@ -368,7 +382,9 @@ class AppRuntime:
             return False
         if threading.current_thread() is not threading.main_thread():
             # Tk widgets may only be touched on the main thread; enqueue a request.
-            logger.info("[runtime] reload requested from worker thread; queued for UI thread")
+            logger.info(
+                "[runtime] reload requested from worker thread; queued for UI thread"
+            )
             self.studio.push_reload_request()
             return True
 
@@ -381,7 +397,8 @@ class AppRuntime:
             if not self._stop_workers():
                 logger.warning("[runtime] workers did not stop in time; reload skipped")
                 self.studio.push_term_line(
-                    "[runtime] workers did not stop in time; reload skipped.\n", "out",
+                    "[runtime] workers did not stop in time; reload skipped.\n",
+                    "out",
                 )
                 return False
 
@@ -399,10 +416,13 @@ class AppRuntime:
             if rebuild_ok:
                 logger.info("[runtime] soft reload complete; models kept in memory")
                 self.studio.push_term_line(
-                    "[runtime] Reloaded from disk - models kept in memory.\n", "out",
+                    "[runtime] Reloaded from disk - models kept in memory.\n",
+                    "out",
                 )
             else:
-                logger.error("[runtime] UI rebuild failed; restarting workers on the available studio")
+                logger.error(
+                    "[runtime] UI rebuild failed; restarting workers on the available studio"
+                )
 
             if self.shutdown_event.is_set():
                 return False

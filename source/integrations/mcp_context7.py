@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 import asyncio
 import logging
 
@@ -18,7 +16,10 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
         command="npx",
         args=["-y", "@upstash/context7-mcp@latest"],
     )
-    async with stdio_client(server_params) as (read, write), ClientSession(read, write) as session:
+    async with (
+        stdio_client(server_params) as (read, write),
+        ClientSession(read, write) as session,
+    ):
         await session.initialize()
 
         # Bước 1: Tìm Library ID trên Context7
@@ -50,10 +51,13 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
         doc_first = docs_res.content[0] if docs_res.content else None
         return doc_first.text[:1200] if isinstance(doc_first, TextContent) else ""
 
+
 def fetch_context7_docs(library_name: str, topic: str) -> str:
     """Fetch Context7 docs synchronously from the AI Coding ASMR worker thread."""
     try:
-        return asyncio.run(asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0))
+        return asyncio.run(
+            asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0)
+        )
     except Exception as e:
         logger.warning("[mcp:context7] fetch failed (%s): %s", type(e).__name__, e)
         return ""

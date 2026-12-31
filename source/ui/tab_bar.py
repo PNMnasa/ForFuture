@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Top tab bar component with file tabs and status badges."""
+
 import tkinter as tk
 
 from source.ui.theme import file_icon
@@ -20,32 +20,48 @@ class TopTabBar:
         self.tabs_container.pack(side="left", fill="y")
 
         self.clock_badge = tk.Label(
-            self.frame, text=clock_text, font=("Consolas", 9),
-            bg="#121214", fg="#a1a1aa", padx=12,
+            self.frame,
+            text=clock_text,
+            font=("Consolas", 9),
+            bg="#121214",
+            fg="#a1a1aa",
+            padx=12,
         )
         self.clock_badge.pack(side="right")
 
         tk.Frame(self.frame, width=1, bg="#27272a").pack(side="right", fill="y", pady=8)
 
         self.weather_badge = tk.Label(
-            self.frame, text=weather_text, font=("Consolas", 9),
-            bg="#121214", fg="#BD93F9", padx=12,
+            self.frame,
+            text=weather_text,
+            font=("Consolas", 9),
+            bg="#121214",
+            fg="#BD93F9",
+            padx=12,
         )
         self.weather_badge.pack(side="right")
 
         tk.Frame(self.frame, width=1, bg="#27272a").pack(side="right", fill="y", pady=8)
 
         self.wpm_badge = tk.Label(
-            self.frame, text="⚡ 0 WPM", font=("Consolas", 9, "bold"),
-            bg="#121214", fg="#8BE9FD", padx=12,
+            self.frame,
+            text="⚡ 0 WPM",
+            font=("Consolas", 9, "bold"),
+            bg="#121214",
+            fg="#8BE9FD",
+            padx=12,
         )
         self.wpm_badge.pack(side="right")
 
         tk.Frame(self.frame, width=1, bg="#27272a").pack(side="right", fill="y", pady=8)
 
         self.role_badge = tk.Label(
-            self.frame, text="● @Coder: READY", font=("Consolas", 9, "bold"),
-            bg="#121214", fg="#50FA7B", padx=12,
+            self.frame,
+            text="● @Coder: READY",
+            font=("Consolas", 9, "bold"),
+            bg="#121214",
+            fg="#50FA7B",
+            padx=12,
         )
         self.role_badge.pack(side="right")
 
@@ -63,10 +79,13 @@ class TopTabBar:
                 font=("Segoe UI", 9, "bold" if is_active else "normal"),
                 bg="#1e1e24" if is_active else "#121214",
                 fg="#f4f4f5" if is_active else "#71717a",
-                padx=8, pady=8,
+                padx=8,
+                pady=8,
             )
             tab.pack(side="left")
-            tk.Frame(self.tabs_container, width=1, bg="#27272a").pack(side="left", fill="y")
+            tk.Frame(self.tabs_container, width=1, bg="#27272a").pack(
+                side="left", fill="y"
+            )
 
     def set_role(self, text: str, color: str) -> None:
         self.role_badge.config(text=text, fg=color)

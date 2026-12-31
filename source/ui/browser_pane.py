@@ -2,6 +2,7 @@
 
 
 """In-IDE browser lookup pane displaying @Coder's live web searches and loaded knowledge."""
+
 import tkinter as tk
 
 from source.integrations.browser_lookup import BrowserLookupResult, launch_firefox_url
@@ -85,13 +86,27 @@ class BrowserPane:
         sb.pack(side="right", fill="y")
         self.content.bind("<Key>", lambda _e: "break")
 
-        self.content.tag_configure("heading", foreground="#8BE9FD", font=("Segoe UI", 11, "bold"))
-        self.content.tag_configure("query", foreground="#F1FA8C", font=("Consolas", 10, "bold"))
-        self.content.tag_configure("title", foreground="#50FA7B", font=("Segoe UI", 10, "bold"))
-        self.content.tag_configure("url", foreground="#6272A4", font=("Consolas", 9, "underline"))
-        self.content.tag_configure("snippet", foreground="#d4d4d8", font=("Segoe UI", 9))
-        self.content.tag_configure("muted", foreground="#71717a", font=("Segoe UI", 9, "italic"))
-        self.content.tag_configure("preview", foreground="#f4f4f5", font=("Consolas", 10))
+        self.content.tag_configure(
+            "heading", foreground="#8BE9FD", font=("Segoe UI", 11, "bold")
+        )
+        self.content.tag_configure(
+            "query", foreground="#F1FA8C", font=("Consolas", 10, "bold")
+        )
+        self.content.tag_configure(
+            "title", foreground="#50FA7B", font=("Segoe UI", 10, "bold")
+        )
+        self.content.tag_configure(
+            "url", foreground="#6272A4", font=("Consolas", 9, "underline")
+        )
+        self.content.tag_configure(
+            "snippet", foreground="#d4d4d8", font=("Segoe UI", 9)
+        )
+        self.content.tag_configure(
+            "muted", foreground="#71717a", font=("Segoe UI", 9, "italic")
+        )
+        self.content.tag_configure(
+            "preview", foreground="#f4f4f5", font=("Consolas", 10)
+        )
 
         self._show_placeholder()
 
@@ -109,13 +124,15 @@ class BrowserPane:
         self.content.configure(state="disabled")
 
     def _show_placeholder(self) -> None:
-        self._set_text([
-            ("Browser Lookup Ready\n", "heading"),
-            (
-                "When @Coder starts a sprint, web lookup results and loaded reference knowledge appear here automatically.\n",
-                "muted",
-            ),
-        ])
+        self._set_text(
+            [
+                ("Browser Lookup Ready\n", "heading"),
+                (
+                    "When @Coder starts a sprint, web lookup results and loaded reference knowledge appear here automatically.\n",
+                    "muted",
+                ),
+            ]
+        )
 
     def clear(self) -> None:
         self.set_state("IDLE", "about:blank", "#a1a1aa")
@@ -128,11 +145,16 @@ class BrowserPane:
 
     def show_searching(self, query: str, url: str) -> None:
         self.set_state("SEARCHING", url, "#F1FA8C")
-        self._set_text([
-            ("Searching the web...\n", "heading"),
-            (f"Query: {query}\n\n", "query"),
-            ("Fetching results and loading reference knowledge for @Coder...\n", "muted"),
-        ])
+        self._set_text(
+            [
+                ("Searching the web...\n", "heading"),
+                (f"Query: {query}\n\n", "query"),
+                (
+                    "Fetching results and loading reference knowledge for @Coder...\n",
+                    "muted",
+                ),
+            ]
+        )
 
     def show_results(
         self,
@@ -142,11 +164,16 @@ class BrowserPane:
     ) -> None:
         if not results:
             self.set_state("OFFLINE", self.url_var.get(), "#FF5555")
-            self._set_text([
-                ("No Browser Results\n", "heading"),
-                (f"Query: {query}\n\n", "query"),
-                ("Web lookup returned no results (offline or blocked). Continuing with available knowledge.\n", "muted"),
-            ])
+            self._set_text(
+                [
+                    ("No Browser Results\n", "heading"),
+                    (f"Query: {query}\n\n", "query"),
+                    (
+                        "Web lookup returned no results (offline or blocked). Continuing with available knowledge.\n",
+                        "muted",
+                    ),
+                ]
+            )
             return
 
         self.set_state("LOADED", results[0].url, "#50FA7B")

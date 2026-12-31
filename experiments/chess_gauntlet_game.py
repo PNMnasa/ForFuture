@@ -1,11 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 # pyright: reportPrivateUsage=false
 """Unified wrapper over python-chess and the fallback board."""
+
 from typing import Any, ClassVar
 
 if __package__:
@@ -130,8 +129,16 @@ class ChessGameWrapper:
                 outcome = self.board.outcome()
                 if outcome and outcome.winner is not None:
                     winner = "White" if outcome.winner == chess.WHITE else "Black"
-                    return True, winner, f"Chiếu bí! {winner} thắng ({outcome.termination.name})!"
-                return True, "Draw", f"Hòa ({outcome.termination.name if outcome else 'Draw'})!"
+                    return (
+                        True,
+                        winner,
+                        f"Chiếu bí! {winner} thắng ({outcome.termination.name})!",
+                    )
+                return (
+                    True,
+                    "Draw",
+                    f"Hòa ({outcome.termination.name if outcome else 'Draw'})!",
+                )
             return False, None, ""
         return self.board.is_game_over()
 
@@ -140,7 +147,9 @@ class ChessGameWrapper:
             lines = ["  +------------------------+"]
             for rank in range(7, -1, -1):
                 cells = [
-                    self.UNICODE_MAP[p.symbol()] if (p := self.board.piece_at(chess.square(file, rank))) else "·"
+                    self.UNICODE_MAP[p.symbol()]
+                    if (p := self.board.piece_at(chess.square(file, rank)))
+                    else "·"
                     for file in range(8)
                 ]
                 lines.append(f"{rank + 1} | {' '.join(cells)} |")

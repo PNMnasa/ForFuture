@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 # pyright: reportMissingImports=false, reportImplicitRelativeImport=false
 """Diagnostic report runner for the Vietnamese tokenizer experiment."""
+
 import re
 import unicodedata
 from pathlib import Path
@@ -20,20 +20,37 @@ def strip_word_hyphens(text: str) -> str:
     return re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", " ", nfc)
 
 
-def _append_case(lines: list[str], label: str, text: str, is_hyphenated: bool, tok: VietnameseTokenizer, stats: dict[str, int]) -> None:
+def _append_case(
+    lines: list[str],
+    label: str,
+    text: str,
+    is_hyphenated: bool,
+    tok: VietnameseTokenizer,
+    stats: dict[str, int],
+) -> None:
     lines.append(f"[{label}] input: {text!r}")
     try:
         result = tok.encode(text, hyphenated_input=is_hyphenated)
         lines.append(f"  tokens        : {result.tokens}")
         lines.append(f"  ids           : {result.ids}")
-        lines.append(f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}")
-        lines.append(f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}")
+        lines.append(
+            f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}"
+        )
+        lines.append(
+            f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}"
+        )
     except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
 
-def _append_roundtrip(lines: list[str], index: int, text: str, tok: VietnameseTokenizer, stats: dict[str, int]) -> None:
+def _append_roundtrip(
+    lines: list[str],
+    index: int,
+    text: str,
+    tok: VietnameseTokenizer,
+    stats: dict[str, int],
+) -> None:
     lines.append(f"[extra #{index:02d}] input: {text!r}")
     try:
         norm_text = tok.normalize(text)
@@ -57,21 +74,40 @@ def _append_roundtrip(lines: list[str], index: int, text: str, tok: VietnameseTo
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
 
-def _append_plain_case(lines: list[str], index: int, text: str, tok: VietnameseTokenizer, stats: dict[str, int]) -> None:
+def _append_plain_case(
+    lines: list[str],
+    index: int,
+    text: str,
+    tok: VietnameseTokenizer,
+    stats: dict[str, int],
+) -> None:
     plain_text = strip_word_hyphens(text)
     lines.append(f"[extra #{index:02d}] plain: {plain_text!r}")
     try:
         result = tok.encode(plain_text, hyphenated_input=False)
         lines.append(f"  tokens        : {result.tokens}")
-        lines.append(f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}")
-        lines.append(f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}")
+        lines.append(
+            f"  decode (space): {tok.decode(result.ids, restore_hyphen=False)!r}"
+        )
+        lines.append(
+            f"  decode (hy)   : {tok.decode(result.ids, restore_hyphen=True)!r}"
+        )
     except Exception as e:
         stats["error"] += 1
         lines.append(f"  [ERROR] {type(e).__name__}: {e}")
 
 
-def _append_tone_check(lines: list[str], tok_old: VietnameseTokenizer, tok_new: VietnameseTokenizer, text: str, index: int, stats: dict[str, int]) -> None:
-    lines.append(f"[extra #{index:02d}] is_nfc={unicodedata.is_normalized('NFC', text)} | input: {text!r}")
+def _append_tone_check(
+    lines: list[str],
+    tok_old: VietnameseTokenizer,
+    tok_new: VietnameseTokenizer,
+    text: str,
+    index: int,
+    stats: dict[str, int],
+) -> None:
+    lines.append(
+        f"[extra #{index:02d}] is_nfc={unicodedata.is_normalized('NFC', text)} | input: {text!r}"
+    )
     try:
         old_norm = tok_old.normalize(text)
         new_norm = tok_new.normalize(text)
@@ -163,7 +199,6 @@ def main() -> None:
         "Cả nhóm ngồi quanh cái bàn-gỗ để bàn-bạc kế-hoạch.",
         "Cửa-hàng bán hàng-hóa rất đắt-hàng nhưng cũng hay bị trả-hàng.",
         "Năm 2026, tôi năm nay đã nghỉ-việc và chỉ nằm ở nhà-trọ.",
-
         # 2. Quy tắc đặt dấu thanh (kiểu cũ vs kiểu mới) & từ vay mượn (giống câu 3)
         "Họa-sĩ vẽ hoa-quả ở tòa-nhà cạnh bệnh-viện.",
         "Hoạ-sĩ ngồi trên toà-nhà uống trà-sữa và ăn bánh-mì.",
@@ -173,7 +208,6 @@ def main() -> None:
         "Quí-tộc thời-xưa sống khoẻ-mạnh trong lâu-đài lộng-lẫy.",
         "Sáng nay trời se-lạnh, tôi nghe ra-đi-ô, kéo va-li ra ga bắt xe-buýt.",
         "Chuyến bay từ Pa-ri về Hà-Nội bị hoãn do thời-tiết xấu.",
-
         # 3. Dấu thanh hỏi/ngã, phụ âm đ/Đ, gi, qu, y/i & nguyên âm khó (giống câu 4)
         "Đường-đời dằng-dặc, giữ vững lập-trường và đạo-đức.",
         "Gìn-giữ giá-trị truyền-thống, giải-quyết vấn-đề quy-hoạch đô-thị.",
@@ -181,19 +215,16 @@ def main() -> None:
         "Kỹ-sư xử-lý lỗi kỹ-thuật, cập-nhật tỷ-lệ và kiểm-tra lí-thuyết.",
         "Mưa phùn lất-phất trên những thửa ruộng bậc-thang vùng Tây-Bắc.",
         "Y-tá kiểm-tra y-tế cho người-bệnh tại viện-y-học.",
-
         # 4. Từ láy & từ ghép nhiều âm tiết (3-4 tiếng)
         "Lá cây xào-xạc rơi lác-đác trên con-đường quanh-co, vắng-vẻ.",
         "Cán-bộ công-nhân-viên nghiêm-túc chấp-hành nội-quy công-ty.",
         "Chậm-chạp, lóng-ngóng nhưng vẫn chăm-chỉ học-tập không ngừng-nghỉ.",
-
         # 5. Số, ngày tháng, dấu câu, từ viết tắt & xen kẽ tiếng Anh (code-switching)
         "Ngày 17/12/2026, công-ty giảm-giá 50% cho đơn-hàng từ 500.000đ.",
         "TP.HCM đẩy-mạnh chuyển-đổi số trong lĩnh-vực AI và dữ-liệu lớn (Big Data).",
         "Sáng họp online qua Zoom, chiều đi review code với team-dev.",
         "Liên-hệ: 0901-234-567 hoặc test@example.com trước 17h30.",
         "Ồ! Thật không-thể tin-nổi... Giá-vàng lại tăng-vọt rồi à?!!!",
-
         # 6. Edge cases: chuỗi rỗng, khoảng trắng, viết hoa/thường, gạch nối nhiễu, Unicode NFD
         "",
         "   ",

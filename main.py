@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Entry point for the AI Coding ASMR Studio."""
+
 import logging
 import sys
 import tkinter as tk

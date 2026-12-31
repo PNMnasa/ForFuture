@@ -14,6 +14,3 @@ ckpt = torch.load(ckpt_dir / "model.pt", map_location=device, weights_only=True)
 
 model = MiniGPT(ModelConfig(**ckpt["config"])).to(device)
 model.load_state_dict(ckpt["model_state_dict"])
-
-
-

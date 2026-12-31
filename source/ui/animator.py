@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Shared tween engine for Tk UI animations (main-thread only, single `after` loop)."""
+
 import contextlib
 import time
 import tkinter as tk
@@ -44,8 +43,8 @@ def lerp_color(hex_a: str, hex_b: str, t: float) -> str:
         return hex_b
     channels = []
     for i in (0, 2, 4):
-        ca = int(a[i:i + 2], 16)
-        cb = int(b[i:i + 2], 16)
+        ca = int(a[i : i + 2], 16)
+        cb = int(b[i : i + 2], 16)
         channels.append(round(ca + (cb - ca) * t))
     return "#{:02x}{:02x}{:02x}".format(*channels)
 
@@ -89,7 +88,9 @@ class Animator:
             if on_done:
                 on_done()
             return
-        self._tweens[key] = _Tween(self._clock(), duration_ms / 1000.0, easing, on_update, on_done)
+        self._tweens[key] = _Tween(
+            self._clock(), duration_ms / 1000.0, easing, on_update, on_done
+        )
         on_update(0.0)
         if self._timer is None:
             self._timer = self.root.after(TICK_MS, self._tick)

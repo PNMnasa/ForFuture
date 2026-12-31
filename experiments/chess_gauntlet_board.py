@@ -1,16 +1,26 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Fallback chess board rules used when python-chess is unavailable."""
+
 from typing import ClassVar
 
 
 class MiniChessBoard:
     UNICODE_MAP: ClassVar[dict[str, str]] = {
-        "P": "♙", "N": "♘", "B": "♗", "R": "♖", "Q": "♕", "K": "♔",
-        "p": "♟", "n": "♞", "b": "♝", "r": "♜", "q": "♛", "k": "♚", ".": "·",
+        "P": "♙",
+        "N": "♘",
+        "B": "♗",
+        "R": "♖",
+        "Q": "♕",
+        "K": "♔",
+        "p": "♟",
+        "n": "♞",
+        "b": "♝",
+        "r": "♜",
+        "q": "♛",
+        "k": "♚",
+        ".": "·",
     }
 
     def __init__(self) -> None:
@@ -41,7 +51,9 @@ class MiniChessBoard:
     def coords_to_uci(self, r1: int, c1: int, r2: int, c2: int) -> str:
         return f"{chr(ord('a') + c1)}{8 - r1}{chr(ord('a') + c2)}{8 - r2}"
 
-    def _pseudo_moves_for_side(self, board_grid: list[list[str]], side: str) -> list[tuple[int, int, int, int]]:
+    def _pseudo_moves_for_side(
+        self, board_grid: list[list[str]], side: str
+    ) -> list[tuple[int, int, int, int]]:
         moves: list[tuple[int, int, int, int]] = []
         enemy = "black" if side == "white" else "white"
 
@@ -60,12 +72,29 @@ class MiniChessBoard:
                             moves.append((r, c, r + 2 * step, c))
                     for dc in (-1, 1):
                         nr, nc = r + step, c + dc
-                        if 0 <= nr < 8 and 0 <= nc < 8 and self.is_side_piece(board_grid[nr][nc], enemy):
+                        if (
+                            0 <= nr < 8
+                            and 0 <= nc < 8
+                            and self.is_side_piece(board_grid[nr][nc], enemy)
+                        ):
                             moves.append((r, c, nr, nc))
                 elif pt == "N":
-                    for dr, dc in ((-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)):
+                    for dr, dc in (
+                        (-2, -1),
+                        (-2, 1),
+                        (-1, -2),
+                        (-1, 2),
+                        (1, -2),
+                        (1, 2),
+                        (2, -1),
+                        (2, 1),
+                    ):
                         nr, nc = r + dr, c + dc
-                        if 0 <= nr < 8 and 0 <= nc < 8 and not self.is_side_piece(board_grid[nr][nc], side):
+                        if (
+                            0 <= nr < 8
+                            and 0 <= nc < 8
+                            and not self.is_side_piece(board_grid[nr][nc], side)
+                        ):
                             moves.append((r, c, nr, nc))
                 elif pt in ("B", "R", "Q"):
                     dirs: list[tuple[int, int]] = []
@@ -90,7 +119,11 @@ class MiniChessBoard:
                             if dr == 0 and dc == 0:
                                 continue
                             nr, nc = r + dr, c + dc
-                            if 0 <= nr < 8 and 0 <= nc < 8 and not self.is_side_piece(board_grid[nr][nc], side):
+                            if (
+                                0 <= nr < 8
+                                and 0 <= nc < 8
+                                and not self.is_side_piece(board_grid[nr][nc], side)
+                            ):
                                 moves.append((r, c, nr, nc))
         return moves
 

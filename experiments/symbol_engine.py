@@ -1,9 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
 import json
 import re
 from pathlib import Path
@@ -39,7 +36,9 @@ DEFAULT_ELEMENTS_NAME: dict[str, str] = {
 }
 
 
-def load_symbol_table(elements_path: str | Path | None = None) -> dict[str, dict[str, str]]:
+def load_symbol_table(
+    elements_path: str | Path | None = None,
+) -> dict[str, dict[str, str]]:
     """Nạp bảng tra cho các symbol. Nếu có file JSON riêng thì ưu tiên file đó."""
     if elements_path is not None and Path(elements_path).is_file():
         elements = json.loads(Path(elements_path).read_text(encoding="utf-8"))
@@ -48,7 +47,9 @@ def load_symbol_table(elements_path: str | Path | None = None) -> dict[str, dict
     return {"[NameOf]": elements}
 
 
-def register_symbols(tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS) -> dict[str, int]:
+def register_symbols(
+    tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS
+) -> dict[str, int]:
     """Đăng ký special token symbol vào VietnameseTokenizer sau khi gọi tok.fit()."""
     symbol_ids: dict[str, int] = {}
     next_id = max(tok.token_to_id.values(), default=-1) + 1
@@ -63,7 +64,9 @@ def register_symbols(tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS) -> dict
     return symbol_ids
 
 
-def get_symbol_id_map(tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS) -> dict[int, str]:
+def get_symbol_id_map(
+    tok: Any, symbols: tuple[str, ...] = SYMBOL_TOKENS
+) -> dict[int, str]:
     return {tok.token_to_id[s]: s for s in symbols if s in tok.token_to_id}
 
 
@@ -146,7 +149,9 @@ def encode_with_symbol_mask(
         sym, arg = m.group(1), m.group(2)
         sym_id = tok.token_to_id[sym]
         arg_ids = tok.encode(
-            arg.strip(), hyphenated_input=hyphenated_input, add_special_tokens=False,
+            arg.strip(),
+            hyphenated_input=hyphenated_input,
+            add_special_tokens=False,
         ).ids
         ids.append(sym_id)
         mask.append(1)

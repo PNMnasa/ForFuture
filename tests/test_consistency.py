@@ -1,11 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
 # pyright: reportPrivateUsage=false
 import os
 import sys
@@ -95,8 +90,12 @@ def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRu
 
 
 class TestOAuthBridgeFallback(unittest.TestCase):
-    def _manager_with_session(self, tmp: str, platform: str, token: str) -> AccountManager:
-        with patch("source.integrations.account_manager._try_import_keyring", return_value=None):
+    def _manager_with_session(
+        self, tmp: str, platform: str, token: str
+    ) -> AccountManager:
+        with patch(
+            "source.integrations.account_manager._try_import_keyring", return_value=None
+        ):
             store = SessionStore(fallback_path=Path(tmp) / "manager_sessions.json")
         manager = AccountManager(store=store, config_path=None)
         store.save(_session(platform, token))
@@ -138,7 +137,9 @@ class TestOAuthBridgeFallback(unittest.TestCase):
     def test_stream_chat_uses_youtube_oauth_when_api_key_blank(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "youtube", "oauth-yt")
-            with patch.dict(os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True):
+            with patch.dict(
+                os.environ, {"YOUTUBE_LIVE_CHAT_ID": "live-chat"}, clear=True
+            ):
                 reader = StreamChatReader(account_manager=manager)
                 assert reader.active_platforms() == ["youtube"]
                 assert reader._youtube_api_token() == "oauth-yt"
@@ -154,7 +155,9 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         assert resolve_access_token(None, "x") == ""
         with tempfile.TemporaryDirectory() as tmp:
             manager = self._manager_with_session(tmp, "x", "token")
-            with patch.object(manager, "get_valid_access_token", side_effect=RuntimeError("expired")):
+            with patch.object(
+                manager, "get_valid_access_token", side_effect=RuntimeError("expired")
+            ):
                 assert resolve_access_token(manager, "x") == ""
 
 
@@ -196,12 +199,18 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         position = {name: index for index, name in enumerate(MODULE_ORDER)}
         for module, deps in module_dependencies().items():
             for dep in deps:
-                assert position[dep] < position[module], f"{dep} must reload before {module}"
+                assert position[dep] < position[module], (
+                    f"{dep} must reload before {module}"
+                )
 
     def test_module_order_is_derived_not_hardcoded(self) -> None:
         assert discover_module_order() == MODULE_ORDER
-        assert MODULE_ORDER.index("source.core.editor_stream") < MODULE_ORDER.index("source.core.ai_engine")
-        assert MODULE_ORDER.index("source.context") < MODULE_ORDER.index("source.core.lounge_worker")
+        assert MODULE_ORDER.index("source.core.editor_stream") < MODULE_ORDER.index(
+            "source.core.ai_engine"
+        )
+        assert MODULE_ORDER.index("source.context") < MODULE_ORDER.index(
+            "source.core.lounge_worker"
+        )
 
     def test_non_main_thread_reload_is_marshalled_to_ui_queue(self) -> None:
         studio = _DummyStudio()
@@ -227,7 +236,10 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         fake_llm.chat_llm = sentinel_chat
         with (
             patch.dict(sys.modules, {"source.core.llm_engine": fake_llm}),
-            patch("source.runtime.importlib.reload", side_effect=RuntimeError("syntax error")),
+            patch(
+                "source.runtime.importlib.reload",
+                side_effect=RuntimeError("syntax error"),
+            ),
         ):
             assert not runtime._reload_code()
         assert fake_llm.code_llm is sentinel_code
@@ -246,7 +258,14 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             ),
         )
         runtime.refresh_integrations()
-        assert events == ["stop:stream", "start:stream", "stop:x", "start:x", "stop:github", "start:github"]
+        assert events == [
+            "stop:stream",
+            "start:stream",
+            "stop:x",
+            "start:x",
+            "stop:github",
+            "start:github",
+        ]
 
     def test_reload_restarts_integrations_and_workers_after_rebuild(self) -> None:
         studio = _DummyStudio()
@@ -261,16 +280,46 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             return _side_effect
 
         with (
-            patch.object(runtime, "_stop_workers", side_effect=record("stop_workers", True)),
-            patch.object(runtime, "_stop_integrations", side_effect=record("stop_integrations", True)),
-            patch.object(runtime, "_reload_code", side_effect=record("reload_code", True)),
-            patch.object(runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)),
-            patch.object(runtime, "_start_integrations", side_effect=record("start_integrations", True)),
-            patch.object(runtime, "_start_coding_locked", side_effect=record("start_coding", True)),
-            patch.object(runtime, "_start_lounge_locked", side_effect=record("start_lounge", True)),
+            patch.object(
+                runtime, "_stop_workers", side_effect=record("stop_workers", True)
+            ),
+            patch.object(
+                runtime,
+                "_stop_integrations",
+                side_effect=record("stop_integrations", True),
+            ),
+            patch.object(
+                runtime, "_reload_code", side_effect=record("reload_code", True)
+            ),
+            patch.object(
+                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)
+            ),
+            patch.object(
+                runtime,
+                "_start_integrations",
+                side_effect=record("start_integrations", True),
+            ),
+            patch.object(
+                runtime,
+                "_start_coding_locked",
+                side_effect=record("start_coding", True),
+            ),
+            patch.object(
+                runtime,
+                "_start_lounge_locked",
+                side_effect=record("start_lounge", True),
+            ),
         ):
             assert runtime.reload()
-        assert events == ["stop_workers", "stop_integrations", "reload_code", "rebuild_ui", "start_integrations", "start_coding", "start_lounge"]
+        assert events == [
+            "stop_workers",
+            "stop_integrations",
+            "reload_code",
+            "rebuild_ui",
+            "start_integrations",
+            "start_coding",
+            "start_lounge",
+        ]
 
     def test_reload_failure_restarts_existing_integrations_and_workers(self) -> None:
         studio = _DummyStudio()
@@ -285,16 +334,45 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
             return _side_effect
 
         with (
-            patch.object(runtime, "_stop_workers", side_effect=record("stop_workers", True)),
-            patch.object(runtime, "_stop_integrations", side_effect=record("stop_integrations", True)),
-            patch.object(runtime, "_reload_code", side_effect=record("reload_code", False)),
-            patch.object(runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)),
-            patch.object(runtime, "_start_integrations", side_effect=record("start_integrations", True)),
-            patch.object(runtime, "_start_coding_locked", side_effect=record("start_coding", True)),
-            patch.object(runtime, "_start_lounge_locked", side_effect=record("start_lounge", True)),
+            patch.object(
+                runtime, "_stop_workers", side_effect=record("stop_workers", True)
+            ),
+            patch.object(
+                runtime,
+                "_stop_integrations",
+                side_effect=record("stop_integrations", True),
+            ),
+            patch.object(
+                runtime, "_reload_code", side_effect=record("reload_code", False)
+            ),
+            patch.object(
+                runtime, "_rebuild_ui", side_effect=record("rebuild_ui", True)
+            ),
+            patch.object(
+                runtime,
+                "_start_integrations",
+                side_effect=record("start_integrations", True),
+            ),
+            patch.object(
+                runtime,
+                "_start_coding_locked",
+                side_effect=record("start_coding", True),
+            ),
+            patch.object(
+                runtime,
+                "_start_lounge_locked",
+                side_effect=record("start_lounge", True),
+            ),
         ):
             assert not runtime.reload()
-        assert events == ["stop_workers", "stop_integrations", "reload_code", "start_integrations", "start_coding", "start_lounge"]
+        assert events == [
+            "stop_workers",
+            "stop_integrations",
+            "reload_code",
+            "start_integrations",
+            "start_coding",
+            "start_lounge",
+        ]
 
 
 if __name__ == "__main__":

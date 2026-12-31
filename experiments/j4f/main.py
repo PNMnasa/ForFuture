@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportDeprecated=false
 import msvcrt
 import os
@@ -13,18 +11,24 @@ import sys
 import time
 
 DANH_SACH_LIB = [
-    name for name in (set(sys.builtin_module_names) | {m.name for m in pkgutil.iter_modules()})
+    name
+    for name in (
+        set(sys.builtin_module_names) | {m.name for m in pkgutil.iter_modules()}
+    )
     if not name.startswith("_")
 ]
+
 
 def co_dong_toan_so(chuoi: str) -> bool:
     # Lưu ý: "".isdigit() trả về False nên dòng trống sẽ tự động bị bỏ qua
     return any(dong.isdigit() for dong in chuoi.split("\n"))
 
+
 def clear_console() -> None:
     # 'nt' là Windows -> dùng 'cls'
     # Còn lại (macOS, Linux) -> dùng 'clear'
     os.system("cls" if os.name == "nt" else "clear")
+
 
 def tao_chuoi_ngau_nhien(do_dai: int = 100) -> str:
     ky_tu = string.ascii_letters + string.digits + string.punctuation + " \n"
@@ -32,7 +36,9 @@ def tao_chuoi_ngau_nhien(do_dai: int = 100) -> str:
     ket_qua = ""
 
     while len(ket_qua) < do_dai:
-        if ket_qua.endswith(("import", "from", "def", "class", "return", "for", "as", "is")):
+        if ket_qua.endswith(
+            ("import", "from", "def", "class", "return", "for", "as", "is")
+        ):
             ket_qua += " "
         elif ket_qua.endswith(("import ", "from ")):
             # Chèn thẳng tên 1 lib có thật trên máy
@@ -43,7 +49,6 @@ def tao_chuoi_ngau_nhien(do_dai: int = 100) -> str:
             ket_qua += random.choice(ky_tu)
 
     return ket_qua
-
 
 
 tong_vong_lap = 0
@@ -82,4 +87,3 @@ while True:
 
         count = 0
         start_time = current_time
-

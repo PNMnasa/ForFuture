@@ -5,6 +5,7 @@
 Delegates to source.script_audit.cli.main() after ensuring the package
 is importable from the repository root.
 """
+
 import sys
 from pathlib import Path
 

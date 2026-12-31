@@ -1,9 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
 import importlib
 import json
 import logging
@@ -30,7 +27,9 @@ def _optional_module(name: str) -> ModuleType | None:
     try:
         return importlib.import_module(name)
     except (ImportError, OSError) as exc:
-        logger.warning("[typing_sound] optional dependency %s unavailable: %s", name, exc)
+        logger.warning(
+            "[typing_sound] optional dependency %s unavailable: %s", name, exc
+        )
         return None
 
 
@@ -39,16 +38,53 @@ sd: _sd | None = _optional_module("sounddevice")  # type: ignore[assignment]
 sf: _sf | None = _optional_module("soundfile")  # type: ignore[assignment]
 
 CHAR_MAP = {
-    " ": "Space", "\n": "Enter", "\r": "Enter", "\t": "Tab", "\b": "Backspace",
-    "`": "Backquote", "~": "Backquote",
-    "1": "Digit1", "!": "Digit1", "2": "Digit2", "@": "Digit2", "3": "Digit3", "#": "Digit3",
-    "4": "Digit4", "$": "Digit4", "5": "Digit5", "%": "Digit5", "6": "Digit6", "^": "Digit6",
-    "7": "Digit7", "&": "Digit7", "8": "Digit8", "*": "Digit8", "9": "Digit9", "(": "Digit9",
-    "0": "Digit0", ")": "Digit0", "-": "Minus", "_": "Minus", "=": "Equal", "+": "Equal",
-    "[": "BracketLeft", "{": "BracketLeft", "]": "BracketRight", "}": "BracketRight",
-    "\\": "Backslash", "|": "Backslash", ";": "Semicolon", ":": "Semicolon",
-    "'": "Quote", '"': "Quote", ",": "Comma", "<": "Comma", ".": "Period", ">": "Period",
-    "/": "Slash", "?": "Slash",
+    " ": "Space",
+    "\n": "Enter",
+    "\r": "Enter",
+    "\t": "Tab",
+    "\b": "Backspace",
+    "`": "Backquote",
+    "~": "Backquote",
+    "1": "Digit1",
+    "!": "Digit1",
+    "2": "Digit2",
+    "@": "Digit2",
+    "3": "Digit3",
+    "#": "Digit3",
+    "4": "Digit4",
+    "$": "Digit4",
+    "5": "Digit5",
+    "%": "Digit5",
+    "6": "Digit6",
+    "^": "Digit6",
+    "7": "Digit7",
+    "&": "Digit7",
+    "8": "Digit8",
+    "*": "Digit8",
+    "9": "Digit9",
+    "(": "Digit9",
+    "0": "Digit0",
+    ")": "Digit0",
+    "-": "Minus",
+    "_": "Minus",
+    "=": "Equal",
+    "+": "Equal",
+    "[": "BracketLeft",
+    "{": "BracketLeft",
+    "]": "BracketRight",
+    "}": "BracketRight",
+    "\\": "Backslash",
+    "|": "Backslash",
+    ";": "Semicolon",
+    ":": "Semicolon",
+    "'": "Quote",
+    '"': "Quote",
+    ",": "Comma",
+    "<": "Comma",
+    ".": "Period",
+    ">": "Period",
+    "/": "Slash",
+    "?": "Slash",
 }
 CHAR_MAP.update({chr(c): f"Key{chr(c).upper()}" for c in range(ord("a"), ord("z") + 1)})
 
@@ -56,7 +92,9 @@ CHAR_MAP.update({chr(c): f"Key{chr(c).upper()}" for c in range(ord("a"), ord("z"
 class AITypingSound:
     """Bộ phát tiếng gõ phím an toàn, tương thích mọi card âm thanh."""
 
-    def __init__(self, json_path: str, wav_path: str | None = None, volume: float = 0.8) -> None:
+    def __init__(
+        self, json_path: str, wav_path: str | None = None, volume: float = 0.8
+    ) -> None:
         self.volume = volume
         self.cmd_queue: queue.SimpleQueue[tuple[_np.ndarray, int]] = queue.SimpleQueue()  # type: ignore[explicit-any]
         self.voices: list[_np.ndarray | None] = [None] * 16  # type: ignore[explicit-any]
@@ -81,7 +119,11 @@ class AITypingSound:
                 config = json.load(f)
 
             if wav_path is None:
-                sound_name = config.get("audio_file") or config.get("sound") or "concatenated_audio.wav"
+                sound_name = (
+                    config.get("audio_file")
+                    or config.get("sound")
+                    or "concatenated_audio.wav"
+                )
                 wav_path = str(Path(json_path).absolute().parent / sound_name)
 
             data, sr = _sf.read(wav_path, dtype="float32", always_2d=True)
@@ -89,8 +131,10 @@ class AITypingSound:
 
             # Thử mở stream với sample rate gốc; nếu thiết bị không hỗ trợ thì lấy sample rate mặc định của máy
             try:
-                _sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
-            except (_sd.PortAudioError, ValueError):
+                _sd.check_output_settings(
+                    samplerate=sr, channels=channels, dtype="float32"
+                )
+            except _sd.PortAudioError, ValueError:
                 dev_info = _sd.query_devices(kind="output")
                 target_sr = int(dev_info["default_samplerate"])
                 channels = max(1, min(channels, int(dev_info["max_output_channels"])))
@@ -101,9 +145,15 @@ class AITypingSound:
                 new_len = max(1, int(old_len * target_sr / sr))
                 old_idx = _np.linspace(0, old_len - 1, old_len)
                 new_idx = _np.linspace(0, old_len - 1, new_len)
-                data = _np.column_stack([_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]).astype(_np.float32)
+                data = _np.column_stack(
+                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)]
+                ).astype(_np.float32)
                 sr = target_sr
-                logger.info("[typing_sound] resampled key sounds to %d Hz (%d channel(s))", sr, channels)
+                logger.info(
+                    "[typing_sound] resampled key sounds to %d Hz (%d channel(s))",
+                    sr,
+                    channels,
+                )
 
             all_clips: list[_np.ndarray] = []
             for key_name, item in config.get("definitions", {}).items():
@@ -146,7 +196,11 @@ class AITypingSound:
             self.fallback_list = ()
 
     def _callback(  # type: ignore[explicit-any]
-        self, outdata: _np.ndarray, frames: int, _time_info: object, _status: object,
+        self,
+        outdata: _np.ndarray,
+        frames: int,
+        _time_info: object,
+        _status: object,
     ) -> None:
         outdata.fill(0)
         while not self.cmd_queue.empty():
@@ -180,7 +234,7 @@ class AITypingSound:
                 self.voices[i] = None
                 continue
             n = min(frames - skip, available)
-            outdata[skip:skip + n] += clip[src_start:src_start + n] * vol
+            outdata[skip : skip + n] += clip[src_start : src_start + n] * vol
             new_pos = pos + skip + n
             if new_pos >= len(clip):
                 self.voices[i] = None
@@ -193,7 +247,12 @@ class AITypingSound:
 
     def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
-        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:
+        if (
+            not ch
+            or self.volume <= 0.01
+            or not self.fallback_list
+            or self.stream is None
+        ):
             return
 
         needs_shift = ch.isupper() or ch in self.SHIFT_CHARS
@@ -203,7 +262,11 @@ class AITypingSound:
                 self.cmd_queue.put_nowait((random.choice(shift_clips), 0))
 
         code = CHAR_MAP.get(ch.lower())
-        clips = self.key_slices.get(code, self.fallback_list) if code is not None else self.fallback_list
+        clips = (
+            self.key_slices.get(code, self.fallback_list)
+            if code is not None
+            else self.fallback_list
+        )
         clip = clips[0] if len(clips) == 1 else random.choice(clips)
         # Delay main key slightly after ShiftLeft so both sounds do not stack.
         delay = int(0.025 * self.sample_rate) if needs_shift else 0

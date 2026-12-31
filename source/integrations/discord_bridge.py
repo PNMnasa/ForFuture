@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Minimal Discord REST API integration using Python stdlib only.
 
 Configured entirely through environment variables so nothing runs unless set:
@@ -14,6 +13,7 @@ Configured entirely through environment variables so nothing runs unless set:
                                Falls back to DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID
                                when DISCORD_WEBHOOK_URL is unset.
 """
+
 import contextlib
 import json
 import logging
@@ -61,7 +61,9 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _MAX_MESSAGE_LEN = 2000
 
 
-def _parse_messages(messages: list[dict[str, Any]], seen_ids: set[str]) -> tuple[list[ChatMessage], str]:
+def _parse_messages(
+    messages: list[dict[str, Any]], seen_ids: set[str]
+) -> tuple[list[ChatMessage], str]:
     """Return unseen non-bot messages oldest-first and the newest message ID."""
     parsed: list[ChatMessage] = []
     newest_id = ""
@@ -79,7 +81,12 @@ def _parse_messages(messages: list[dict[str, Any]], seen_ids: set[str]) -> tuple
         author_obj = item.get("author") or {}
         if author_obj.get("bot"):
             continue
-        author = str(author_obj.get("global_name") or author_obj.get("username") or "").strip() or "discord"
+        author = (
+            str(
+                author_obj.get("global_name") or author_obj.get("username") or ""
+            ).strip()
+            or "discord"
+        )
         content = str(item.get("content", "")).strip()[:240]
         if not content:
             continue
@@ -215,11 +222,15 @@ class DiscordBridge:
         first_poll = True
         while not stop_event.is_set():
             try:
-                req = urllib.request.Request(self._build_read_url(), headers=self._bot_headers())
+                req = urllib.request.Request(
+                    self._build_read_url(), headers=self._bot_headers()
+                )
                 with _safe_urlopen(req, 10.0) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
 
-                messages, newest_id = _parse_messages(data if isinstance(data, list) else [], self._seen_ids)
+                messages, newest_id = _parse_messages(
+                    data if isinstance(data, list) else [], self._seen_ids
+                )
                 if newest_id:
                     self._last_message_id = newest_id
                 if len(self._seen_ids) > 500:

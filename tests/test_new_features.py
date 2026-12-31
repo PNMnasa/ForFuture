@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 import base64
 import hashlib
 import os
@@ -19,10 +17,14 @@ class TestStudioMemory(unittest.TestCase):
     def test_facts_crud_and_context(self) -> None:
         with StudioMemory(db_path=":memory:", enabled=True) as mem:
             assert mem.remember_fact("theme", "dracula", category="ui")
-            assert mem.remember_fact("sprint:demo", "abc1234 - demo app", category="sprint")
+            assert mem.remember_fact(
+                "sprint:demo", "abc1234 - demo app", category="sprint"
+            )
             facts = mem.recall_facts(limit=10)
             assert len(facts) == 2
-            assert mem.recall_facts(category="ui") == [{"key": "theme", "value": "dracula", "category": "ui"}]
+            assert mem.recall_facts(category="ui") == [
+                {"key": "theme", "value": "dracula", "category": "ui"}
+            ]
             assert "theme: dracula" in mem.build_context_snippet()
             assert mem.delete_fact("theme")
             assert not mem.delete_fact("missing")
@@ -62,12 +64,19 @@ class TestVoiceVisionOBS(unittest.TestCase):
 
     def test_obs_auth_sha256_vector(self) -> None:
         password, salt, challenge = "secret", "salty", "chall"
-        secret = base64.b64encode(hashlib.sha256((password + salt).encode()).digest()).decode("ascii")
-        expected = base64.b64encode(hashlib.sha256((secret + challenge).encode()).digest()).decode("ascii")
+        secret = base64.b64encode(
+            hashlib.sha256((password + salt).encode()).digest()
+        ).decode("ascii")
+        expected = base64.b64encode(
+            hashlib.sha256((secret + challenge).encode()).digest()
+        ).decode("ascii")
         assert compute_obs_auth(password, salt, challenge) == expected
 
     def test_obs_bridge_scene_map_and_inactive_without_ws(self) -> None:
-        env = {"OBS_WS_URL": "ws://127.0.0.1:4455", "OBS_SCENE_MAP": '{"writing": "Coding"}'}
+        env = {
+            "OBS_WS_URL": "ws://127.0.0.1:4455",
+            "OBS_SCENE_MAP": '{"writing": "Coding"}',
+        }
         with (
             patch.dict(os.environ, env, clear=True),
             patch("source.integrations.obs_bridge.websockets", new=None),

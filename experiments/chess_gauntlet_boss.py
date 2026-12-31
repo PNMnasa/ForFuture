@@ -1,17 +1,10 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
-
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 # pyright: reportPrivateUsage=false
 """Built-in Cá Kho opponent for the chess gauntlet."""
+
 import logging
 import random
 import time
@@ -42,7 +35,14 @@ logger = logging.getLogger(__name__)
 
 
 class CaKhoBoss:
-    PIECE_SCORES: ClassVar[dict[str, int]] = {"P": 100, "N": 320, "B": 330, "R": 500, "Q": 900, "K": 20000}
+    PIECE_SCORES: ClassVar[dict[str, int]] = {
+        "P": 100,
+        "N": 320,
+        "B": 330,
+        "R": 500,
+        "Q": 900,
+        "K": 20000,
+    }
 
     def __init__(self, level: int = 1) -> None:
         self.level: int = level
@@ -60,7 +60,9 @@ class CaKhoBoss:
             return f"Stockfish Lv.{self.level} (~{elo} Elo)"
         depth = min(4, 1 + (self.level - 1) // 2)
         blunder_pct = max(0, 45 - (self.level - 1) * 12)
-        return f"Cá Kho AlphaBeta Lv.{self.level} (depth={depth}, sai sót={blunder_pct}%)"
+        return (
+            f"Cá Kho AlphaBeta Lv.{self.level} (depth={depth}, sai sót={blunder_pct}%)"
+        )
 
     def level_up(self) -> None:
         self.level += 1
@@ -148,15 +150,23 @@ class CaKhoBoss:
             try:
                 self.sf_engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
             except ENGINE_ERRORS as e:
-                logger.debug("Stockfish configure failed; playing at current strength: %s", e)
+                logger.debug(
+                    "Stockfish configure failed; playing at current strength: %s", e
+                )
             depth = min(12, 1 + self.level)
-            res = self.sf_engine.play(game.board, chess_engine.Limit(depth=depth, time=0.05))
+            res = self.sf_engine.play(
+                game.board, chess_engine.Limit(depth=depth, time=0.05)
+            )
             return res.move.uci(), time.time() - t0, f"Stockfish-Lv.{self.level}"
 
         # 2. Nếu chạy bộ tích hợp sẵn (python-chess không có binary stockfish hoặc MiniChessBoard)
         blunder_chance = max(0.0, 0.45 - (self.level - 1) * 0.12)
         if random.random() < blunder_chance:
-            return random.choice(legal), time.time() - t0, f"CáKho-Lv.{self.level}(sơ hở)"
+            return (
+                random.choice(legal),
+                time.time() - t0,
+                f"CáKho-Lv.{self.level}(sơ hở)",
+            )
 
         depth = min(3, 1 + (self.level - 1) // 2)
         best_moves = []

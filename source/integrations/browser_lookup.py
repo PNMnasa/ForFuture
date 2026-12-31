@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Optional stdlib-only browser lookup bridge for @Coder.
 
 Searches Stack Overflow, Python documentation, and GitHub read-only, and can
@@ -15,6 +13,7 @@ Configured through environment variables:
 - BROWSER_LOOKUP_TIMEOUT_SEC  HTTP timeout in seconds (default: 8, minimum: 2)
 - BROWSER_LOOKUP_MAX_CHARS    Maximum reference text length returned (default: 1000)
 """
+
 import logging
 import os
 import re
@@ -166,7 +165,9 @@ class _TextExtractor(HTMLParser):
 
     @override
     def handle_starttag(
-        self, tag: str, attrs: list[tuple[str, str | None]],
+        self,
+        tag: str,
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         if tag.lower() in _SKIP_TAGS:
             self._skip_depth += 1
@@ -215,7 +216,9 @@ class _DDGResultParser(HTMLParser):
         snippet = _normalize_whitespace("".join(self._current_snippet))
         if title:
             self.results.append(
-                BrowserLookupResult(title=title, url=self._current_url, snippet=snippet),
+                BrowserLookupResult(
+                    title=title, url=self._current_url, snippet=snippet
+                ),
             )
         self._current_url = ""
         self._current_title = []
@@ -233,7 +236,9 @@ class _DDGResultParser(HTMLParser):
             self._current_title = []
             self._current_snippet = []
             self._in_link = True
-        elif tag_lower in ("a", "div", "span") and self._has_class(attrs, "result__snippet"):
+        elif tag_lower in ("a", "div", "span") and self._has_class(
+            attrs, "result__snippet"
+        ):
             self._in_snippet = True
 
     @override
@@ -274,7 +279,9 @@ def parse_search_results(html: str, max_results: int = 3) -> list[BrowserLookupR
     return parser.finalize()
 
 
-def format_lookup_results(results: list[BrowserLookupResult], max_chars: int = 1000) -> str:
+def format_lookup_results(
+    results: list[BrowserLookupResult], max_chars: int = 1000
+) -> str:
     """Format lookup results into concise reference notes suitable for @Coder prompts."""
     lines: list[str] = []
     for item in results:
@@ -409,9 +416,7 @@ class BrowserLookup:
             open_firefox=should_open,
         )
         results = [
-            item
-            for site in READ_ONLY_SITES
-            for item in results_by_site.get(site, [])
+            item for site in READ_ONLY_SITES for item in results_by_site.get(site, [])
         ]
         if not results:
             return ""

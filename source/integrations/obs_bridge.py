@@ -1,10 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Optional OBS WebSocket v5 bridge for automated scene switching.
 
@@ -14,6 +10,7 @@ Configured entirely through environment variables so nothing connects unless set
 - OBS_SCENE_MAP    Optional JSON object mapping studio states to OBS scene names
                    (e.g. '{"WRITING":"Coding","COFFEE_BREAK":"BRB"}')
 """
+
 import asyncio
 import base64
 import hashlib
@@ -57,7 +54,11 @@ def _parse_scene_map(raw: str) -> dict[str, str]:
         return {}
     if not isinstance(data, dict):
         return {}
-    return {str(k).upper(): str(v) for k, v in data.items() if str(k).strip() and str(v).strip()}
+    return {
+        str(k).upper(): str(v)
+        for k, v in data.items()
+        if str(k).strip() and str(v).strip()
+    }
 
 
 class OBSBridge:
@@ -68,7 +69,9 @@ class OBSBridge:
         self.password = os.getenv("OBS_WS_PASSWORD", "")
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))
 
-        self._queue: queue.Queue[tuple[str, dict[str, object]]] = queue.Queue(maxsize=max_queue_size)
+        self._queue: queue.Queue[tuple[str, dict[str, object]]] = queue.Queue(
+            maxsize=max_queue_size
+        )
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -98,7 +101,9 @@ class OBSBridge:
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=2.0)
 
-    def send_request(self, request_type: str, request_data: dict[str, object] | None = None) -> bool:
+    def send_request(
+        self, request_type: str, request_data: dict[str, object] | None = None
+    ) -> bool:
         """Enqueue an OBS WebSocket v5 request without blocking."""
         if not self.is_configured or not request_type.strip():
             return False
@@ -112,7 +117,9 @@ class OBSBridge:
         """Request OBS to switch the active program scene."""
         if not scene_name.strip():
             return False
-        return self.send_request("SetCurrentProgramScene", {"sceneName": scene_name.strip()})
+        return self.send_request(
+            "SetCurrentProgramScene", {"sceneName": scene_name.strip()}
+        )
 
     def trigger_state(self, state: str) -> bool:
         """Switch scene if the studio state is present in OBS_SCENE_MAP."""
@@ -121,7 +128,9 @@ class OBSBridge:
             return False
         return self.set_scene(scene)
 
-    def set_source_enabled(self, scene_name: str, scene_item_id: int, enabled: bool) -> bool:
+    def set_source_enabled(
+        self, scene_name: str, scene_item_id: int, enabled: bool
+    ) -> bool:
         """Show or hide a specific scene item in OBS."""
         return self.send_request(
             "SetSceneItemEnabled",
@@ -163,7 +172,9 @@ class OBSBridge:
         auth_info = (hello.get("d") or {}).get("authentication")
         if auth_info:
             if not self.password:
-                logger.warning("[obs_bridge] OBS requires a password; set OBS_WS_PASSWORD.")
+                logger.warning(
+                    "[obs_bridge] OBS requires a password; set OBS_WS_PASSWORD."
+                )
                 return False
             payload["authentication"] = compute_obs_auth(
                 self.password,
@@ -180,12 +191,16 @@ class OBSBridge:
             try:
                 async with websockets.connect(self.url, ping_interval=20) as ws:
                     if not await self._identify(ws):
-                        logger.warning("[obs_bridge] failed to identify with OBS at %s", self.url)
+                        logger.warning(
+                            "[obs_bridge] failed to identify with OBS at %s", self.url
+                        )
                         if await self._wait_or_stop(stop_event, 10.0):
                             return
                         continue
 
-                    logger.info("[obs_bridge] connected to OBS WebSocket at %s", self.url)
+                    logger.info(
+                        "[obs_bridge] connected to OBS WebSocket at %s", self.url
+                    )
                     while not stop_event.is_set():
                         try:
                             req_type, req_data = self._queue.get_nowait()

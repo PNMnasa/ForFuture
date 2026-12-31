@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 import hashlib
 import logging
 import random
@@ -45,11 +43,37 @@ class VirtualWeather:
     """Thời tiết ảo tự động bật/tắt tiếng mưa nền khi trạng thái thay đổi."""
 
     WEATHER_STATES: ClassVar[list[WeatherState]] = [
-        WeatherState("🌧️", "Light Rain", "19°C", "soft rain tapping against the studio window", True),
-        WeatherState("🌫️", "Midnight Mist", "17°C", "quiet foggy street outside, the rain has stopped", False),
-        WeatherState("🌦️", "Drizzle & Breeze", "18°C", "gentle midnight drizzle and cool wind", True),
-        WeatherState("☁️", "Overcast Night", "20°C", "calm cloudy night with distant city hum", False),
-        WeatherState("🌅", "Cool Dawn", "21°C", "soft early morning light peeking through", False),
+        WeatherState(
+            "🌧️",
+            "Light Rain",
+            "19°C",
+            "soft rain tapping against the studio window",
+            True,
+        ),
+        WeatherState(
+            "🌫️",
+            "Midnight Mist",
+            "17°C",
+            "quiet foggy street outside, the rain has stopped",
+            False,
+        ),
+        WeatherState(
+            "🌦️",
+            "Drizzle & Breeze",
+            "18°C",
+            "gentle midnight drizzle and cool wind",
+            True,
+        ),
+        WeatherState(
+            "☁️",
+            "Overcast Night",
+            "20°C",
+            "calm cloudy night with distant city hum",
+            False,
+        ),
+        WeatherState(
+            "🌅", "Cool Dawn", "21°C", "soft early morning light peeking through", False
+        ),
     ]
 
     def __init__(
@@ -61,7 +85,9 @@ class VirtualWeather:
         self.index = 0
         self.last_change = time.monotonic()
         self.change_interval_sec = change_interval_sec
-        self.player = create_audio_player(rain_sound_path, volume_percent=volume_percent)
+        self.player = create_audio_player(
+            rain_sound_path, volume_percent=volume_percent
+        )
         self.sync_rain_audio()
 
     @property
@@ -72,7 +98,9 @@ class VirtualWeather:
         """Chỉ phát tiếng mưa khi trạng thái hiện tại có mưa."""
         if self.state.is_raining:
             if not self.player.play_loop():
-                logger.warning("[weather] rain audio unavailable for state %s", self.state.name)
+                logger.warning(
+                    "[weather] rain audio unavailable for state %s", self.state.name
+                )
         else:
             self.player.stop()
 
@@ -84,7 +112,9 @@ class VirtualWeather:
         """Advance immediately to the next weather state and sync rain audio."""
         self.index = (self.index + 1) % len(self.WEATHER_STATES)
         self.last_change = time.monotonic()
-        logger.info("[weather] state changed to %s (%s)", self.state.name, self.state.temp)
+        logger.info(
+            "[weather] state changed to %s (%s)", self.state.name, self.state.temp
+        )
         self.sync_rain_audio()
         return self.current()
 
@@ -107,7 +137,9 @@ class VirtualWeather:
         if time.monotonic() - self.last_change > self.change_interval_sec:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)
             self.last_change = time.monotonic()
-            logger.info("[weather] auto-cycled to %s (%s)", self.state.name, self.state.temp)
+            logger.info(
+                "[weather] auto-cycled to %s (%s)", self.state.name, self.state.temp
+            )
             self.sync_rain_audio()
 
         s = self.state
@@ -123,20 +155,46 @@ class VirtualWeather:
         w = self.current()
         return f"{w['icon']} {w['temp']} · {w['name']}"
 
+
 LOUNGE_BANTER_POOL = [
-    [("pm", "@PM", "Anyone still awake? This late-night sprint vibe is unmatched."),
-     ("intern", "@Intern", "Running on iced espresso and mechanical keyboard ASMR ☕")],
-    [("intern", "@Intern", "Just realized I pushed a print('here') to staging yesterday 😅"),
-     ("pm", "@PM", "Classic rite of passage. Just clean it up before release!")],
-    [("pm", "@PM", "Marketing wants a 30-second CLI demo clip by tomorrow morning."),
-     ("intern", "@Intern", "I'll capture the terminal once @Coder pushes main!")],
-    [("intern", "@Intern", "Those Topre switches sound like rain on a tin roof."),
-     ("reviewer", "@Reviewer", "Best investment for late-night debugging sessions.")],
-    [("pm", "@PM", "Quick reminder: stick to Python stdlib so zero extra installs needed."),
-     ("intern", "@Intern", "Standard library FTW!")],
-    [("intern", "@Intern", "My cat just walked across my desk: asdfghjkl;"),
-     ("pm", "@PM", "Ship it to prod.")],
+    [
+        ("pm", "@PM", "Anyone still awake? This late-night sprint vibe is unmatched."),
+        (
+            "intern",
+            "@Intern",
+            "Running on iced espresso and mechanical keyboard ASMR ☕",
+        ),
+    ],
+    [
+        (
+            "intern",
+            "@Intern",
+            "Just realized I pushed a print('here') to staging yesterday 😅",
+        ),
+        ("pm", "@PM", "Classic rite of passage. Just clean it up before release!"),
+    ],
+    [
+        ("pm", "@PM", "Marketing wants a 30-second CLI demo clip by tomorrow morning."),
+        ("intern", "@Intern", "I'll capture the terminal once @Coder pushes main!"),
+    ],
+    [
+        ("intern", "@Intern", "Those Topre switches sound like rain on a tin roof."),
+        ("reviewer", "@Reviewer", "Best investment for late-night debugging sessions."),
+    ],
+    [
+        (
+            "pm",
+            "@PM",
+            "Quick reminder: stick to Python stdlib so zero extra installs needed.",
+        ),
+        ("intern", "@Intern", "Standard library FTW!"),
+    ],
+    [
+        ("intern", "@Intern", "My cat just walked across my desk: asdfghjkl;"),
+        ("pm", "@PM", "Ship it to prod."),
+    ],
 ]
+
 
 class FakeGitRepo:
     """Kho lưu trữ Git giả lập trong RAM hỗ trợ branch, diff, merge và git log --graph."""
@@ -156,7 +214,9 @@ class FakeGitRepo:
     def checkout_branch(self, branch_name: str) -> None:
         self.branch = branch_name
 
-    def commit(self, filepath: str, message: str, fake_time: str, is_merge: bool = False) -> GitCommitDict:
+    def commit(
+        self, filepath: str, message: str, fake_time: str, is_merge: bool = False
+    ) -> GitCommitDict:
         entry: GitCommitDict = {
             "hash": self._make_hash(f"{filepath}-{message}"),
             "file": filepath,

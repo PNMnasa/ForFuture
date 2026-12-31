@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Persistent SQLite memory for studio facts and chat history via SQLAlchemy 2.0.
 
 Configured through environment variables (via pydantic-settings):
@@ -10,6 +8,7 @@ Configured through environment variables (via pydantic-settings):
 - MEMORY_DB_PATH  Optional override for the SQLite file path
                   (defaults to source.config.MEMORY_DB_PATH)
 """
+
 import contextlib
 import logging
 import threading
@@ -60,7 +59,9 @@ class Message(Base):
 class StudioMemory:
     """Thread-safe SQLite store for long-term facts and recent channel messages."""
 
-    def __init__(self, db_path: str | Path | None = None, enabled: bool | None = None) -> None:
+    def __init__(
+        self, db_path: str | Path | None = None, enabled: bool | None = None
+    ) -> None:
         settings = get_settings()
 
         if enabled is None:
@@ -71,7 +72,11 @@ class StudioMemory:
         if db_path is not None:
             self.db_path = Path(db_path)
         else:
-            self.db_path = Path(settings.memory_db_path) if settings.memory_db_path else MEMORY_DB_PATH
+            self.db_path = (
+                Path(settings.memory_db_path)
+                if settings.memory_db_path
+                else MEMORY_DB_PATH
+            )
 
         self._lock = threading.Lock()
         self._engine: Engine | None = None
@@ -140,7 +145,9 @@ class StudioMemory:
                 logger.debug("[memory] remember_fact failed: %s", e)
                 return False
 
-    def recall_facts(self, limit: int = 10, category: str | None = None) -> list[dict[str, str]]:
+    def recall_facts(
+        self, limit: int = 10, category: str | None = None
+    ) -> list[dict[str, str]]:
         """Return the most recently updated facts."""
         if limit <= 0:
             return []
@@ -206,7 +213,9 @@ class StudioMemory:
                 logger.debug("[memory] log_message failed: %s", e)
                 return False
 
-    def recent_messages(self, channel: str | None = None, limit: int = 20) -> list[dict[str, str]]:
+    def recent_messages(
+        self, channel: str | None = None, limit: int = 20
+    ) -> list[dict[str, str]]:
         """Return recent messages in chronological (oldest-first) order."""
         if limit <= 0:
             return []

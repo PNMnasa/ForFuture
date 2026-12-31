@@ -1,11 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
 # pyright: reportImportCycles=false
 import logging
 import random
@@ -39,8 +34,20 @@ from .terminal_simulator import (
 logger = logging.getLogger(__name__)
 
 MICRO_BREAKS = [
-    ("COFFEE_BREAK", "● @Coder: SIPPING COFFEE", "#F1FA8C", "*refills iced coffee before the next sprint* ☕", 2.2),
-    ("STRETCH", "● @Coder: STRETCHING", "#BD93F9", "*stretches shoulders and checks the rain outside*", 2.0),
+    (
+        "COFFEE_BREAK",
+        "● @Coder: SIPPING COFFEE",
+        "#F1FA8C",
+        "*refills iced coffee before the next sprint* ☕",
+        2.2,
+    ),
+    (
+        "STRETCH",
+        "● @Coder: STRETCHING",
+        "#BD93F9",
+        "*stretches shoulders and checks the rain outside*",
+        2.0,
+    ),
 ]
 
 
@@ -56,7 +63,11 @@ def _maybe_take_micro_break(
     hour, _ = fake_clock.current_time()
     if hour < 5 and random.random() < 0.4:
         state, badge, color, msg, duration = (
-            "SLEEPY", "● @Coder: QUICK YAWN", "#BD93F9", "*late-night yawn - grabbing one more sip of coffee*", 2.4,
+            "SLEEPY",
+            "● @Coder: QUICK YAWN",
+            "#BD93F9",
+            "*late-night yawn - grabbing one more sip of coffee*",
+            2.4,
         )
     else:
         state, badge, color, msg, duration = random.choice(MICRO_BREAKS)
@@ -110,7 +121,9 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 ("mcp", "Fetch library docs via Context7"),
             ]
             for idx, (fpath, ttitle, _) in enumerate(files):
-                agent_tasks.append((f"file_{idx}", f"{ttitle} ({fpath.split('/')[-1]})"))
+                agent_tasks.append(
+                    (f"file_{idx}", f"{ttitle} ({fpath.split('/')[-1]})")
+                )
 
             studio.push_set_tasks(agent_tasks)
             studio.push_task_status("plan", "done")
@@ -120,7 +133,9 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             studio.push_role_badge("● @Coder: GIT INIT", "#50FA7B")
             studio.push_task_status("scaffold", "active")
             studio.push_new_project(proj_name, [])
-            run_fake_terminal_scaffold(studio, proj_name, filepaths, git_repo, fake_clock, sfx, stop_event)
+            run_fake_terminal_scaffold(
+                studio, proj_name, filepaths, git_repo, fake_clock, sfx, stop_event
+            )
             if stop_event.is_set():
                 return
             studio.push_task_status("scaffold", "done")
@@ -135,18 +150,32 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             )
             studio.push_term_line(f"[gh-sim] {gh_issue_out}", "out")
             studio.push_chat_msg(
-                "pair", "coder", "@Coder",
+                "pair",
+                "coder",
+                "@Coder",
                 f"Initialized `{proj_name}` on `main` (`{root_commit['hash']}`). Ready for feature branches?",
                 auto_focus=True,
             )
             if stop_event.wait(0.8):
                 return
-            studio.push_chat_msg("pair", "reviewer", "@Reviewer", "Ready! Cut a branch per module and ping me before merging.", auto_focus=True)
+            studio.push_chat_msg(
+                "pair",
+                "reviewer",
+                "@Reviewer",
+                "Ready! Cut a branch per module and ping me before merging.",
+                auto_focus=True,
+            )
 
             # 2. Primary browser lookup (always displayed in GUI) + Context7 MCP supplement
             studio.push_task_status("mcp", "active")
-            active_browser = browser_lookup if browser_lookup is not None else BrowserLookup()
-            target_lib = "fastapi" if "api" in proj_name else ("aiosqlite" if "sqlite" in proj_name else "pydantic")
+            active_browser = (
+                browser_lookup if browser_lookup is not None else BrowserLookup()
+            )
+            target_lib = (
+                "fastapi"
+                if "api" in proj_name
+                else ("aiosqlite" if "sqlite" in proj_name else "pydantic")
+            )
             browser_query = f"python {target_lib} {project['idea']}"
             search_url = build_site_search_url("stackoverflow", browser_query)
 
@@ -172,29 +201,48 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 ]
                 preview_text = ""
                 if results:
-                    preview_text = active_browser.fetch_page(results[0].url, max_chars=700)
-                    browser_docs = format_lookup_results(results, max_chars=active_browser.max_chars)
+                    preview_text = active_browser.fetch_page(
+                        results[0].url, max_chars=700
+                    )
+                    browser_docs = format_lookup_results(
+                        results, max_chars=active_browser.max_chars
+                    )
                     if preview_text:
-                        browser_docs = f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
+                        browser_docs = (
+                            f"{browser_docs}\n\nExcerpt:\n{preview_text[:500]}"
+                        )
                     studio.push_term_line(
-                        f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n", "out",
+                        f"[browser:lookup] loaded {len(results)} result(s) ({len(browser_docs)} chars).\n",
+                        "out",
                     )
                 else:
-                    studio.push_term_line("[browser:lookup] no results (offline or blocked).\n", "out")
+                    studio.push_term_line(
+                        "[browser:lookup] no results (offline or blocked).\n", "out"
+                    )
 
                 studio.push_browser_results(browser_query, results, preview_text)
                 if stop_event.wait(0.8):
                     return
             else:
                 studio.push_browser_clear()
-                studio.push_term_line("[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out")
+                studio.push_term_line(
+                    "[browser:lookup] disabled via BROWSER_LOOKUP_ENABLED=0.\n", "out"
+                )
 
-            studio.push_term_line(f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out")
+            studio.push_term_line(
+                f"[mcp:context7] supplementing with '{target_lib}' docs...\n", "out"
+            )
             mcp_docs = fetch_context7_docs(target_lib, project["idea"])
             if mcp_docs:
-                studio.push_term_line(f"[mcp:context7] supplemental docs ready ({len(mcp_docs)} chars).\n", "out")
+                studio.push_term_line(
+                    f"[mcp:context7] supplemental docs ready ({len(mcp_docs)} chars).\n",
+                    "out",
+                )
             else:
-                studio.push_term_line("[mcp:context7] unavailable (offline or MCP error); using browser knowledge only.\n", "out")
+                studio.push_term_line(
+                    "[mcp:context7] unavailable (offline or MCP error); using browser knowledge only.\n",
+                    "out",
+                )
             studio.push_task_status("mcp", "done")
 
             if stop_event.wait(0.5):
@@ -212,13 +260,19 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 base_name = filepath.split("/")[-1]
                 is_markdown = filepath.endswith(".md")
                 branch_slug = base_name.split(".")[0].replace("_", "-")
-                feat_branch = f"docs/{branch_slug}" if is_markdown else f"feat/{branch_slug}"
+                feat_branch = (
+                    f"docs/{branch_slug}" if is_markdown else f"feat/{branch_slug}"
+                )
 
                 vtuber.trigger_state("WRITING")
                 git_repo.checkout_branch(feat_branch)
                 studio.push_branch_update(proj_name, feat_branch)
-                type_terminal_command(studio, proj_name, f"git checkout -b {feat_branch}", sfx, stop_event)
-                studio.push_term_line(f"Switched to a new branch '{feat_branch}'\n", "out")
+                type_terminal_command(
+                    studio, proj_name, f"git checkout -b {feat_branch}", sfx, stop_event
+                )
+                studio.push_term_line(
+                    f"Switched to a new branch '{feat_branch}'\n", "out"
+                )
 
                 studio.push_role_badge(f"● @Coder: WRITING {base_name}", "#50FA7B")
                 studio.push_task_status(task_id, "active")
@@ -228,9 +282,15 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                 context_note = ""
                 if previous_files_summary:
-                    context_note = "Project context so far:\n" + "\n".join(previous_files_summary) + "\n\n"
+                    context_note = (
+                        "Project context so far:\n"
+                        + "\n".join(previous_files_summary)
+                        + "\n\n"
+                    )
                 if browser_docs:
-                    context_note += f"Primary browser reference:\n{browser_docs[:700]}\n\n"
+                    context_note += (
+                        f"Primary browser reference:\n{browser_docs[:700]}\n\n"
+                    )
                 if mcp_docs and not is_markdown:
                     context_note += f"Supplemental Context7 docs:\n{mcp_docs[:500]}\n\n"
 
@@ -261,7 +321,15 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     )
 
                 written_lines = write_file_stream(
-                    studio, filepath, sys_prompt, full_prompt, is_markdown, ping_pair, sfx, vtuber, stop_event,
+                    studio,
+                    filepath,
+                    sys_prompt,
+                    full_prompt,
+                    is_markdown,
+                    ping_pair,
+                    sfx,
+                    vtuber,
+                    stop_event,
                 )
                 if stop_event.is_set():
                     return
@@ -270,62 +338,124 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 if not is_markdown and written_lines:
                     vtuber.trigger_state("CHATTING")
                     studio.push_role_badge("● @Coder: PAUSED FOR REVIEW", "#8BE9FD")
-                    studio.push_chat_msg("pair", "coder", "@Coder", f"Drafted `{base_name}` on `{feat_branch}`. Ready for review?", auto_focus=True)
+                    studio.push_chat_msg(
+                        "pair",
+                        "coder",
+                        "@Coder",
+                        f"Drafted `{base_name}` on `{feat_branch}`. Ready for review?",
+                        auto_focus=True,
+                    )
                     if stop_event.wait(0.6):
                         return
 
                     vtuber.trigger_state("READING")
-                    studio.push_role_badge(f"● @Reviewer: AUDITING {base_name}", "#FFB86C")
+                    studio.push_role_badge(
+                        f"● @Reviewer: AUDITING {base_name}", "#FFB86C"
+                    )
                     studio.push_chat_typing("@Reviewer is inspecting git log & code...")
-                    studio.push_task_status(task_id, "review", f"@Reviewer auditing {base_name}...")
+                    studio.push_task_status(
+                        task_id, "review", f"@Reviewer auditing {base_name}..."
+                    )
 
-                    show_fake_git_history_in_terminal(studio, proj_name, git_repo, sfx, stop_event)
+                    show_fake_git_history_in_terminal(
+                        studio, proj_name, git_repo, sfx, stop_event
+                    )
 
-                    allow_rev = (revisions_used < 1 and idx >= 2)
-                    review = review_code_with_reviewer_role(filepath, "\n".join(written_lines), git_repo, allow_rev)
+                    allow_rev = revisions_used < 1 and idx >= 2
+                    review = review_code_with_reviewer_role(
+                        filepath, "\n".join(written_lines), git_repo, allow_rev
+                    )
 
                     if not review["approved"]:
                         revisions_used += 1
                         vtuber.trigger_state("REVIEW_FAIL")
-                        studio.push_chat_msg("pair", "reviewer", "@Reviewer", review["feedback"], auto_focus=True)
+                        studio.push_chat_msg(
+                            "pair",
+                            "reviewer",
+                            "@Reviewer",
+                            review["feedback"],
+                            auto_focus=True,
+                        )
                         studio.push_chat_typing("@Coder is reading feedback...")
                         if stop_event.wait(1.3):
                             return
 
-                        studio.push_chat_msg("pair", "coder", "@Coder", review["coder_reply"], auto_focus=True)
+                        studio.push_chat_msg(
+                            "pair",
+                            "coder",
+                            "@Coder",
+                            review["coder_reply"],
+                            auto_focus=True,
+                        )
                         studio.push_chat_typing("All caught up")
                         if stop_event.wait(0.4):
                             return
 
                         old_line_count = len(written_lines)
                         vtuber.trigger_state("REVISING")
-                        studio.push_role_badge(f"● @Coder: REVISING {base_name}", "#FF79C6")
-                        studio.push_task_status(task_id, "active", f"@Coder revising {base_name}...")
+                        studio.push_role_badge(
+                            f"● @Coder: REVISING {base_name}", "#FF79C6"
+                        )
+                        studio.push_task_status(
+                            task_id, "active", f"@Coder revising {base_name}..."
+                        )
                         studio.push_switch_file(filepath)
                         if stop_event.wait(0.4):
                             return
 
                         revise_prompt = (
-                            f"Your previous draft of `{filepath}`:\n```python\n" + "\n".join(written_lines) + "\n```\n\n"
-                            + f'@Reviewer feedback: "{review['feedback']}"\n'
+                            f"Your previous draft of `{filepath}`:\n```python\n"
+                            + "\n".join(written_lines)
+                            + "\n```\n\n"
+                            + f'@Reviewer feedback: "{review["feedback"]}"\n'
                             + f"Rewrite `{filepath}` addressing @Reviewer's feedback. Output code only."
                         )
                         written_lines = write_file_stream(
-                            studio, filepath, sys_prompt, revise_prompt, False, None, sfx, vtuber, stop_event,
+                            studio,
+                            filepath,
+                            sys_prompt,
+                            revise_prompt,
+                            False,
+                            None,
+                            sfx,
+                            vtuber,
+                            stop_event,
                         )
                         if stop_event.is_set():
                             return
 
-                        show_fake_git_diff_in_terminal(studio, proj_name, filepath, old_line_count, len(written_lines), sfx, stop_event)
+                        show_fake_git_diff_in_terminal(
+                            studio,
+                            proj_name,
+                            filepath,
+                            old_line_count,
+                            len(written_lines),
+                            sfx,
+                            stop_event,
+                        )
 
                         vtuber.trigger_state("READING")
-                        studio.push_role_badge(f"● @Reviewer: VERIFYING {base_name}", "#FFB86C")
+                        studio.push_role_badge(
+                            f"● @Reviewer: VERIFYING {base_name}", "#FFB86C"
+                        )
                         studio.push_chat_typing("@Reviewer is verifying diff...")
                         if stop_event.wait(0.7):
                             return
-                        studio.push_chat_msg("pair", "reviewer", "@Reviewer", f"Diff looks clean! Approved to merge `{feat_branch}` ✓", auto_focus=True)
+                        studio.push_chat_msg(
+                            "pair",
+                            "reviewer",
+                            "@Reviewer",
+                            f"Diff looks clean! Approved to merge `{feat_branch}` ✓",
+                            auto_focus=True,
+                        )
                     else:
-                        studio.push_chat_msg("pair", "reviewer", "@Reviewer", f"LGTM! {review['feedback']} ✓", auto_focus=True)
+                        studio.push_chat_msg(
+                            "pair",
+                            "reviewer",
+                            "@Reviewer",
+                            f"LGTM! {review['feedback']} ✓",
+                            auto_focus=True,
+                        )
 
                 # Commit & Merge vào main
                 vtuber.trigger_state("WRITING")
@@ -333,18 +463,42 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 commit_msg = f"{commit_prefix}({branch_slug}): {ttitle.lower()}"
                 entry = git_repo.commit(filepath, commit_msg, fake_clock.now_hhmm())
 
-                type_terminal_command(studio, proj_name, f'git add {filepath} && git commit -m "{commit_msg}"', sfx, stop_event)
-                studio.push_term_line(f"[{feat_branch} {entry['hash']}] {commit_msg}\n", "out")
+                type_terminal_command(
+                    studio,
+                    proj_name,
+                    f'git add {filepath} && git commit -m "{commit_msg}"',
+                    sfx,
+                    stop_event,
+                )
+                studio.push_term_line(
+                    f"[{feat_branch} {entry['hash']}] {commit_msg}\n", "out"
+                )
 
                 git_repo.checkout_branch("main")
                 studio.push_branch_update(proj_name, "main")
-                merge_entry = git_repo.commit(filepath, f"Merge branch '{feat_branch}' into main", fake_clock.now_hhmm(), is_merge=True)
-                type_terminal_command(studio, proj_name, f"git checkout main && git merge --no-ff {feat_branch}", sfx, stop_event)
-                studio.push_term_line(f"Merge made by the 'ort' strategy. ({merge_entry['hash']})\n", "out")
+                merge_entry = git_repo.commit(
+                    filepath,
+                    f"Merge branch '{feat_branch}' into main",
+                    fake_clock.now_hhmm(),
+                    is_merge=True,
+                )
+                type_terminal_command(
+                    studio,
+                    proj_name,
+                    f"git checkout main && git merge --no-ff {feat_branch}",
+                    sfx,
+                    stop_event,
+                )
+                studio.push_term_line(
+                    f"Merge made by the 'ort' strategy. ({merge_entry['hash']})\n",
+                    "out",
+                )
 
                 if not is_markdown:
                     studio.push_chat_msg(
-                        "pair", "coder", "@Coder",
+                        "pair",
+                        "coder",
+                        "@Coder",
                         f"Merged `{feat_branch}` -> `main` (`{merge_entry['hash']}`)",
                         auto_focus=True,
                     )
@@ -353,22 +507,38 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 studio.push_task_status(task_id, "done", f"{ttitle} ({base_name})")
 
                 if is_markdown:
-                    headings = [line.strip() for line in written_lines if line.strip().startswith("#")]
+                    headings = [
+                        line.strip()
+                        for line in written_lines
+                        if line.strip().startswith("#")
+                    ]
                     if headings:
-                        previous_files_summary.append(f"- {filepath}: {', '.join(headings[:4])}")
+                        previous_files_summary.append(
+                            f"- {filepath}: {', '.join(headings[:4])}"
+                        )
                 else:
-                    defs = [line.strip() for line in written_lines if line.strip().startswith(("class ", "def "))]
+                    defs = [
+                        line.strip()
+                        for line in written_lines
+                        if line.strip().startswith(("class ", "def "))
+                    ]
                     if defs:
-                        previous_files_summary.append(f"- {filepath}: {', '.join(defs[:6])}")
+                        previous_files_summary.append(
+                            f"- {filepath}: {', '.join(defs[:6])}"
+                        )
 
                 if stop_event.wait(1.2):
                     return
 
             # Tổng kết graph log & git push cuối dự án
-            show_fake_git_history_in_terminal(studio, proj_name, git_repo, sfx, stop_event)
+            show_fake_git_history_in_terminal(
+                studio, proj_name, git_repo, sfx, stop_event
+            )
             vtuber.trigger_state("PUSHING")
             studio.push_role_badge("● @Coder: PUSHING TO MAIN", "#8BE9FD")
-            type_terminal_command(studio, proj_name, "git push -u origin main", sfx, stop_event)
+            type_terminal_command(
+                studio, proj_name, "git push -u origin main", sfx, stop_event
+            )
             studio.push_term_line(f"To github.com:asmr-dev/{proj_name}.git\n", "out")
             studio.push_term_line(" * [new branch]      main -> main\n", "out")
 
@@ -377,11 +547,19 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 obs_bridge.trigger_state("SUCCESS")
             latest = git_repo.recent_logs(1)[0]
             studio.push_chat_msg(
-                "pair", "reviewer", "@Reviewer",
+                "pair",
+                "reviewer",
+                "@Reviewer",
                 f"Verified `git log --graph` - `main` is up to date at `{latest['hash']}`!",
                 auto_focus=True,
             )
-            studio.push_chat_msg("lounge", "pm", "@PM", f"Shoutout to @Coder & @Reviewer - `{proj_name}` (`{latest['hash']}`) is pushed to `main`! 🎉", auto_focus=False)
+            studio.push_chat_msg(
+                "lounge",
+                "pm",
+                "@PM",
+                f"Shoutout to @Coder & @Reviewer - `{proj_name}` (`{latest['hash']}`) is pushed to `main`! 🎉",
+                auto_focus=False,
+            )
             studio.push_role_badge("● PROJECT PUSHED TO MAIN", "#50FA7B")
             if x_bridge is not None and x_bridge.can_post:
                 x_bridge.post_tweet_async(
@@ -403,8 +581,14 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                     f"🚀 **Sprint Shipped:** `{proj_name}` (`{latest['hash']}`)\n**Idea:** {project['idea']}\n**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}",
                 )
             if memory is not None:
-                memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} - {project['idea']}", category="sprint")
-                memory.log_message("pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})")
+                memory.remember_fact(
+                    f"sprint:{proj_name}",
+                    f"{latest['hash']} - {project['idea']}",
+                    category="sprint",
+                )
+                memory.log_message(
+                    "pair", "@Coder", f"Shipped {proj_name} ({latest['hash']})"
+                )
             if stop_event.wait(3.5):
                 return
             _maybe_take_micro_break(studio, fake_clock, vtuber, stop_event)
@@ -413,9 +597,15 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             if stop_event.is_set():
                 break
             if llm_engine.code_llm is None:
-                studio.push_term_line(f"\n[error] code_llm unavailable ({e}); stopping sprint loop.\n", "out")
+                studio.push_term_line(
+                    f"\n[error] code_llm unavailable ({e}); stopping sprint loop.\n",
+                    "out",
+                )
                 break
             vtuber.trigger_state("IDLE")
-            studio.push_term_line(f"\n[warn] llama_cpp hiccup ({e}), restarting next sprint in 3s...\n", "out")
+            studio.push_term_line(
+                f"\n[warn] llama_cpp hiccup ({e}), restarting next sprint in 3s...\n",
+                "out",
+            )
             if stop_event.wait(3.0):
                 break

@@ -2,6 +2,7 @@
 
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 """Run the AI-versus-Cá-Kho chess gauntlet experiment."""
+
 import time
 
 if __package__:
@@ -67,7 +68,6 @@ def run_gauntlet() -> None:
     boss = CaKhoBoss(level=START_CA_KHO_LEVEL)
     ai_wins, boss_wins, draws = 0, 0, 0
 
-
     try:
         for _match_idx in range(1, MAX_MATCHES + 1):
             game = ChessGameWrapper()
@@ -88,10 +88,8 @@ def run_gauntlet() -> None:
                     uci_move, _elapsed, _tag = boss.choose_move(game)
                     game.push_move(uci_move)
 
-
             if winner_side is None:
                 winner_side = "Draw"
-
 
             if winner_side == "White":
                 ai_wins += 1

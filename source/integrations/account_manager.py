@@ -1,9 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """OBS-style OAuth account linking for # Manager (YouTube, Twitch, X, Kick, GitHub).
 
@@ -20,6 +17,7 @@ How authentication works:
   is installed, or in the gitignored ``manager_sessions.json`` store with
   restrictive file permissions. Raw tokens are never logged.
 """
+
 import base64
 import contextlib
 import hashlib
@@ -53,6 +51,7 @@ class _KeyringProtocol(Protocol):
     def set_password(self, service: str, username: str, password: str) -> None: ...
     def get_password(self, service: str, username: str) -> str | None: ...
     def delete_password(self, service: str, username: str) -> None: ...
+
 
 SUPPORTED_PLATFORMS: tuple[str, ...] = ("youtube", "twitch", "x", "kick", "github")
 
@@ -149,16 +148,22 @@ def load_oauth_app_config(
     client_id = os.getenv(f"{env_prefix}_CLIENT_ID", "").strip()
     client_secret = os.getenv(f"{env_prefix}_CLIENT_SECRET", "").strip()
 
-    if (not client_id or not client_secret) and config_path is not None and config_path.is_file():
+    if (
+        (not client_id or not client_secret)
+        and config_path is not None
+        and config_path.is_file()
+    ):
         try:
             data = json.loads(config_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except OSError, json.JSONDecodeError:
             data = {}
         if isinstance(data, dict):
             entry = data.get(key)
             if isinstance(entry, dict):
                 client_id = client_id or str(entry.get("client_id", "")).strip()
-                client_secret = client_secret or str(entry.get("client_secret", "")).strip()
+                client_secret = (
+                    client_secret or str(entry.get("client_secret", "")).strip()
+                )
 
     return {"client_id": client_id, "client_secret": client_secret}
 
@@ -191,7 +196,7 @@ class SessionStore:
                 return {}
             decoded = base64.b64decode(encoded.encode("ascii")).decode("utf-8")
             raw = json.loads(decoded)
-        except (OSError, ValueError, json.JSONDecodeError):
+        except OSError, ValueError, json.JSONDecodeError:
             return {}
         if not isinstance(raw, dict):
             return {}
@@ -325,7 +330,11 @@ def _build_session(
 ) -> AccountSession:
     access_token = str(token_data.get("access_token") or "")
     if not access_token:
-        err = str(token_data.get("error_description") or token_data.get("error") or "missing access_token")
+        err = str(
+            token_data.get("error_description")
+            or token_data.get("error")
+            or "missing access_token"
+        )
         msg = f"OAuth sign-in failed for {platform}: {err}"
         raise RuntimeError(msg)
     refresh_token = str(token_data.get("refresh_token") or fallback_refresh)
@@ -368,7 +377,11 @@ class AccountManager:
     def status(self, platform: str) -> str:
         """Return 'connected' or 'disconnected' without exposing any token values."""
         session = self.store.load(platform)
-        return "connected" if session is not None and bool(session["access_token"]) else "disconnected"
+        return (
+            "connected"
+            if session is not None and bool(session["access_token"])
+            else "disconnected"
+        )
 
     def account_label(self, platform: str) -> str:
         session = self.store.load(platform)
@@ -486,7 +499,9 @@ class AccountManager:
             "auth_method": "gh_cli",
         }
 
-    def _connect_device_flow(self, spec: PlatformOAuthSpec, app: OAuthAppConfig) -> AccountSession:
+    def _connect_device_flow(
+        self, spec: PlatformOAuthSpec, app: OAuthAppConfig
+    ) -> AccountSession:
         params = {
             "client_id": app["client_id"],
             "scope": " ".join(spec.scopes),
@@ -496,9 +511,13 @@ class AccountManager:
         user_code = str(code_data.get("user_code") or "")
         verify_url = str(code_data.get("verification_uri") or "")
         raw_interval = code_data.get("interval", 5)
-        interval = max(2.0, float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0)
+        interval = max(
+            2.0, float(raw_interval) if isinstance(raw_interval, (int, float)) else 5.0
+        )
         raw_expires = code_data.get("expires_in", 300)
-        deadline = time.time() + (float(raw_expires) if isinstance(raw_expires, (int, float)) else 300.0)
+        deadline = time.time() + (
+            float(raw_expires) if isinstance(raw_expires, (int, float)) else 300.0
+        )
 
         if not device_code or not verify_url:
             msg = f"Invalid device-code response from {spec.display_name}."
@@ -541,7 +560,9 @@ class AccountManager:
         msg = f"{spec.display_name} device sign-in expired before authorization."
         raise RuntimeError(msg)
 
-    def _connect_pkce_loopback(self, spec: PlatformOAuthSpec, app: OAuthAppConfig) -> AccountSession:
+    def _connect_pkce_loopback(
+        self, spec: PlatformOAuthSpec, app: OAuthAppConfig
+    ) -> AccountSession:
         state = secrets.token_urlsafe(24)
         verifier, challenge = generate_pkce_pair()
 
@@ -575,7 +596,9 @@ class AccountManager:
         server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
         port = int(server.server_address[1])
         redirect_uri = f"http://127.0.0.1:{port}/callback"
-        thread = threading.Thread(target=server.serve_forever, daemon=True, name="oauth-pkce")
+        thread = threading.Thread(
+            target=server.serve_forever, daemon=True, name="oauth-pkce"
+        )
         thread.start()
 
         auth_params = {

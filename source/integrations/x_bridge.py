@@ -14,6 +14,7 @@ Configured through environment variables or the in-app Connect Account flow:
     X_USER_ACCESS_TOKEN  OAuth 2.0 user-context token with tweet.write scope
                          (falls back to a connected X OAuth session when blank)
 """
+
 import contextlib
 import json
 import logging
@@ -168,7 +169,12 @@ class XBridge:
             with _safe_urlopen(req, 10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             return str((data.get("data") or {}).get("id", "")) or None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            json.JSONDecodeError,
+            OSError,
+        ) as e:
             logger.debug("[x_bridge] post_tweet failed: %s", e)
             return None
 
@@ -176,7 +182,9 @@ class XBridge:
         """Fire-and-forget post so sprint flow never blocks on network latency."""
         if not self.can_post:
             return
-        threading.Thread(target=self.post_tweet, args=(text,), daemon=True, name="x-post").start()
+        threading.Thread(
+            target=self.post_tweet, args=(text,), daemon=True, name="x-post"
+        ).start()
 
     def _enqueue(self, msg: ChatMessage) -> None:
         try:
@@ -196,7 +204,9 @@ class XBridge:
         if self._since_id:
             params["since_id"] = self._since_id
         if self.user_id:
-            endpoint = f"{_X_API_BASE}/users/{urllib.parse.quote(self.user_id)}/mentions"
+            endpoint = (
+                f"{_X_API_BASE}/users/{urllib.parse.quote(self.user_id)}/mentions"
+            )
         else:
             params["query"] = self.query
             endpoint = f"{_X_API_BASE}/tweets/search/recent"

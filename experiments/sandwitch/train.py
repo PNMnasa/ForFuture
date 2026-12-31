@@ -1,12 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
-
 # pyright: reportMissingImports=false, reportImplicitRelativeImport=false
 # pyright: reportUntypedBaseClass=false, reportUntypedFunctionDecorator=false
 import json
@@ -31,28 +25,30 @@ from vn_tokenizer import VietnameseTokenizer
 @dataclass
 class ModelConfig:
     vocab_size: int
-    block_size: int = 128      # Số token tối đa mỗi đoạn (context window)
-    d_model: int = 128         # Kích thước vector ẩn (corpus lớn: 384)
-    n_layer: int = 4           # Số tầng Transformer (corpus lớn: 6)
-    n_head: int = 4            # Số head attention (d_model // n_head phải là số chẵn)
-    dropout: float = 0.0       # 0.0 khi test dữ liệu nhỏ/học vẹt; corpus lớn: 0.1
+    block_size: int = 128  # Số token tối đa mỗi đoạn (context window)
+    d_model: int = 128  # Kích thước vector ẩn (corpus lớn: 384)
+    n_layer: int = 4  # Số tầng Transformer (corpus lớn: 6)
+    n_head: int = 4  # Số head attention (d_model // n_head phải là số chẵn)
+    dropout: float = 0.0  # 0.0 khi test dữ liệu nhỏ/học vẹt; corpus lớn: 0.1
     rope_theta: float = 10000.0
     label_smoothing: float = 0.0  # Giữ 0.0 để ghi nhớ chính xác từng fact
 
 
 @dataclass
 class TrainConfig:
-    data_files: dict[str, int] = field(default_factory=lambda: {
+    data_files: dict[str, int] = field(
+        default_factory=lambda: {
             "data/train.jsonl": 1,
             "data/train/chemical_element.jsonl": 1,
             "data/train/chat_hoa_hoc.jsonl": 1,
-        })
+        }
+    )
 
     out_dir: str = "checkpoints/vn_gpt"
 
     # Cấu hình tokenizer
     tone_style: Literal["old", "new"] = "new"
-    hyphenated_input: bool = False       # Bật True nếu dữ liệu đã gắn gạch nối từ ghép
+    hyphenated_input: bool = False  # Bật True nếu dữ liệu đã gắn gạch nối từ ghép
     max_syllables: int = 8000
     min_freq: int = 1
 
@@ -61,21 +57,21 @@ class TrainConfig:
     d_model: int = 128
     n_layer: int = 4
     n_head: int = 4
-    dropout: float = 0.0                 # Corpus lớn: 0.1
+    dropout: float = 0.0  # Corpus lớn: 0.1
     rope_theta: float = 10000.0
     label_smoothing: float = 0.0
 
     # Tối ưu hóa
     batch_size: int = 8
-    epochs: int = 100                    # ~100 dòng thường hội tụ rất sâu trong 100-120 epoch
-    lr: float = 1.5e-3                   # Corpus lớn/model to: 3e-4 đến 6e-4
-    min_lr_ratio: float = 0.05           # Decay xuống 5% lr để chốt trọng số mượt hơn
-    weight_decay: float = 0.0            # Corpus lớn: 0.1
+    epochs: int = 100  # ~100 dòng thường hội tụ rất sâu trong 100-120 epoch
+    lr: float = 1.5e-3  # Corpus lớn/model to: 3e-4 đến 6e-4
+    min_lr_ratio: float = 0.05  # Decay xuống 5% lr để chốt trọng số mượt hơn
+    weight_decay: float = 0.0  # Corpus lớn: 0.1
     warmup_ratio: float = 0.05
     grad_clip: float = 1.0
-    val_ratio: float = 0.0               # 0.0 để model học toàn bộ dòng; corpus lớn đặt 0.1
+    val_ratio: float = 0.0  # 0.0 để model học toàn bộ dòng; corpus lớn đặt 0.1
     log_every: int = 20
-    max_eval_samples: int = 545          # Số câu test exact-match tự động sau khi train
+    max_eval_samples: int = 545  # Số câu test exact-match tự động sau khi train
     seed: int = 42
     device: str = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -98,7 +94,8 @@ def save_tokenizer(
         "token_to_id": tok.token_to_id,
     }
     Path(path).write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8",
+        json.dumps(data, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
 
 
@@ -130,7 +127,8 @@ def _load_single_file(p: Path) -> list[str]:
     if p.suffix.lower() == ".jsonl":
         docs: list[str] = []
         for lineno, line in enumerate(
-            p.read_text(encoding="utf-8").splitlines(), start=1,
+            p.read_text(encoding="utf-8").splitlines(),
+            start=1,
         ):
             stripped = line.strip()
             if not stripped:
@@ -198,7 +196,9 @@ class PerDocDataset(Dataset):
             if not doc:
                 continue
             res = tok.encode(
-                doc, hyphenated_input=hyphenated_input, add_special_tokens=True,
+                doc,
+                hyphenated_input=hyphenated_input,
+                add_special_tokens=True,
             )
             ids = res.ids
             if len(ids) < 2:
@@ -206,7 +206,9 @@ class PerDocDataset(Dataset):
 
             self.total_tokens += len(ids)
             self.byte_fallback_tokens += sum(
-                1 for t in res.tokens if t.startswith("<0x") and t.endswith(">") and len(t) == 6
+                1
+                for t in res.tokens
+                if t.startswith("<0x") and t.endswith(">") and len(t) == 6
             )
 
             if len(ids) <= max_len:
@@ -236,7 +238,9 @@ class PerDocDataset(Dataset):
         return self.samples[idx]
 
 
-def make_collate_fn(pad_id: int) -> Callable[[list[list[int]]], tuple[torch.Tensor, torch.Tensor]]:
+def make_collate_fn(
+    pad_id: int,
+) -> Callable[[list[list[int]]], tuple[torch.Tensor, torch.Tensor]]:
     """Đệm động theo mẫu dài nhất trong batch thay vì đệm cứng toàn bộ lên block_size."""
 
     def collate_fn(batch: list[list[int]]) -> tuple[torch.Tensor, torch.Tensor]:
@@ -288,8 +292,12 @@ class CausalSelfAttention(nn.Module):
         )
         positions = torch.arange(cfg.block_size, dtype=torch.float32)
         freqs = torch.outer(positions, inv_freq)
-        self.register_buffer("rope_cos", freqs.cos()[None, None, :, :], persistent=False)
-        self.register_buffer("rope_sin", freqs.sin()[None, None, :, :], persistent=False)
+        self.register_buffer(
+            "rope_cos", freqs.cos()[None, None, :, :], persistent=False
+        )
+        self.register_buffer(
+            "rope_sin", freqs.sin()[None, None, :, :], persistent=False
+        )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, t, c = x.shape
@@ -403,10 +411,14 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def build_optimizer(model: MiniGPT, lr: float, weight_decay: float) -> torch.optim.AdamW:
+def build_optimizer(
+    model: MiniGPT, lr: float, weight_decay: float
+) -> torch.optim.AdamW:
     # Chỉ áp weight_decay lên Linear weights (loại trừ Embedding, RMSNorm, bias)
     emb_ids = {id(m.weight) for m in model.modules() if isinstance(m, nn.Embedding)}
-    decay_ids = {id(m.weight) for m in model.modules() if isinstance(m, nn.Linear)} - emb_ids
+    decay_ids = {
+        id(m.weight) for m in model.modules() if isinstance(m, nn.Linear)
+    } - emb_ids
 
     seen: set[int] = set()
     decay_params, nodecay_params = [], []
@@ -448,7 +460,10 @@ def get_lr(
 
 @torch.no_grad()
 def evaluate_loss(
-    model: MiniGPT, loader: DataLoader, device: str, pad_id: int,
+    model: MiniGPT,
+    loader: DataLoader,
+    device: str,
+    pad_id: int,
 ) -> float:
     """Tính cross-entropy trung bình chính xác theo tổng số token thật (không theo batch)."""
     was_training = model.training
@@ -489,7 +504,12 @@ def generate(
 
     # Bỏ khoảng trắng đầu/cuối để khớp tokenizer (tránh token " " thừa sau từ tiếng Việt)
     clean_prompt = prompt.strip()
-    prompt_ids = [bos_id, *tok.encode(clean_prompt, hyphenated_input=hyphenated_input, add_special_tokens=False).ids]
+    prompt_ids = [
+        bos_id,
+        *tok.encode(
+            clean_prompt, hyphenated_input=hyphenated_input, add_special_tokens=False
+        ).ids,
+    ]
     idx = torch.tensor([prompt_ids], dtype=torch.long, device=device)
 
     for _ in range(max_new_tokens):
@@ -612,10 +632,15 @@ def train(cfg: TrainConfig) -> None:
         n_val = min(len(full_ds) - 1, max(1, int(len(full_ds) * cfg.val_ratio)))
         n_train = len(full_ds) - n_val
         train_ds, val_ds = torch.utils.data.random_split(
-            full_ds, [n_train, n_val], generator=torch.Generator().manual_seed(cfg.seed),
+            full_ds,
+            [n_train, n_val],
+            generator=torch.Generator().manual_seed(cfg.seed),
         )
         val_loader = DataLoader(
-            val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=collate_fn,
+            val_ds,
+            batch_size=cfg.batch_size,
+            shuffle=False,
+            collate_fn=collate_fn,
         )
     else:
         train_ds = full_ds
@@ -694,7 +719,9 @@ def train(cfg: TrainConfig) -> None:
     # Bước 5: Lưu checkpoint & tokenizer đi kèm
     out_dir = Path(cfg.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    save_tokenizer(tok, out_dir / "tokenizer.json", hyphenated_input=cfg.hyphenated_input)
+    save_tokenizer(
+        tok, out_dir / "tokenizer.json", hyphenated_input=cfg.hyphenated_input
+    )
     save_state = best_state if best_state is not None else snapshot_state()
     torch.save(
         {"config": asdict(model_cfg), "model_state_dict": save_state},

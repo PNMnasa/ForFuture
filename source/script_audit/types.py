@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Type definitions for the audit script."""
+
 from dataclasses import dataclass
 
 

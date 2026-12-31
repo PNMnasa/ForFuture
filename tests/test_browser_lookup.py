@@ -1,9 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
 import os
 import unittest
 from unittest.mock import patch
@@ -82,14 +79,27 @@ class TestBrowserLookup(unittest.TestCase):
 
     def test_parse_search_results_unwraps_ddg_redirect(self) -> None:
         results = parse_search_results(_SAMPLE_DDG_HTML, max_results=2)
-        assert results == [BrowserLookupResult(title="asyncio - Asynchronous I/O", url="https://docs.python.org/3/library/asyncio.html", snippet="asyncio is a library to write concurrent code using async/await."), BrowserLookupResult(title="FastAPI Tutorial", url="https://fastapi.tiangolo.com/tutorial/", snippet="Build APIs with Python type hints.")]
+        assert results == [
+            BrowserLookupResult(
+                title="asyncio - Asynchronous I/O",
+                url="https://docs.python.org/3/library/asyncio.html",
+                snippet="asyncio is a library to write concurrent code using async/await.",
+            ),
+            BrowserLookupResult(
+                title="FastAPI Tutorial",
+                url="https://fastapi.tiangolo.com/tutorial/",
+                snippet="Build APIs with Python type hints.",
+            ),
+        ]
 
     def test_lookup_returns_formatted_results_and_opens_firefox_searches(self) -> None:
         env = {"BROWSER_LOOKUP_ENABLED": "1", "BROWSER_LOOKUP_OPEN": "1"}
         with (
             patch.dict(os.environ, env, clear=True),
             patch.object(BrowserLookup, "_fetch_html", return_value=_SAMPLE_DDG_HTML),
-            patch.object(BrowserLookup, "open_in_firefox", return_value=True) as mock_ff,
+            patch.object(
+                BrowserLookup, "open_in_firefox", return_value=True
+            ) as mock_ff,
             patch("source.integrations.browser_lookup.launch_firefox_url") as mock_conv,
         ):
             lookup = BrowserLookup()
@@ -97,7 +107,11 @@ class TestBrowserLookup(unittest.TestCase):
             assert "asyncio - Asynchronous I/O" in text
             assert "https://docs.python.org/3/library/asyncio.html" in text
             opened = [call.args[0] for call in mock_ff.call_args_list]
-            assert opened == ["https://stackoverflow.com/search?q=python+asyncio", "https://docs.python.org/3/search.html?q=python+asyncio", "https://github.com/search?q=python+asyncio"]
+            assert opened == [
+                "https://stackoverflow.com/search?q=python+asyncio",
+                "https://docs.python.org/3/search.html?q=python+asyncio",
+                "https://github.com/search?q=python+asyncio",
+            ]
             mock_conv.assert_not_called()
 
     def test_lookup_handles_network_failure_gracefully(self) -> None:
@@ -111,7 +125,9 @@ class TestBrowserLookup(unittest.TestCase):
 
     def test_open_url_rejects_non_http_schemes(self) -> None:
         lookup = BrowserLookup()
-        with patch("source.integrations.browser_lookup.launch_firefox_url") as mock_launch:
+        with patch(
+            "source.integrations.browser_lookup.launch_firefox_url"
+        ) as mock_launch:
             assert not lookup.open_url("file:///etc/passwd")
             assert not lookup.open_url("javascript:alert(1)")
             mock_launch.assert_not_called()
@@ -120,15 +136,22 @@ class TestBrowserLookup(unittest.TestCase):
         from source.integrations.browser_lookup import launch_firefox_url
 
         with (
-            patch("source.integrations.browser_lookup.find_firefox_binary", return_value=None),
-            patch("source.integrations.browser_lookup.webbrowser", create=True) as mock_wb,
+            patch(
+                "source.integrations.browser_lookup.find_firefox_binary",
+                return_value=None,
+            ),
+            patch(
+                "source.integrations.browser_lookup.webbrowser", create=True
+            ) as mock_wb,
         ):
             assert not launch_firefox_url("https://example.com")
             mock_wb.open.assert_not_called()
 
     def test_format_lookup_results_respects_max_chars(self) -> None:
         results = [
-            BrowserLookupResult(title="Title", url="https://example.com", snippet="x" * 500),
+            BrowserLookupResult(
+                title="Title", url="https://example.com", snippet="x" * 500
+            ),
         ]
         formatted = format_lookup_results(results, max_chars=80)
         assert len(formatted) == 80

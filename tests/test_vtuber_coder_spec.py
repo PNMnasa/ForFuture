@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 import json
 import os
 import tempfile
@@ -46,7 +44,9 @@ class TestFakeGHCLI(unittest.TestCase):
             assert code == 0
             assert "vtuber-ai/demo-app" in out
 
-            code, out = cli.execute('gh issue create -t "Add parser" -b "Parse inputs" -l feat')
+            code, out = cli.execute(
+                'gh issue create -t "Add parser" -b "Parse inputs" -l feat'
+            )
             assert code == 0
             assert "#1" in out
 
@@ -73,28 +73,48 @@ class TestFakeGHCLI(unittest.TestCase):
 
 class TestFirefoxReadOnlySearch(unittest.TestCase):
     def test_site_search_urls_for_all_three_sources(self) -> None:
-        assert build_site_search_url("stackoverflow", "python asyncio") == "https://stackoverflow.com/search?q=python+asyncio"
-        assert build_site_search_url("python_docs", "pathlib") == "https://docs.python.org/3/search.html?q=pathlib"
-        assert build_site_search_url("github", "tkinter") == "https://github.com/search?q=tkinter"
+        assert (
+            build_site_search_url("stackoverflow", "python asyncio")
+            == "https://stackoverflow.com/search?q=python+asyncio"
+        )
+        assert (
+            build_site_search_url("python_docs", "pathlib")
+            == "https://docs.python.org/3/search.html?q=pathlib"
+        )
+        assert (
+            build_site_search_url("github", "tkinter")
+            == "https://github.com/search?q=tkinter"
+        )
 
     def test_open_in_firefox_is_headed_never_headless(self) -> None:
         lookup = BrowserLookup()
         with (
-            patch("source.integrations.browser_lookup.find_firefox_binary", return_value="/usr/bin/firefox"),
+            patch(
+                "source.integrations.browser_lookup.find_firefox_binary",
+                return_value="/usr/bin/firefox",
+            ),
             patch("source.integrations.browser_lookup.subprocess.Popen") as mock_popen,
         ):
-            assert lookup.open_in_firefox("https://docs.python.org/3/search.html?q=dict")
+            assert lookup.open_in_firefox(
+                "https://docs.python.org/3/search.html?q=dict"
+            )
             args = mock_popen.call_args.args[0]
             assert args[0] == "/usr/bin/firefox"
             assert "--headless" not in args
             assert "-headless" not in args
 
     def test_search_dev_sources_covers_all_three_sites(self) -> None:
-        sample = [BrowserLookupResult(title="Result", url="https://example.com", snippet="Info")]
+        sample = [
+            BrowserLookupResult(
+                title="Result", url="https://example.com", snippet="Info"
+            )
+        ]
         with (
             patch.dict(os.environ, {"BROWSER_LOOKUP_ENABLED": "1"}, clear=True),
             patch.object(BrowserLookup, "search", return_value=sample) as mock_search,
-            patch.object(BrowserLookup, "open_in_firefox", return_value=True) as mock_ff,
+            patch.object(
+                BrowserLookup, "open_in_firefox", return_value=True
+            ) as mock_ff,
         ):
             lookup = BrowserLookup()
             results = lookup.search_dev_sources("asyncio", open_firefox=True)
@@ -105,7 +125,12 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
 
 class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
     def test_voice_rejects_cloud_backends_and_missing_local_stt(self) -> None:
-        env = {"TTS_ENABLED": "1", "TTS_BACKEND": "openai", "STT_ENABLED": "1", "STT_BACKEND": "google"}
+        env = {
+            "TTS_ENABLED": "1",
+            "TTS_BACKEND": "openai",
+            "STT_ENABLED": "1",
+            "STT_BACKEND": "google",
+        }
         with patch.dict(os.environ, env, clear=True):
             vb = VoiceBridge()
             with pytest.raises(RuntimeError):
@@ -114,7 +139,11 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
                 vb.start()
 
         with (
-            patch.dict(os.environ, {"STT_ENABLED": "1", "STT_BACKEND": "faster_whisper"}, clear=True),
+            patch.dict(
+                os.environ,
+                {"STT_ENABLED": "1", "STT_BACKEND": "faster_whisper"},
+                clear=True,
+            ),
             patch("source.integrations.voice_bridge.WhisperModel", new=None),
         ):
             vb2 = VoiceBridge()
@@ -166,7 +195,9 @@ class TestManagerOAuthIsolation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Path(tmp) / "manager_oauth_apps.json"
             cfg.write_text(
-                json.dumps({"twitch": {"client_id": "file-id", "client_secret": "file-secret"}}),
+                json.dumps(
+                    {"twitch": {"client_id": "file-id", "client_secret": "file-secret"}}
+                ),
                 encoding="utf-8",
             )
             with patch.dict(os.environ, {"TWITCH_CLIENT_ID": "env-id"}, clear=True):
@@ -177,7 +208,10 @@ class TestManagerOAuthIsolation(unittest.TestCase):
     def test_session_store_persists_and_auto_refreshes_tokens(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store_path = Path(tmp) / "manager_sessions.json"
-            with patch("source.integrations.account_manager._try_import_keyring", return_value=None):
+            with patch(
+                "source.integrations.account_manager._try_import_keyring",
+                return_value=None,
+            ):
                 store = SessionStore(fallback_path=store_path)
                 manager = AccountManager(store=store, config_path=None)
 
@@ -198,7 +232,9 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                     "access_token": "new-tok",
                     "expires_at": time.time() + 3600,
                 }
-                with patch.object(manager, "_refresh_session", return_value=refreshed) as mock_refresh:
+                with patch.object(
+                    manager, "_refresh_session", return_value=refreshed
+                ) as mock_refresh:
                     token = manager.get_valid_access_token("twitch")
                     assert token == "new-tok"
                     mock_refresh.assert_called_once()
@@ -207,6 +243,8 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                 assert manager.status("twitch") == "disconnected"
 
     def test_account_manager_never_imports_fake_gh_cli(self) -> None:
-        text = Path("source/integrations/account_manager.py").read_text(encoding="utf-8")
+        text = Path("source/integrations/account_manager.py").read_text(
+            encoding="utf-8"
+        )
         assert "from source.core.fake_gh_cli" not in text
         assert "import fake_gh_cli" not in text

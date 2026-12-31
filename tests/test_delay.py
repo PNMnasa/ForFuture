@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 import math
 import unittest
 from unittest.mock import patch

@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportPrivateUsage=false
 import os
 import unittest
@@ -32,7 +30,9 @@ class TestIntegrations(unittest.TestCase):
             assert reader.kick_channel == "kickuser"
             assert reader.active_platforms() == ["twitch", "kick"]
 
-    def test_stream_chat_skips_websocket_platforms_when_websockets_missing(self) -> None:
+    def test_stream_chat_skips_websocket_platforms_when_websockets_missing(
+        self,
+    ) -> None:
         env = {
             "TWITCH_CHANNEL": "mychannel",
             "KICK_CHANNEL": "kickuser",
@@ -71,26 +71,45 @@ class TestIntegrations(unittest.TestCase):
             assert bridge.poll_messages() == []
 
     def test_discord_bridge_capabilities(self) -> None:
-        with patch.dict(os.environ, {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/1/tok"}, clear=True):
+        with patch.dict(
+            os.environ,
+            {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/1/tok"},
+            clear=True,
+        ):
             bridge = DiscordBridge()
             assert not bridge.can_read
             assert bridge.can_post
 
-        with patch.dict(os.environ, {"DISCORD_BOT_TOKEN": "tok", "DISCORD_CHANNEL_ID": "123"}, clear=True):
+        with patch.dict(
+            os.environ,
+            {"DISCORD_BOT_TOKEN": "tok", "DISCORD_CHANNEL_ID": "123"},
+            clear=True,
+        ):
             bridge = DiscordBridge()
             assert bridge.can_read
             assert bridge.can_post
 
     def test_discord_parse_messages_skips_bots_and_deduplicates(self) -> None:
         raw = [
-            {"id": "20", "content": "second", "author": {"username": "bob", "global_name": "Bob"}},
-            {"id": "15", "content": "bot noise", "author": {"username": "mybot", "bot": True}},
+            {
+                "id": "20",
+                "content": "second",
+                "author": {"username": "bob", "global_name": "Bob"},
+            },
+            {
+                "id": "15",
+                "content": "bot noise",
+                "author": {"username": "mybot", "bot": True},
+            },
             {"id": "10", "content": "first", "author": {"username": "alice"}},
         ]
         seen: set[str] = set()
         msgs, newest = _parse_messages(raw, seen)
         assert newest == "20"
-        assert [(m.platform, m.author, m.text) for m in msgs] == [("discord", "alice", "first"), ("discord", "Bob", "second")]
+        assert [(m.platform, m.author, m.text) for m in msgs] == [
+            ("discord", "alice", "first"),
+            ("discord", "Bob", "second"),
+        ]
         msgs_again, _ = _parse_messages(raw, seen)
         assert msgs_again == []
 

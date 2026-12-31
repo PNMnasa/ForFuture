@@ -1,11 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
 """Luồng chạy nền 24/7 cho kênh #lounge (@PM & @Intern)."""
+
 import logging
 import random
 import time
@@ -25,6 +22,7 @@ from .llm_engine import extract_json_safe
 
 class _MessageSource(Protocol):
     def poll_messages(self, max_items: int = 5) -> list[ChatMessage]: ...
+
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +61,10 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
         with llm_engine.get_chat_lock():
             res = llm_engine.chat_llm.create_chat_completion(
                 messages=[
-                    {"role": "system", "content": "You generate ultra-short, witty dev team chat messages. Valid JSON only."},
+                    {
+                        "role": "system",
+                        "content": "You generate ultra-short, witty dev team chat messages. Valid JSON only.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},
@@ -117,7 +118,9 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
                 repeat_penalty=1.15,
             )
         raw_reply_res: object = res
-        reply = llm_engine.strip_think_tags(str(raw_reply_res["choices"][0]["message"]["content"])).strip()[:110]
+        reply = llm_engine.strip_think_tags(
+            str(raw_reply_res["choices"][0]["message"]["content"])
+        ).strip()[:110]
         if reply:
             return role_key, sender_name, reply
     except Exception as e:
@@ -127,7 +130,9 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
 
 
 COMMAND_COOLDOWN_SEC = 10.0
-COMMANDS_HELP = "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
+COMMANDS_HELP = (
+    "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
+)
 
 
 def _handle_chat_command(
@@ -164,7 +169,9 @@ def _handle_chat_command(
         clock_text = fake_clock.now_hhmm() if fake_clock is not None else "--:--"
         weather_text = weather.badge_text() if weather is not None else "Unknown"
         studio.push_chat_msg(
-            "lounge", "pm", "@PM",
+            "lounge",
+            "pm",
+            "@PM",
             f"Studio {clock_text} · {weather_text} · Keep coding!",
             auto_focus=False,
         )
@@ -174,7 +181,9 @@ def _handle_chat_command(
         cooldowns[cmd] = now
         state = weather.cycle_weather()
         studio.push_chat_msg(
-            "lounge", "pm", "@PM",
+            "lounge",
+            "pm",
+            "@PM",
             f"{msg.author} switched weather → {state['icon']} {state['name']} ({state['temp']})",
             auto_focus=False,
         )
@@ -200,10 +209,22 @@ def _handle_chat_command(
         cooldowns[cmd] = now
         if cmd == "!coffee":
             vtuber.trigger_state("COFFEE_BREAK")
-            studio.push_chat_msg("lounge", "coder", "@Coder", f"*sips coffee for {msg.author}* ☕", auto_focus=False)
+            studio.push_chat_msg(
+                "lounge",
+                "coder",
+                "@Coder",
+                f"*sips coffee for {msg.author}* ☕",
+                auto_focus=False,
+            )
         else:
             vtuber.trigger_state("STRETCH")
-            studio.push_chat_msg("lounge", "coder", "@Coder", f"*takes a quick stretch - thanks {msg.author}!*", auto_focus=False)
+            studio.push_chat_msg(
+                "lounge",
+                "coder",
+                "@Coder",
+                f"*takes a quick stretch - thanks {msg.author}!*",
+                auto_focus=False,
+            )
         return True
 
     return False
@@ -262,8 +283,18 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
     discord_bridge = ctx.bridges.discord_bridge
     voice_bridge = ctx.bridges.voice_bridge
     vision_bridge = ctx.bridges.vision_bridge
-    studio.push_chat_msg("lounge", "pm", "@PM", "Night crew assembled! Drop blockers here, otherwise happy coding 🙌")
-    studio.push_chat_msg("lounge", "intern", "@Intern", "Coffee ready, watching @Coder & @Reviewer pair up!")
+    studio.push_chat_msg(
+        "lounge",
+        "pm",
+        "@PM",
+        "Night crew assembled! Drop blockers here, otherwise happy coding 🙌",
+    )
+    studio.push_chat_msg(
+        "lounge",
+        "intern",
+        "@Intern",
+        "Coffee ready, watching @Coder & @Reviewer pair up!",
+    )
 
     connected: list[str] = []
     if stream_chat is not None:
@@ -280,7 +311,13 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
         connected.append("Vision")
     if connected:
         joined = ", ".join(connected)
-        studio.push_chat_msg("lounge", "pm", "@PM", f"Live chat connected: {joined} 📡 · Type !help for commands", auto_focus=False)
+        studio.push_chat_msg(
+            "lounge",
+            "pm",
+            "@PM",
+            f"Live chat connected: {joined} 📡 · Type !help for commands",
+            auto_focus=False,
+        )
 
     last_reply_time = 0.0
     cooldowns: dict[str, float] = {}
@@ -288,9 +325,23 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
 
     def drain_all() -> float:
         nonlocal last_reply_time
-        for source in (stream_chat, x_bridge, github_bridge, discord_bridge, voice_bridge, vision_bridge):
+        for source in (
+            stream_chat,
+            x_bridge,
+            github_bridge,
+            discord_bridge,
+            voice_bridge,
+            vision_bridge,
+        ):
             last_reply_time = _drain_stream_chat(
-                studio, source, stop_event, last_reply_time, weather, vtuber, fake_clock, cooldowns,
+                studio,
+                source,
+                stop_event,
+                last_reply_time,
+                weather,
+                vtuber,
+                fake_clock,
+                cooldowns,
             )
         return last_reply_time
 

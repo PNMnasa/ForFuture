@@ -1,12 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
-
 import logging
 import random
 import time
@@ -23,10 +17,32 @@ lazy from .ai_typing_sound import AITypingSound
 logger = logging.getLogger(__name__)
 
 ADJACENT_KEYS = {
-    "a": "s", "b": "n", "c": "v", "d": "f", "e": "r", "f": "g", "g": "h",
-    "h": "j", "i": "o", "j": "k", "k": "l", "l": "k", "m": "n", "n": "m",
-    "o": "p", "p": "o", "q": "w", "r": "t", "s": "d", "t": "y", "u": "i",
-    "v": "b", "w": "e", "x": "c", "y": "u", "z": "x",
+    "a": "s",
+    "b": "n",
+    "c": "v",
+    "d": "f",
+    "e": "r",
+    "f": "g",
+    "g": "h",
+    "h": "j",
+    "i": "o",
+    "j": "k",
+    "k": "l",
+    "l": "k",
+    "m": "n",
+    "n": "m",
+    "o": "p",
+    "p": "o",
+    "q": "w",
+    "r": "t",
+    "s": "d",
+    "t": "y",
+    "u": "i",
+    "v": "b",
+    "w": "e",
+    "x": "c",
+    "y": "u",
+    "z": "x",
 }
 
 
@@ -45,7 +61,7 @@ def write_file_stream(
     llm_engine.reset_abort_flag()
 
     written_lines: list[str] = []
-    ping_done = (mid_file_ping is None)
+    ping_done = mid_file_ping is None
 
     prev_char = ""
     raw_buffer = ""
@@ -70,14 +86,18 @@ def write_file_stream(
             studio.push_chat_typing("@Reviewer is typing...")
             if stop_event.wait(0.7):
                 return
-            studio.push_chat_msg("pair", "reviewer", "@Reviewer", rev_q, auto_focus=True)
+            studio.push_chat_msg(
+                "pair", "reviewer", "@Reviewer", rev_q, auto_focus=True
+            )
 
             studio.push_chat_typing("@Coder paused coding to reply...")
             if stop_event.wait(1.3):
                 return
             studio.push_chat_msg("pair", "coder", "@Coder", coder_a, auto_focus=True)
             studio.push_chat_typing("All caught up")
-            studio.push_role_badge(f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B")
+            studio.push_role_badge(
+                f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B"
+            )
             vtuber.trigger_state("WRITING")
 
         stripped = content_line.lstrip(" ")
@@ -101,7 +121,11 @@ def write_file_stream(
             time.sleep(calc_typing_delay(prev_char, " "))
             prev_char = " "
 
-        if stripped.startswith(("def ", "class ")) and written_lines and random.random() < 0.35:
+        if (
+            stripped.startswith(("def ", "class "))
+            and written_lines
+            and random.random() < 0.35
+        ):
             vtuber.trigger_state("THINKING")
             if stop_event.wait(random.uniform(0.35, 0.7)):
                 return
@@ -143,7 +167,11 @@ def write_file_stream(
     with llm_engine.code_llm_lock:
         stream = llm_engine.code_llm.create_chat_completion(
             messages=[
-                {"role": "system", "content": sys_prompt + "\nStart directly with the output. /no_think"},
+                {
+                    "role": "system",
+                    "content": sys_prompt
+                    + "\nStart directly with the output. /no_think",
+                },
                 {"role": "user", "content": full_prompt},
             ],
             max_tokens=2200 if is_markdown else 2800,
@@ -183,7 +211,10 @@ def write_file_stream(
                     if not think_started_logged:
                         think_started_logged = True
                         vtuber.trigger_state("THINKING")
-                        studio.push_role_badge(f"● @Coder: THINKING ({filepath.rsplit('/', maxsplit=1)[-1]})", "#BD93F9")
+                        studio.push_role_badge(
+                            f"● @Coder: THINKING ({filepath.rsplit('/', maxsplit=1)[-1]})",
+                            "#BD93F9",
+                        )
                         studio.push_term_line("[think] ", "out")
                     continue
 
@@ -201,7 +232,10 @@ def write_file_stream(
                 if think_started_logged:
                     think_started_logged = False
                     studio.push_term_line(f" done ({think_token_count} toks)\n", "out")
-                    studio.push_role_badge(f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}", "#50FA7B")
+                    studio.push_role_badge(
+                        f"● @Coder: WRITING {filepath.rsplit('/', maxsplit=1)[-1]}",
+                        "#50FA7B",
+                    )
                     vtuber.trigger_state("WRITING")
 
             while "\n" in line_buffer:
@@ -236,10 +270,20 @@ def write_file_stream(
                         type_clean_line(line + "\n")
                     continue
 
-                is_code_start = (
-                    line.startswith((" ", "\t", "def ", "class ", "import ", "from ", "@", "#", '"""', "'''"))
-                    or ("=" in line and not line.endswith(":"))
-                )
+                is_code_start = line.startswith(
+                    (
+                        " ",
+                        "\t",
+                        "def ",
+                        "class ",
+                        "import ",
+                        "from ",
+                        "@",
+                        "#",
+                        '"""',
+                        "'''",
+                    )
+                ) or ("=" in line and not line.endswith(":"))
                 if is_code_start or written_lines:
                     type_clean_line(line + "\n")
 
@@ -260,7 +304,11 @@ def write_file_stream(
                 break
 
     if not written_lines and not stop_event.is_set():
-        fallback_line = "# TODO: Implementation pending review\n" if not is_markdown else f"# {filepath}\n"
+        fallback_line = (
+            "# TODO: Implementation pending review\n"
+            if not is_markdown
+            else f"# {filepath}\n"
+        )
         type_clean_line(fallback_line)
 
     return written_lines

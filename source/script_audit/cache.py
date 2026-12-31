@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 """Cache management for the audit script."""
+
 import hashlib
 import json
 import tempfile
@@ -36,7 +37,7 @@ def load_cache(cache_path: Path, expected_hash: str) -> list[CheckResult] | None
         return None
     try:
         payload: dict[str, object] = json.loads(cache_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return None
     version = payload.get("version")
     if version != _CACHE_VERSION:
@@ -67,7 +68,7 @@ def load_cache(cache_path: Path, expected_hash: str) -> list[CheckResult] | None
                 ),
             )
         return results
-    except (TypeError, KeyError):
+    except TypeError, KeyError:
         return None
 
 
@@ -88,5 +89,6 @@ def save_cache(cache_path: Path, repo_hash: str, results: list[CheckResult]) -> 
     }
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8",
+        json.dumps(payload, indent=2, ensure_ascii=False),
+        encoding="utf-8",
     )

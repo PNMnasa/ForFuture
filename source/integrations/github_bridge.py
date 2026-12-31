@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Minimal GitHub REST API integration using Python stdlib only.
 
 Configured through environment variables or the in-app Connect Account flow:
@@ -11,6 +10,7 @@ Configured through environment variables or the in-app Connect Account flow:
                             blank, a connected GitHub OAuth session is used.
 - GITHUB_POLL_INTERVAL_SEC  Poll interval in seconds (default 30, minimum 15)
 """
+
 import contextlib
 import json
 import logging
@@ -75,7 +75,11 @@ def _format_event(event: dict[str, object]) -> ChatMessage | None:
         text = f"{action} PR #{num}: {title}"
     elif event_type == "IssueCommentEvent":
         issue = payload.get("issue") or {}
-        comment = str((payload.get("comment") or {}).get("body", "")).strip().replace("\n", " ")[:120]
+        comment = (
+            str((payload.get("comment") or {}).get("body", ""))
+            .strip()
+            .replace("\n", " ")[:120]
+        )
         num = issue.get("number", "")
         text = f"commented on #{num}: {comment}"
     elif event_type == "WatchEvent":
@@ -93,7 +97,9 @@ def _format_event(event: dict[str, object]) -> ChatMessage | None:
     return ChatMessage(platform="github", author=actor, text=text[:240])
 
 
-def _parse_events(events: list[dict[str, object]], seen_ids: set[str]) -> list[ChatMessage]:
+def _parse_events(
+    events: list[dict[str, object]], seen_ids: set[str]
+) -> list[ChatMessage]:
     """Return unseen formatted events in oldest-first order, updating seen_ids."""
     messages: list[ChatMessage] = []
     for event in reversed(events):
@@ -187,11 +193,16 @@ class GitHubBridge:
             headers.update(extra)
         return headers
 
-    def create_issue(self, title: str, body: str, labels: list[str] | None = None) -> str | None:
+    def create_issue(
+        self, title: str, body: str, labels: list[str] | None = None
+    ) -> str | None:
         """Create a GitHub issue; returns its HTML URL on success or None."""
         if not self.can_post:
             return None
-        payload: dict[str, object] = {"title": title.strip()[:240], "body": body.strip()}
+        payload: dict[str, object] = {
+            "title": title.strip()[:240],
+            "body": body.strip(),
+        }
         if labels:
             payload["labels"] = labels
         req = urllib.request.Request(
@@ -204,11 +215,18 @@ class GitHubBridge:
             with _safe_urlopen(req, 10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             return str(data.get("html_url", "")) or None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            json.JSONDecodeError,
+            OSError,
+        ) as e:
             logger.debug("[github_bridge] create_issue failed: %s", e)
             return None
 
-    def create_issue_async(self, title: str, body: str, labels: list[str] | None = None) -> None:
+    def create_issue_async(
+        self, title: str, body: str, labels: list[str] | None = None
+    ) -> None:
         """Fire-and-forget issue creation so sprint flow never blocks on network latency."""
         if not self.can_post:
             return
@@ -239,7 +257,9 @@ class GitHubBridge:
                     self._etag = resp.headers.get("ETag", self._etag)
                     events = json.loads(resp.read().decode("utf-8"))
 
-                messages = _parse_events(events if isinstance(events, list) else [], self._seen_ids)
+                messages = _parse_events(
+                    events if isinstance(events, list) else [], self._seen_ids
+                )
                 # Keep seen_ids bounded.
                 if len(self._seen_ids) > 500:
                     self._seen_ids = set(list(self._seen_ids)[-200:])

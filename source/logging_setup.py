@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Centralized logging configuration for AI Vtuber Coding ASMR.
 
 Logs go to stderr and a rotating UTF-8 log file so INFO, WARNING and ERROR
@@ -13,6 +11,7 @@ Environment variables:
 - ``LOG_FILE``   Optional log file path. Set to ``off``/``0``/empty to disable
                  the file handler; defaults to ``source.config.LOG_FILE_PATH``.
 """
+
 import contextlib
 import logging
 import sys
@@ -98,7 +97,10 @@ def configure_logging(
         matching: list[logging.Handler] = []
         stale: list[logging.Handler] = []
         for handler in file_handlers:
-            if str(Path(str(getattr(handler, "baseFilename", ""))).resolve()) == target_abs:
+            if (
+                str(Path(str(getattr(handler, "baseFilename", ""))).resolve())
+                == target_abs
+            ):
                 matching.append(handler)
             else:
                 stale.append(handler)

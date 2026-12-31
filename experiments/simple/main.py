@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportMissingImports=false
 import json
 import signal
@@ -81,7 +79,7 @@ def load_downtime_seconds() -> float | None:
             data = json.load(f)
         last_shutdown = float(data["last_shutdown_ts"])
         return max(0.0, SESSION_START_TS - last_shutdown)
-    except (OSError, ValueError, KeyError, json.JSONDecodeError):
+    except OSError, ValueError, KeyError, json.JSONDecodeError:
         return None
 
 
@@ -90,7 +88,9 @@ def save_state() -> dict[str, object]:
     duration = now_ts - SESSION_START_TS
     data: dict[str, object] = {
         "last_session_start": SESSION_START_STR,
-        "last_shutdown_at": datetime.fromtimestamp(now_ts, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+        "last_shutdown_at": datetime.fromtimestamp(now_ts, tz=UTC)
+        .astimezone()
+        .strftime("%Y-%m-%d %H:%M:%S"),
         "last_shutdown_ts": now_ts,
         "last_session_duration_seconds": round(duration, 2),
         "last_session_duration": format_duration(duration),
@@ -148,7 +148,9 @@ history_a = [{"role": "system", "content": SYSTEM_A}]
 history_b = [{"role": "system", "content": SYSTEM_B}]
 
 
-def chat_stream(label: str, model: str, messages: list[dict[str, str]], think: bool = False) -> str:
+def chat_stream(
+    label: str, model: str, messages: list[dict[str, str]], think: bool = False
+) -> str:
     header = f"=== [{label} - {model}] ==="
     log_line(header)
 
@@ -195,9 +197,7 @@ def main() -> None:
     )
     log_line(start_banner)
 
-    current_msg = (
-        "Hey B, we just woke up. If you could only eat one dish for the rest of your life, what would it be?"
-    )
+    current_msg = "Hey B, we just woke up. If you could only eat one dish for the rest of your life, what would it be?"
     history_a.append({"role": "assistant", "content": current_msg})
     open_msg = f"=== [A - {MODEL_A}] ===\n{current_msg}\n"
     log_line(open_msg)

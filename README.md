@@ -176,6 +176,7 @@ Press **Ctrl+R** in the app window, or call it from Python in the same process:
 
 ```python
 from source.runtime import reload_app
+
 reload_app()
 ```
 

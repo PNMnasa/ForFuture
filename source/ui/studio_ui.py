@@ -1,12 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
-
 """Main three-column Studio IDE orchestrating UI components and the thread-safe event queue."""
+
 import contextlib
 import queue
 import time
@@ -29,7 +25,9 @@ lazy from source.shared.virtual_clock import VirtualClock
 class AICodingASMRStudio:
     """IDE 3 cột: Explorer & Tasks | Editor & Terminal | Messenger 2 kênh."""
 
-    def __init__(self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather) -> None:
+    def __init__(
+        self, root: tk.Tk, fake_clock: VirtualClock, weather: VirtualWeather
+    ) -> None:
         self.root = root
         self.fake_clock = fake_clock
         self.weather = weather
@@ -58,6 +56,7 @@ class AICodingASMRStudio:
     def _on_reload_hotkey(self, _event: object = None) -> str:
         """Ctrl+R: soft restart toàn phần (giữ model, reload code, dựng lại UI)."""
         from source.runtime import reload_app
+
         reload_app()
         return "break"
 
@@ -85,22 +84,43 @@ class AICodingASMRStudio:
         self.active_center_view = "editor"
 
         self.btn_view_editor = tk.Button(
-            view_bar, text="⌨ Code Editor", font=("Segoe UI", 8, "bold"),
-            bg="#1e1e24", fg="#50FA7B", relief="flat", bd=0, cursor="hand2", padx=12,
+            view_bar,
+            text="⌨ Code Editor",
+            font=("Segoe UI", 8, "bold"),
+            bg="#1e1e24",
+            fg="#50FA7B",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            padx=12,
             command=lambda: self._switch_center_view("editor"),
         )
         self.btn_view_editor.pack(side="left", fill="y")
 
         self.btn_view_browser = tk.Button(
-            view_bar, text="🌐 Browser Lookup", font=("Segoe UI", 8),
-            bg="#16161b", fg="#71717a", relief="flat", bd=0, cursor="hand2", padx=12,
+            view_bar,
+            text="🌐 Browser Lookup",
+            font=("Segoe UI", 8),
+            bg="#16161b",
+            fg="#71717a",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            padx=12,
             command=lambda: self._switch_center_view("browser"),
         )
         self.btn_view_browser.pack(side="left", fill="y")
 
         self.btn_accounts = tk.Button(
-            view_bar, text="🔗 Accounts", font=("Segoe UI", 8, "bold"),
-            bg="#16161b", fg="#FFB86C", relief="flat", bd=0, cursor="hand2", padx=12,
+            view_bar,
+            text="🔗 Accounts",
+            font=("Segoe UI", 8, "bold"),
+            bg="#16161b",
+            fg="#FFB86C",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            padx=12,
             command=self._open_accounts_dialog,
         )
         self.btn_accounts.pack(side="right", fill="y")
@@ -136,7 +156,8 @@ class AICodingASMRStudio:
         self._role_color = color
         self.tab_bar.set_role(text, start)
         self.animator.animate(
-            "role_badge", 250,
+            "role_badge",
+            250,
             lambda t: self.tab_bar.set_role(text, lerp_color(start, color, t)),
         )
 
@@ -181,13 +202,21 @@ class AICodingASMRStudio:
         if view == "browser":
             self.editor.frame.pack_forget()
             self.browser.frame.pack(fill="both", expand=True)
-            self.btn_view_browser.config(bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold"))
-            self.btn_view_editor.config(bg="#16161b", fg="#71717a", font=("Segoe UI", 8))
+            self.btn_view_browser.config(
+                bg="#1e1e24", fg="#8BE9FD", font=("Segoe UI", 8, "bold")
+            )
+            self.btn_view_editor.config(
+                bg="#16161b", fg="#71717a", font=("Segoe UI", 8)
+            )
         else:
             self.browser.frame.pack_forget()
             self.editor.frame.pack(fill="both", expand=True)
-            self.btn_view_editor.config(bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold"))
-            self.btn_view_browser.config(bg="#16161b", fg="#71717a", font=("Segoe UI", 8))
+            self.btn_view_editor.config(
+                bg="#1e1e24", fg="#50FA7B", font=("Segoe UI", 8, "bold")
+            )
+            self.btn_view_browser.config(
+                bg="#16161b", fg="#71717a", font=("Segoe UI", 8)
+            )
 
     def _rebuild_explorer_and_tabs(self, active_file: str) -> None:
         self.sidebar.rebuild_files(self.project_files, active_file)
@@ -206,7 +235,9 @@ class AICodingASMRStudio:
     def push_set_tasks(self, task_list: list[tuple[str, str]]) -> None:
         self.ui_queue.put_nowait(("SET_TASKS", task_list))
 
-    def push_task_status(self, task_id: str, status: str, new_label: str | None = None) -> None:
+    def push_task_status(
+        self, task_id: str, status: str, new_label: str | None = None
+    ) -> None:
         self.ui_queue.put_nowait(("TASK_STATUS", (task_id, status, new_label)))
 
     def push_add_file_to_tree(self, filepath: str) -> None:
@@ -216,7 +247,9 @@ class AICodingASMRStudio:
         self.ui_queue.put_nowait(("SWITCH_FILE", filepath))
 
     def push_char(self, ch: str, display_key: str | None = None) -> None:
-        self.ui_queue.put_nowait(("CHAR", (ch, display_key if display_key is not None else ch)))
+        self.ui_queue.put_nowait(
+            ("CHAR", (ch, display_key if display_key is not None else ch))
+        )
 
     def push_backspace(self, count: int = 1) -> None:
         """Remove trailing characters in the editor and display BKSP on the keycap bar."""
@@ -231,8 +264,17 @@ class AICodingASMRStudio:
     def push_term_clear(self) -> None:
         self.ui_queue.put_nowait(("TERM_CLEAR", None))
 
-    def push_chat_msg(self, channel: str, role_key: str, sender_name: str, message: str, auto_focus: bool = False) -> None:
-        self.ui_queue.put_nowait(("CHAT_MSG", (channel, role_key, sender_name, message, auto_focus)))
+    def push_chat_msg(
+        self,
+        channel: str,
+        role_key: str,
+        sender_name: str,
+        message: str,
+        auto_focus: bool = False,
+    ) -> None:
+        self.ui_queue.put_nowait(
+            ("CHAT_MSG", (channel, role_key, sender_name, message, auto_focus))
+        )
 
     def push_chat_typing(self, text: str) -> None:
         self.ui_queue.put_nowait(("CHAT_TYPING", text))
@@ -285,7 +327,10 @@ class AICodingASMRStudio:
                     self.key_timestamps.clear()
                     text_updated = True
                 elif event_type == "SET_TASKS":
-                    self.tasks = [{"id": tid, "label": lbl, "status": "pending"} for tid, lbl in payload]
+                    self.tasks = [
+                        {"id": tid, "label": lbl, "status": "pending"}
+                        for tid, lbl in payload
+                    ]
                     self.sidebar.render_tasks(self.tasks)
                 elif event_type == "TASK_STATUS":
                     tid, new_status, new_label = payload
@@ -341,7 +386,9 @@ class AICodingASMRStudio:
                     self.messenger.set_typing(payload)
                 elif event_type == "CHAT_MSG":
                     channel, role_key, sender_name, message, auto_focus = payload
-                    self.messenger.add_bubble(channel, role_key, sender_name, message, auto_focus)
+                    self.messenger.add_bubble(
+                        channel, role_key, sender_name, message, auto_focus
+                    )
                 elif event_type == "BROWSER_SEARCHING":
                     query, url = payload
                     self._switch_center_view("browser")
@@ -359,6 +406,7 @@ class AICodingASMRStudio:
 
         if reload_requested:
             if self._reload_after_id is None:
+
                 def _run_reload() -> None:
                     self._reload_after_id = None
                     if self._disposed:

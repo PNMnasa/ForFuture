@@ -1,10 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
 # pyright: reportImplicitRelativeImport=false, reportImportCycles=false
 import re
 import unicodedata
@@ -53,6 +49,7 @@ def load_word_list(path: str) -> set[str]:
         if line.strip() and not line.strip().startswith("#")
     }
 
+
 DEFAULT_COMPOUNDS = load_word_list("data/compounds.txt")
 
 DEFAULT_LOANWORDS = {"cà-phê", "ô-tô", "a-xít", "wi-fi", "pa-tê"}
@@ -66,7 +63,15 @@ class EncodeResult:
 
 class VietnameseTokenizer:
     JOIN_MARKER = "<JOIN>"
-    SPECIAL_TOKENS = ("<PAD>", "<UNK>", "<BOS>", "<EOS>", "<CAP>", "<ALLCAP>", JOIN_MARKER)
+    SPECIAL_TOKENS = (
+        "<PAD>",
+        "<UNK>",
+        "<BOS>",
+        "<EOS>",
+        "<CAP>",
+        "<ALLCAP>",
+        JOIN_MARKER,
+    )
 
     def __init__(
         self,
@@ -170,7 +175,9 @@ class VietnameseTokenizer:
         freq: Counter[str] = Counter()
         for text in texts:
             events = self._segment(
-                text, hyphenated_input=hyphenated_input, use_compounds=False,
+                text,
+                hyphenated_input=hyphenated_input,
+                use_compounds=False,
             )
             for kind, val, _, _ in events:
                 if kind == "word" and self._case_kind(val) != "mixed":
@@ -187,7 +194,10 @@ class VietnameseTokenizer:
             self._add_token(s)
 
     def _segment(
-        self, text: str, hyphenated_input: bool, use_compounds: bool = True,
+        self,
+        text: str,
+        hyphenated_input: bool,
+        use_compounds: bool = True,
     ) -> list[tuple[str, str, bool, bool]]:
         """Trả về list (kind, value, is_word_start, space_before)."""
         text = self.normalize(text)
@@ -247,7 +257,9 @@ class VietnameseTokenizer:
                 for j, p in enumerate(parts):
                     if j > 0:
                         events.append(("other", "-", False, False))
-                    events.append(("word", p, j == 0, pending_space if j == 0 else False))
+                    events.append(
+                        ("word", p, j == 0, pending_space if j == 0 else False)
+                    )
                 pending_space = False
             elif kind == "hyword":
                 flush_word_run()

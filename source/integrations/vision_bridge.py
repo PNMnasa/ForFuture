@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Strictly local screen-vision bridge (no external APIs or cloud fallbacks).
 
@@ -15,6 +13,7 @@ Configured through environment variables:
 When enabled, missing local capture dependencies or a missing local vision
 model file raise a clear local error (``RuntimeError`` or ``FileNotFoundError``).
 """
+
 import base64
 import contextlib
 import io
@@ -42,9 +41,7 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 _TRUTHY = {"1", "true", "yes", "on"}
-_DEFAULT_PROMPT = (
-    "Briefly describe what is on this developer's screen in one short sentence (under 18 words)."
-)
+_DEFAULT_PROMPT = "Briefly describe what is on this developer's screen in one short sentence (under 18 words)."
 
 
 class VisionBridge:
@@ -53,7 +50,9 @@ class VisionBridge:
     def __init__(self, max_queue_size: int = 20) -> None:
         self.enabled = os.getenv("VISION_ENABLED", "").strip().lower() in _TRUTHY
         env_model = os.getenv("VISION_MODEL_PATH", "").strip()
-        self.model_path = Path(env_model).expanduser() if env_model else LOCAL_VISION_MODEL_PATH
+        self.model_path = (
+            Path(env_model).expanduser() if env_model else LOCAL_VISION_MODEL_PATH
+        )
 
         raw_interval = os.getenv("VISION_POLL_INTERVAL_SEC", "60").strip()
         try:
@@ -138,7 +137,9 @@ class VisionBridge:
         try:
             if mss is not None:
                 with mss.mss() as sct:
-                    monitor = sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
+                    monitor = (
+                        sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
+                    )
                     raw = sct.grab(monitor)
                     return bytes(mss.tools.to_png(raw.rgb, raw.size))
             if ImageGrab is None:
@@ -190,7 +191,9 @@ class VisionBridge:
                             {"type": "text", "text": prompt},
                             {
                                 "type": "image_url",
-                                "image_url": {"url": f"data:image/png;base64,{image_b64}"},
+                                "image_url": {
+                                    "url": f"data:image/png;base64,{image_b64}"
+                                },
                             },
                         ],
                     },

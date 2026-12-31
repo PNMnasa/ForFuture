@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Ruff check."""
+
 lazy from pathlib import Path
 
 from source.script_audit.commands import resolve_tool, run_cmd

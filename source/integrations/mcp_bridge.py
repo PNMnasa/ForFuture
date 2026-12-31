@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 import json
 import logging
 import os
@@ -21,7 +20,9 @@ class MCPClientBridge:
         # Mặc định dùng Context7 MCP; có thể đổi sang bất kỳ MCP server nào
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
-    def call_tool(self, tool_name: str, arguments: dict[str, object], timeout: int = 12) -> str:
+    def call_tool(
+        self, tool_name: str, arguments: dict[str, object], timeout: int = 12
+    ) -> str:
         """Khởi chạy MCP server, handshake đúng chuẩn, gọi 1 tool rồi đóng tiến trình."""
         proc: subprocess.Popen[str] | None = None
         lines: queue.SimpleQueue[str] = queue.SimpleQueue()
@@ -46,7 +47,7 @@ class MCPClientBridge:
                     return None
                 try:
                     msg = json.loads(line)
-                except (json.JSONDecodeError, TypeError):
+                except json.JSONDecodeError, TypeError:
                     continue  # bỏ qua dòng banner/log không phải JSON
                 if isinstance(msg, dict) and msg.get("id") == msg_id:
                     return msg
@@ -75,31 +76,46 @@ class MCPClientBridge:
             deadline = time.time() + timeout
 
             # 1. initialize + chờ response (bắt buộc theo chuẩn MCP)
-            proc.stdin.write(json.dumps({
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "initialize",
-                "params": {
-                    "protocolVersion": "2024-11-05",
-                    "capabilities": {},
-                    "clientInfo": {"name": "asmr-studio", "version": "1.0.0"},
-                },
-            }) + "\n")
+            proc.stdin.write(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {
+                            "protocolVersion": "2024-11-05",
+                            "capabilities": {},
+                            "clientInfo": {"name": "asmr-studio", "version": "1.0.0"},
+                        },
+                    }
+                )
+                + "\n"
+            )
             proc.stdin.flush()
             if read_response(1, deadline) is None:
                 return ""
 
             # 2. notification initialized, sau đó mới gọi tool
-            proc.stdin.write(json.dumps({
-                "jsonrpc": "2.0",
-                "method": "notifications/initialized",
-            }) + "\n")
-            proc.stdin.write(json.dumps({
-                "jsonrpc": "2.0",
-                "id": 2,
-                "method": "tools/call",
-                "params": {"name": tool_name, "arguments": arguments},
-            }) + "\n")
+            proc.stdin.write(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/initialized",
+                    }
+                )
+                + "\n"
+            )
+            proc.stdin.write(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {"name": tool_name, "arguments": arguments},
+                    }
+                )
+                + "\n"
+            )
             proc.stdin.flush()
 
             result = read_response(2, deadline)
@@ -107,9 +123,13 @@ class MCPClientBridge:
                 return ""
             result_obj = result["result"]
             contents = result_obj.get("content", [])  # type: ignore[attr-defined]
-            return "\n".join(c.get("text", "") for c in contents if c.get("type") == "text")
+            return "\n".join(
+                c.get("text", "") for c in contents if c.get("type") == "text"
+            )
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
-            logger.warning("[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e)
+            logger.warning(
+                "[mcp_bridge] call_tool failed (%s): %s", type(e).__name__, e
+            )
             return ""
         finally:
             if proc is not None:

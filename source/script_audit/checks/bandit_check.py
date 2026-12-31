@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """Bandit security check."""
+
 import json
 lazy from pathlib import Path
 

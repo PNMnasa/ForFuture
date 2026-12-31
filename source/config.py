@@ -3,6 +3,7 @@
 
 Derived from this file's location so the app can be launched from any cwd.
 """
+
 import sys
 from pathlib import Path
 

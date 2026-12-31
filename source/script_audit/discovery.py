@@ -1,11 +1,13 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 """File discovery utilities for the audit script."""
+
 lazy from pathlib import Path
 
 
 def iter_py_files(
-    repo: Path, roots: tuple[str, ...] = ("main.py", "source", "tests"),
+    repo: Path,
+    roots: tuple[str, ...] = ("main.py", "source", "tests"),
 ) -> list[Path]:
     """Collect Python files from the given roots."""
     files: list[Path] = []

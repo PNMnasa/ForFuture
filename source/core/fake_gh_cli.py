@@ -1,13 +1,13 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Stateful local simulation of gh-cli commands for # AI.
 
 Strictly isolated from real GitHub: never invokes the real ``gh`` binary and
 never makes HTTP or API calls. State lives in memory and persists to a local
 JSON file (configured via ``FAKE_GH_STATE_PATH`` in ``source.config``).
 """
+
 import json
 import shlex
 from datetime import UTC, datetime
@@ -80,7 +80,9 @@ class FakeGHCLI:
         owner: str = "ai-coder",
     ) -> None:
         self.owner = owner
-        self.state_path: Path | None = Path(state_path) if state_path is not None else None
+        self.state_path: Path | None = (
+            Path(state_path) if state_path is not None else None
+        )
         self._state: FakeGHState = _default_state(owner)
         self.load()
 
@@ -89,8 +91,10 @@ class FakeGHCLI:
         if self.state_path is None or not self.state_path.is_file():
             return
         try:
-            raw: dict[str, object] = json.loads(self.state_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+            raw: dict[str, object] = json.loads(
+                self.state_path.read_text(encoding="utf-8")
+            )
+        except OSError, json.JSONDecodeError:
             return
         if not isinstance(raw, dict):
             return
@@ -160,8 +164,9 @@ class FakeGHCLI:
             tokens = tokens[1:]
 
         if not tokens or tokens[0] in ("-h", "--help", "help"):
-            return self._handle_help(tokens[1:] if tokens and tokens[0] == "help" else [])
-
+            return self._handle_help(
+                tokens[1:] if tokens and tokens[0] == "help" else []
+            )
 
         group = tokens[0]
         rest = tokens[1:]
@@ -194,7 +199,9 @@ class FakeGHCLI:
             return 1, f'unknown repo command "{sub}"\n\n{REPO_HELP}'
 
         if not rest or rest[0] in ("-h", "--help"):
-            return (0, REPO_HELP) if rest else (1, "error: repository name is required\n")
+            return (
+                (0, REPO_HELP) if rest else (1, "error: repository name is required\n")
+            )
 
         parsed = parse_repo_create_args(rest)
         name = parsed.name
@@ -219,7 +226,10 @@ class FakeGHCLI:
         self._state["active_repo"] = full_name
         self.save()
         visibility = "private" if private else "public"
-        return 0, f"Created simulated {visibility} repository {full_name}\n{repo['url']}\n"
+        return (
+            0,
+            f"Created simulated {visibility} repository {full_name}\n{repo['url']}\n",
+        )
 
     def _handle_issue(self, args: list[str]) -> tuple[int, str]:
         """Dispatch ``gh issue`` subcommands."""
@@ -273,7 +283,8 @@ class FakeGHCLI:
 
         repo_full = self._resolve_repo_name(parsed.repo)
         matches = [
-            issue for issue in self._state["issues"]
+            issue
+            for issue in self._state["issues"]
             if issue["repo"] == repo_full
             and (state_filter == "all" or issue["state"] == state_filter)
         ]
@@ -326,4 +337,7 @@ class FakeGHCLI:
         issue["state"] = "closed"
         issue["closed_at"] = _utc_now_iso()
         self.save()
-        return 0, f"Closed issue #{issue['number']} ({issue['title']}) in {issue['repo']}\n"
+        return (
+            0,
+            f"Closed issue #{issue['number']} ({issue['title']}) in {issue['repo']}\n",
+        )

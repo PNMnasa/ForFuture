@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 import unittest
 lazy from pathlib import Path
 
@@ -29,7 +28,9 @@ class TestConfigPaths(unittest.TestCase):
         ]
         for path in paths:
             assert path.is_absolute(), f"{path} should be absolute"
-            assert path.is_relative_to(config.PROJECT_ROOT), f"{path} should be under {config.PROJECT_ROOT}"
+            assert path.is_relative_to(config.PROJECT_ROOT), (
+                f"{path} should be under {config.PROJECT_ROOT}"
+            )
 
 
 if __name__ == "__main__":

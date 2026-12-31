@@ -20,7 +20,7 @@ pipe = StableDiffusionPipeline.from_pretrained(
 torch.set_num_threads(os.cpu_count() or 4)
 
 # 2. Vòng lặp thử nhiều prompt trực tiếp trên RAM (không ghi ra disk)
-ram_images = [] # Danh sách lưu tạm các ảnh ngay trên RAM nếu cần dùng lại
+ram_images = []  # Danh sách lưu tạm các ảnh ngay trên RAM nếu cần dùng lại
 
 while True:
     prompt = input("\nNhập prompt (hoặc gõ 'exit' để thoát): ").strip()
@@ -45,4 +45,3 @@ while True:
 
     # Cách B: Nếu chạy trên máy cá nhân (Python terminal), mở cửa sổ xem trực tiếp từ RAM:
     image.show()
-

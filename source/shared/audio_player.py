@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Audio players for ambient sounds (rain): Windows MCI plus a portable fallback.
 
 ``WindowsMCIPlayer`` uses winmm on Windows without extra dependencies.
@@ -11,6 +9,7 @@ any other platform supported by PortAudio. Both expose the same small interface:
 ``play_loop()``, ``play_once()``, ``set_volume()``, ``stop()``, ``close()`` and
 ``is_playing``.
 """
+
 import contextlib
 import ctypes
 import logging
@@ -23,6 +22,7 @@ if TYPE_CHECKING:
     import numpy as np
     import sounddevice as _sd
     import soundfile as _sf
+
     type _NumpyArray = np.ndarray
     type _SoundDeviceStream = _sd.OutputStream
 else:
@@ -35,6 +35,7 @@ else:
 logger = logging.getLogger(__name__)
 
 IS_WINDOWS = os.name == "nt"
+
 
 class AudioPlayer(ABC):
     """Common interface and shared lifecycle for all ambient audio players."""
@@ -100,7 +101,10 @@ class WindowsMCIPlayer(AudioPlayer):
 
         ext = Path(self.file_path).suffix.lower()
         mci_type = "waveaudio" if ext in (".wav", ".wave") else "mpegvideo"
-        if self._mci(f'open "{self.file_path}" type {mci_type} alias {self._alias}') != 0:
+        if (
+            self._mci(f'open "{self.file_path}" type {mci_type} alias {self._alias}')
+            != 0
+        ):
             logger.warning("[audio] MCI failed to open %s", self.file_path)
             return False
 
@@ -204,8 +208,10 @@ class SoundDevicePlayer(AudioPlayer):
             data, sr = _sf.read(self.file_path, dtype="float32", always_2d=True)
             channels = int(data.shape[1])
             try:
-                _sd.check_output_settings(samplerate=sr, channels=channels, dtype="float32")
-            except (_sd.PortAudioError, ValueError):
+                _sd.check_output_settings(
+                    samplerate=sr, channels=channels, dtype="float32"
+                )
+            except _sd.PortAudioError, ValueError:
                 dev_info = _sd.query_devices(kind="output")
                 target_sr = int(dev_info["default_samplerate"])
                 max_channels = int(dev_info["max_output_channels"])
@@ -237,7 +243,11 @@ class SoundDevicePlayer(AudioPlayer):
             )
             return True
         except Exception as exc:
-            logger.warning("[audio] failed to load %s for portable playback: %s", self.file_path, exc)
+            logger.warning(
+                "[audio] failed to load %s for portable playback: %s",
+                self.file_path,
+                exc,
+            )
             self._data = None
             self._load_failed = True
             return False
@@ -277,7 +287,11 @@ class SoundDevicePlayer(AudioPlayer):
             return False
 
     def _callback(  # type: ignore[explicit-any]
-        self, outdata: _NumpyArray, frames: int, _time_info: object, _status: object,
+        self,
+        outdata: _NumpyArray,
+        frames: int,
+        _time_info: object,
+        _status: object,
     ) -> None:
         # _np is guaranteed to be available when callback is registered
         outdata.fill(0)
@@ -298,7 +312,7 @@ class SoundDevicePlayer(AudioPlayer):
                 self._playing = False
                 break
             n = min(remaining, available)
-            outdata[offset:offset + n] = data[cursor:cursor + n] * self.volume
+            outdata[offset : offset + n] = data[cursor : cursor + n] * self.volume
             cursor += n
             offset += n
             remaining -= n
@@ -383,7 +397,11 @@ class SoundDevicePlayer(AudioPlayer):
 def create_audio_player(file_path: str, volume_percent: int = 50) -> AudioPlayer:
     """Pick the best ambient audio backend for the current platform."""
     if IS_WINDOWS:
-        logger.debug("[audio] selecting Windows MCI backend for %s", Path(file_path).name)
+        logger.debug(
+            "[audio] selecting Windows MCI backend for %s", Path(file_path).name
+        )
         return WindowsMCIPlayer(file_path, volume_percent=volume_percent)
-    logger.debug("[audio] selecting portable sounddevice backend for %s", Path(file_path).name)
+    logger.debug(
+        "[audio] selecting portable sounddevice backend for %s", Path(file_path).name
+    )
     return SoundDevicePlayer(file_path, volume_percent=volume_percent)

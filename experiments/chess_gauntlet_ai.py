@@ -1,10 +1,9 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false, reportImplicitRelativeImport=false
 """Ollama-backed move selection for the chess gauntlet."""
+
 import re
 import time
 
@@ -53,7 +52,7 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple[str, float, str]:
 
     while attempt < max_attempts:
         attempt += 1
-        use_strict_fallback = (attempt >= 2)
+        use_strict_fallback = attempt >= 2
 
         payload: dict[str, object] = {
             "model": MODEL_NAME,
@@ -92,7 +91,7 @@ def ask_ai_move(game: ChessGameWrapper) -> tuple[str, float, str]:
 
             prompt = f"{base_prompt} (Invalid '{raw}', pick strictly from Legal):"
 
-        except (requests.RequestException, ValueError, AttributeError):
+        except requests.RequestException, ValueError, AttributeError:
             time.sleep(0.2)
 
     # Hết số lần thử: chọn nước hợp lệ đầu tiên thay vì treo vô hạn.

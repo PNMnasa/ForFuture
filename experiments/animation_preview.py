@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 """Animation preview: opens the real Studio UI with scripted events and no models.
 
 Run: python experiments/animation_preview.py [--no-anim]
 Keys: Space = replay the demo, Esc = quit.
 """
+
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -38,13 +38,21 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
 
     add(300, lambda: studio.push_role_badge("● @Coder: WRITING app.py", "#50FA7B"))
     add(100, lambda: studio.push_new_project("demo", ["app.py", "test_app.py"]))
-    add(100, lambda: studio.push_set_tasks([("t1", "Write greet()"), ("t2", "Add tests")]))
+    add(
+        100,
+        lambda: studio.push_set_tasks([("t1", "Write greet()"), ("t2", "Add tests")]),
+    )
     add(200, lambda: studio.push_task_status("t1", "active"))
     for ch in CODE:
         add(60, lambda c=ch: studio.push_char(c))
     add(300, lambda: studio.push_task_status("t1", "done"))
     add(200, lambda: studio.push_role_badge("● @Reviewer: REVIEWING", "#FF79C6"))
-    add(200, lambda: studio.push_chat_msg("pair", "reviewer", "@Reviewer", "Looks good, add a test.", True))
+    add(
+        200,
+        lambda: studio.push_chat_msg(
+            "pair", "reviewer", "@Reviewer", "Looks good, add a test.", True
+        ),
+    )
     add(900, lambda: studio.push_role_badge("● @Coder: PAUSED TO CHAT", "#8BE9FD"))
     add(200, lambda: studio.push_chat_msg("pair", "coder", "@Coder", "On it!", True))
     add(900, lambda: studio.push_role_badge("● @Coder: WRITING test_app.py", "#50FA7B"))
@@ -55,7 +63,11 @@ def build_script(studio: AICodingASMRStudio) -> list[tuple[int, Callable[[], obj
 
 def main() -> None:
     root = tk.Tk()
-    studio = AICodingASMRStudio(root, VirtualClock(start_hour=1, start_minute=15), cast("VirtualWeather", cast("object", StubWeather())))
+    studio = AICodingASMRStudio(
+        root,
+        VirtualClock(start_hour=1, start_minute=15),
+        cast("VirtualWeather", cast("object", StubWeather())),
+    )
     if "--no-anim" in sys.argv:
         studio.animator.enabled = False
     running = {"on": False}
@@ -73,6 +85,7 @@ def main() -> None:
                 running["on"] = False
                 return
             delay, fn = steps[i]
+
             def step() -> None:
                 fn()
                 run(i + 1)

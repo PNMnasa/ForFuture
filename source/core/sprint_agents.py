@@ -1,11 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
-
-
 """Các tác nhân AI sinh blueprint dự án và review code."""
+
 import logging
 import random
 from typing import TypedDict
@@ -65,7 +62,10 @@ def generate_project_blueprint() -> ProjectBlueprint:
         with llm_engine.code_llm_lock:
             res = llm_engine.code_llm.create_chat_completion(
                 messages=[
-                    {"role": "system", "content": "You are a software architect. Respond directly with a single valid JSON object only. No explanation. /no_think"},
+                    {
+                        "role": "system",
+                        "content": "You are a software architect. Respond directly with a single valid JSON object only. No explanation. /no_think",
+                    },
                     {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},
@@ -79,22 +79,50 @@ def generate_project_blueprint() -> ProjectBlueprint:
 
         for item in blueprint.get("files", [])[:3]:
             fpath = str(item.get("filepath", "")).strip().lstrip("/")
-            ttitle = str(item.get("task_title", f"Implement {fpath.split('/')[-1]}")).strip()[:32]
+            ttitle = str(
+                item.get("task_title", f"Implement {fpath.split('/')[-1]}")
+            ).strip()[:32]
             task = str(item.get("task", "Implement module logic.")).strip()
             if fpath and fpath.endswith(".py"):
                 code_files.append((fpath, ttitle, task))
     except Exception as e:
-        logger.debug("project blueprint generation failed, using fallback template: %s", e)
+        logger.debug(
+            "project blueprint generation failed, using fallback template: %s", e
+        )
 
     if len(code_files) < 2:
         proj_name = "event-stream-worker"
         code_files = [
-            ("src/core/models.py", "Define core event models", "Define Event, Topic, and Subscription dataclasses."),
-            ("src/core/broker.py", "Build async pub/sub broker", "Implement AsyncEventBroker with publish and subscribe methods."),
-            ("src/main.py", "Create runnable entry demo", "Create a runnable entry point demonstrating event routing."),
+            (
+                "src/core/models.py",
+                "Define core event models",
+                "Define Event, Topic, and Subscription dataclasses.",
+            ),
+            (
+                "src/core/broker.py",
+                "Build async pub/sub broker",
+                "Implement AsyncEventBroker with publish and subscribe methods.",
+            ),
+            (
+                "src/main.py",
+                "Create runnable entry demo",
+                "Create a runnable entry point demonstrating event routing.",
+            ),
         ]
 
-    all_files = [("SPEC.md", "Draft architecture spec", f"Write a concise technical specification (architecture, modules, data flow) for project `{proj_name}` ({idea}). Use clean Markdown headings and bullet points."), ("README.md", "Write project README", f"Write a clear README.md for `{proj_name}` including Project Overview, Directory Structure, Installation, and Usage example in Markdown."), *code_files]
+    all_files = [
+        (
+            "SPEC.md",
+            "Draft architecture spec",
+            f"Write a concise technical specification (architecture, modules, data flow) for project `{proj_name}` ({idea}). Use clean Markdown headings and bullet points.",
+        ),
+        (
+            "README.md",
+            "Write project README",
+            f"Write a clear README.md for `{proj_name}` including Project Overview, Directory Structure, Installation, and Usage example in Markdown.",
+        ),
+        *code_files,
+    ]
 
     return {"project_name": proj_name, "idea": idea, "files": all_files}
 
@@ -109,7 +137,11 @@ def review_code_with_reviewer_role(
     recent = git_repo.recent_logs(2)
     git_context = ""
     if recent:
-        git_context = "Recent git commits: " + ", ".join(f"{c['hash']} ({c['message']})" for c in recent) + ". "
+        git_context = (
+            "Recent git commits: "
+            + ", ".join(f"{c['hash']} ({c['message']})" for c in recent)
+            + ". "
+        )
 
     prompt = (
         f"{git_context}Review this Python file `{filepath}` written by @Coder:\n"
@@ -153,8 +185,14 @@ def review_code_with_reviewer_role(
             approved = str(raw_approved).strip().lower() in ("true", "1", "yes")
         return {
             "approved": approved,
-            "feedback": str(data.get("feedback", "Add explicit input validation and error handling.")).strip(),
-            "coder_reply": str(data.get("coder_reply", "Good catch, pausing to patch that now.")).strip(),
+            "feedback": str(
+                data.get(
+                    "feedback", "Add explicit input validation and error handling."
+                )
+            ).strip(),
+            "coder_reply": str(
+                data.get("coder_reply", "Good catch, pausing to patch that now.")
+            ).strip(),
         }
     except Exception:
         return {

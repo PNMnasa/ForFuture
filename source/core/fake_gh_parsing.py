@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 """Argument parsing and help text for the local fake ``gh`` CLI simulator."""
+
 from dataclasses import dataclass
 
 ROOT_HELP = """Work seamlessly with GitHub (simulated locally for # AI).

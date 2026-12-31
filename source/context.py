@@ -7,6 +7,7 @@ Instead of threading 10+ positional arguments through every worker, the runtime
 builds one :class:`WorkerContext` per worker start. Adding a new dependency means
 adding a field here rather than editing every signature and ``args=(...)`` tuple.
 """
+
 import dataclasses
 from dataclasses import dataclass
 from typing import Protocol

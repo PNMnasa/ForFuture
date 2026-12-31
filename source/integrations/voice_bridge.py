@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Strictly local TTS (Text-to-Speech) and STT (Speech-to-Text) bridge.
 
@@ -19,6 +18,7 @@ Configured through environment variables:
 - STT_MODEL            Local Whisper model name or directory path (default "tiny")
 - STT_LANG             Optional language code (default "en")
 """
+
 import contextlib
 import logging
 import os
@@ -90,7 +90,9 @@ class VoiceBridge:
             return False
         if self.tts_backend and self.tts_backend not in _LOCAL_TTS_BACKENDS:
             return False
-        backend = self.tts_backend or ("pyttsx3" if pyttsx3 is not None else ("sapi" if os.name == "nt" else ""))
+        backend = self.tts_backend or (
+            "pyttsx3" if pyttsx3 is not None else ("sapi" if os.name == "nt" else "")
+        )
         if backend == "pyttsx3":
             return pyttsx3 is not None
         if backend == "sapi":
@@ -151,7 +153,9 @@ class VoiceBridge:
                 msg,
             )
         # If the user supplied an explicit filesystem path for the model, verify it exists.
-        if ("/" in self.stt_model or "\\" in self.stt_model) and not Path(self.stt_model).exists():
+        if ("/" in self.stt_model or "\\" in self.stt_model) and not Path(
+            self.stt_model
+        ).exists():
             msg = f"Local STT model path does not exist: {self.stt_model}"
             raise FileNotFoundError(
                 msg,

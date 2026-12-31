@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Bottom keycap ASMR on-screen display component."""
+
 import tkinter as tk
 
 from source.ui.theme import SHIFT_CHARS
@@ -44,8 +43,13 @@ class KeycapBar:
         self.cap_labels: list[tk.Label] = []
         for _ in range(3):
             lbl = tk.Label(
-                keys_container, text="", font=("Consolas", 13, "bold"),
-                bg="#121214", fg="#55555e", padx=14, pady=4,
+                keys_container,
+                text="",
+                font=("Consolas", 13, "bold"),
+                bg="#121214",
+                fg="#55555e",
+                padx=14,
+                pady=4,
             )
             lbl.pack(side="left", padx=6)
             self.cap_labels.append(lbl)
@@ -76,9 +80,23 @@ class KeycapBar:
             if idx == 2:
                 bg = "#2d2a1e" if is_shift else "#1f322e"
                 fg = "#FFB86C" if is_shift else "#50FA7B"
-                lbl.config(text=text, bg=bg, fg=fg, font=("Consolas", 14, "bold"), relief="raised", bd=2)
+                lbl.config(
+                    text=text,
+                    bg=bg,
+                    fg=fg,
+                    font=("Consolas", 14, "bold"),
+                    relief="raised",
+                    bd=2,
+                )
             else:
-                lbl.config(text=text, bg="#1e1e24", fg="#71717a", font=("Consolas", 12, "bold"), relief="groove", bd=1)
+                lbl.config(
+                    text=text,
+                    bg="#1e1e24",
+                    fg="#71717a",
+                    font=("Consolas", 12, "bold"),
+                    relief="groove",
+                    bd=1,
+                )
 
     def _schedule_decay(self) -> None:
         if self.pop_timer:

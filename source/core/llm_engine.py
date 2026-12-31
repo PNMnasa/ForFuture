@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 """Quản lý vòng đời model llama_cpp, đồng bộ đa luồng và làm sạch output LLM."""
+
 import atexit
 import contextlib
 import json
@@ -112,18 +111,25 @@ def init_models_auto(studio: AICodingASMRStudio | None = None) -> None:
 
     if code_llm is None:
         if studio:
-            studio.push_term_line(f"[llama_cpp] Loading code model into RAM: {code_path.name}...\n", "out")
+            studio.push_term_line(
+                f"[llama_cpp] Loading code model into RAM: {code_path.name}...\n", "out"
+            )
         code_llm = load_llama_auto(str(code_path), n_ctx=3072)
 
     if chat_path == code_path:
         chat_llm = code_llm
     elif chat_llm is None:
         if studio:
-            studio.push_term_line(f"[llama_cpp] Loading chat model into RAM: {chat_path.name}...\n", "out")
+            studio.push_term_line(
+                f"[llama_cpp] Loading chat model into RAM: {chat_path.name}...\n", "out"
+            )
         chat_llm = load_llama_auto(str(chat_path), n_ctx=512)
 
     if studio:
-        studio.push_term_line("[llama_cpp] Models locked in memory (mmap=OFF, Disk I/O minimized).\n", "out")
+        studio.push_term_line(
+            "[llama_cpp] Models locked in memory (mmap=OFF, Disk I/O minimized).\n",
+            "out",
+        )
 
 
 # ==============================================================================
@@ -137,7 +143,9 @@ def strip_think_tags(text: str) -> str:
 def extract_json_safe(raw_text: str) -> dict[str, object]:
     """Làm sạch reasoning tokens và markdown fence trước khi parse JSON."""
     cleaned = strip_think_tags(raw_text)
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE).strip()
+    cleaned = re.sub(
+        r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.MULTILINE
+    ).strip()
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
     parsed: object = json.loads(match.group(0)) if match else json.loads(cleaned)
     if not isinstance(parsed, dict):

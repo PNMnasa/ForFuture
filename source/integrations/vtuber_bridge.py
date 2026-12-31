@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
 import json
@@ -32,14 +30,18 @@ logger = logging.getLogger(__name__)
 class VTubeStudioBridge:
     """Kết nối nhẹ tới VTube Studio API (ws://localhost:8001) để đổi biểu cảm theo trạng thái AI."""
 
-    def __init__(self, ws_url: str = "ws://localhost:8001", token_file: str | Path = VTUBER_TOKEN_PATH) -> None:
+    def __init__(
+        self,
+        ws_url: str = "ws://localhost:8001",
+        token_file: str | Path = VTUBER_TOKEN_PATH,
+    ) -> None:
         self.ws_url = ws_url
         self.token_file = token_file
         # Trạng thái hiện tại (không phải hàng đợi): chỉ gửi hotkey mới nhất.
         self.desired_state: str | None = None
         self.last_sent: str | None = None
         self.connected = False
-        self.enabled = (websockets is not None)
+        self.enabled = websockets is not None
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -95,7 +97,7 @@ class VTubeStudioBridge:
     def _load_token(self) -> str:
         try:
             return Path(self.token_file).read_text(encoding="utf-8").strip()
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             return ""
 
     def _save_token(self, token: str) -> None:
@@ -106,7 +108,9 @@ class VTubeStudioBridge:
 
     @staticmethod
     async def _recv_response(
-        ws: object, request_id: str, timeout_seconds: float = 5.0,
+        ws: object,
+        request_id: str,
+        timeout_seconds: float = 5.0,
     ) -> dict[str, object]:
         """Đọc 1 response có requestID đúng; không chờ vô hạn, không nhầm event."""
         msg: dict[str, object] = json.loads(
@@ -137,20 +141,26 @@ class VTubeStudioBridge:
     async def _ws_worker(self, stop_event: threading.Event) -> None:
         while not stop_event.is_set():
             try:
-                async with websockets.connect(self.ws_url, ping_interval=20, open_timeout=3) as ws:
+                async with websockets.connect(
+                    self.ws_url, ping_interval=20, open_timeout=3
+                ) as ws:
                     # 1. Xác thực Plugin với VTube Studio (chỉ hiện popup xin phép trên VTS đúng 1 lần đầu)
                     token = self._load_token()
                     if not token:
-                        await ws.send(json.dumps({
-                            "apiName": "VTubeStudioPublicAPI",
-                            "apiVersion": "1.0",
-                            "requestID": "auth_req",
-                            "messageType": "AuthenticationTokenRequest",
-                            "data": {
-                                "pluginName": "AI_Coding_ASMR_Studio",
-                                "pluginDeveloper": "ASMR_Dev",
-                            },
-                        }))
+                        await ws.send(
+                            json.dumps(
+                                {
+                                    "apiName": "VTubeStudioPublicAPI",
+                                    "apiVersion": "1.0",
+                                    "requestID": "auth_req",
+                                    "messageType": "AuthenticationTokenRequest",
+                                    "data": {
+                                        "pluginName": "AI_Coding_ASMR_Studio",
+                                        "pluginDeveloper": "ASMR_Dev",
+                                    },
+                                }
+                            )
+                        )
                         res = await self._recv_response(ws, "auth_req")
                         token = res.get("data", {}).get("authenticationToken", "")  # type: ignore[attr-defined]
                         if token:
@@ -161,19 +171,25 @@ class VTubeStudioBridge:
                             return
                         continue
 
-                    await ws.send(json.dumps({
-                        "apiName": "VTubeStudioPublicAPI",
-                        "apiVersion": "1.0",
-                        "requestID": "login_req",
-                        "messageType": "AuthenticationRequest",
-                        "data": {
-                            "pluginName": "AI_Coding_ASMR_Studio",
-                            "pluginDeveloper": "ASMR_Dev",
-                            "authenticationToken": token,
-                        },
-                    }))
+                    await ws.send(
+                        json.dumps(
+                            {
+                                "apiName": "VTubeStudioPublicAPI",
+                                "apiVersion": "1.0",
+                                "requestID": "login_req",
+                                "messageType": "AuthenticationRequest",
+                                "data": {
+                                    "pluginName": "AI_Coding_ASMR_Studio",
+                                    "pluginDeveloper": "ASMR_Dev",
+                                    "authenticationToken": token,
+                                },
+                            }
+                        )
+                    )
                     auth_res = await self._recv_response(ws, "login_req")
-                    self.connected = auth_res.get("data", {}).get("authenticated", False)  # type: ignore[attr-defined]
+                    self.connected = auth_res.get("data", {}).get(
+                        "authenticated", False
+                    )  # type: ignore[attr-defined]
 
                     if not self.connected:
                         if await self._wait_or_stop(stop_event, 5.0):
@@ -185,13 +201,17 @@ class VTubeStudioBridge:
                     while self.connected and not stop_event.is_set():
                         hotkey_id = self.desired_state
                         if hotkey_id and hotkey_id != self.last_sent:
-                            await ws.send(json.dumps({
-                                "apiName": "VTubeStudioPublicAPI",
-                                "apiVersion": "1.0",
-                                "requestID": "hotkey_exec",
-                                "messageType": "HotkeyTriggerRequest",
-                                "data": {"hotkeyID": hotkey_id},
-                            }))
+                            await ws.send(
+                                json.dumps(
+                                    {
+                                        "apiName": "VTubeStudioPublicAPI",
+                                        "apiVersion": "1.0",
+                                        "requestID": "hotkey_exec",
+                                        "messageType": "HotkeyTriggerRequest",
+                                        "data": {"hotkeyID": hotkey_id},
+                                    }
+                                )
+                            )
                             await self._recv_response(ws, "hotkey_exec")
                             self.last_sent = hotkey_id
                         await asyncio.sleep(0.1)

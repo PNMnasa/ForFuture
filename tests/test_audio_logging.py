@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 
 
-
-
 import logging
 import tempfile
 import unittest
@@ -51,7 +49,9 @@ class TestPortableAudioPlayer(unittest.TestCase):
             path.write_bytes(b"RIFF")
             with patch("source.shared.audio_player._np", None):
                 player = SoundDevicePlayer(str(path), volume_percent=50)
-                with self.assertLogs("source.shared.audio_player", level="WARNING") as logs:
+                with self.assertLogs(
+                    "source.shared.audio_player", level="WARNING"
+                ) as logs:
                     assert not player.play_loop()
             assert any("portable playback unavailable" in line for line in logs.output)
             assert not player.is_playing
