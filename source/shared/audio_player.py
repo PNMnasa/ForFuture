@@ -11,7 +11,8 @@ import ctypes
 import importlib
 import logging
 import os
-from typing import Any, Protocol
+from abc import ABC, abstractmethod
+from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -29,28 +30,52 @@ np: Any = _optional_module("numpy")
 sd: Any = _optional_module("sounddevice")
 sf: Any = _optional_module("soundfile")
 
+_PlayerT = TypeVar("_PlayerT", bound="AudioPlayer")
+class AudioPlayer(ABC):
+    """Common interface and shared lifecycle for all ambient audio players."""
 
-class AudioPlayer(Protocol):
-    """Common interface implemented by all ambient audio players."""
+    def __init__(self, file_path: str) -> None:
+        self.file_path = os.path.abspath(file_path)
+        self._playing = False
 
-    def play_loop(self) -> bool: ...
-    def play_once(self) -> bool: ...
-    def set_volume(self, volume_percent: int) -> None: ...
-    def stop(self) -> None: ...
-    def close(self) -> None: ...
     @property
-    def is_playing(self) -> bool: ...
+    def is_playing(self) -> bool:
+        return self._playing
+
+    @abstractmethod
+    def play_loop(self) -> bool: ...
+
+    @abstractmethod
+    def play_once(self) -> bool: ...
+
+    @abstractmethod
+    def set_volume(self, volume_percent: int) -> None: ...
+
+    @abstractmethod
+    def stop(self) -> None: ...
+
+    @abstractmethod
+    def close(self) -> None: ...
+
+    def __enter__(self: _PlayerT) -> _PlayerT:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def __del__(self) -> None:
+        with contextlib.suppress(Exception):
+            self.close()
 
 
-class WindowsMCIPlayer:
+class WindowsMCIPlayer(AudioPlayer):
     """Trình phát âm thanh nhẹ trên Windows dùng winmm MCI (không cần thư viện ngoài)."""
 
     def __init__(self, file_path: str, volume_percent: int = 50):
-        self.file_path = os.path.abspath(file_path)
+        super().__init__(file_path)
         self.volume = max(0, min(100, volume_percent)) * 10
         self._alias = f"mci_audio_{id(self)}"
         self._opened = False
-        self._playing = False
 
     def _mci(self, cmd: str) -> int:
         if os.name != "nt":
@@ -128,22 +153,8 @@ class WindowsMCIPlayer:
             self._playing = False
             logger.debug("[audio] Windows MCI closed %s", self.file_path)
 
-    @property
-    def is_playing(self) -> bool:
-        return self._playing
 
-    def __enter__(self) -> WindowsMCIPlayer:  # noqa: PYI034 - explicit concrete return type for __enter__
-        return self
-
-    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
-        self.close()
-
-    def __del__(self) -> None:
-        with contextlib.suppress(Exception):
-            self.close()
-
-
-class SoundDevicePlayer:
+class SoundDevicePlayer(AudioPlayer):
     """Portable background audio player using ``sounddevice`` + ``soundfile``.
 
     Used on non-Windows platforms so ambient rain plays on macOS and Linux too.
@@ -152,14 +163,13 @@ class SoundDevicePlayer:
     """
 
     def __init__(self, file_path: str, volume_percent: int = 50):
-        self.file_path = os.path.abspath(file_path)
+        super().__init__(file_path)
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
         self._data: Any = None
         self._samplerate = 0
         self._stream: Any = None
         self._cursor = 0
         self._loop = True
-        self._playing = False
         self._load_failed = False
 
     def _load_audio(self) -> bool:
@@ -328,7 +338,7 @@ class SoundDevicePlayer:
             try:
                 if stream.active:
                     stream.stop()
-            except Exception as exc:  # noqa: BLE001 - stop must never crash shutdown
+            except Exception as exc:
                 logger.debug("[audio] portable stop failed: %s", exc)
         if was_playing:
             logger.debug("[audio] portable playback stopped")
@@ -344,25 +354,11 @@ class SoundDevicePlayer:
                 if stream.active:
                     stream.stop()
                 stream.close()
-            except Exception as exc:  # noqa: BLE001 - cleanup must never crash shutdown
+            except Exception as exc:
                 logger.debug("[audio] portable close failed: %s", exc)
         self._data = None
         self._samplerate = 0
         self._load_failed = False
-
-    @property
-    def is_playing(self) -> bool:
-        return self._playing
-
-    def __enter__(self) -> SoundDevicePlayer:  # noqa: PYI034 - explicit concrete return type for __enter__
-        return self
-
-    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
-        self.close()
-
-    def __del__(self) -> None:
-        with contextlib.suppress(Exception):
-            self.close()
 
 
 def create_audio_player(file_path: str, volume_percent: int = 50) -> AudioPlayer:
