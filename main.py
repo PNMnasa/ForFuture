@@ -4,6 +4,7 @@ import sys
 import tkinter as tk
 
 from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
+from source.context import Bridges, Services
 from source.core.ai_typing_sound import AITypingSound
 from source.core.memory import StudioMemory
 from source.environment.fake_env import VirtualWeather
@@ -52,20 +53,24 @@ if __name__ == "__main__":
     runtime = AppRuntime(
         studio,
         fake_clock,
-        weather,
-        sfx,
-        vtuber,
         root,
-        stream_chat=stream_chat,
-        x_bridge=x_bridge,
-        github_bridge=github_bridge,
-        discord_bridge=discord_bridge,
-        memory=memory,
-        voice_bridge=voice_bridge,
-        vision_bridge=vision_bridge,
-        obs_bridge=obs_bridge,
-        browser_lookup=browser_lookup,
-        account_manager=account_manager,
+        Services(
+            sfx=sfx,
+            weather=weather,
+            vtuber=vtuber,
+            account_manager=account_manager,
+            memory=memory,
+            browser_lookup=browser_lookup,
+        ),
+        Bridges(
+            stream_chat=stream_chat,
+            x_bridge=x_bridge,
+            github_bridge=github_bridge,
+            discord_bridge=discord_bridge,
+            voice_bridge=voice_bridge,
+            vision_bridge=vision_bridge,
+            obs_bridge=obs_bridge,
+        ),
     )
     set_runtime(runtime)
 

@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, cast
 from unittest.mock import patch
 
+from source.context import Bridges, Services
+from source.core.ai_typing_sound import AITypingSound
 from source.environment.fake_env import VirtualWeather
 from source.integrations.account_manager import (
     AccountManager,
@@ -21,7 +23,12 @@ from source.integrations.github_bridge import GitHubBridge
 from source.integrations.stream_chat import StreamChatReader
 from source.integrations.vtuber_bridge import VTubeStudioBridge
 from source.integrations.x_bridge import XBridge
-from source.runtime import MODULE_ORDER, AppRuntime
+from source.runtime import (
+    MODULE_ORDER,
+    AppRuntime,
+    discover_module_order,
+    module_dependencies,
+)
 from source.shared.virtual_clock import VirtualClock
 from source.ui.studio_ui import AICodingASMRStudio
 
@@ -63,14 +70,18 @@ class _BridgeRecorder:
         self.events.append(f"start:{self.name}")
 
 
-def _make_runtime(studio: _DummyStudio) -> AppRuntime:
+def _make_runtime(studio: _DummyStudio, bridges: Bridges | None = None) -> AppRuntime:
     return AppRuntime(
         studio=cast(AICodingASMRStudio, studio),
         fake_clock=cast(VirtualClock, object()),
-        weather=cast(VirtualWeather, object()),
-        sfx=cast(Any, object()),
-        vtuber=cast(VTubeStudioBridge, object()),
         root=cast(tk.Tk, object()),
+        services=Services(
+            sfx=cast(AITypingSound, object()),
+            weather=cast(VirtualWeather, object()),
+            vtuber=cast(VTubeStudioBridge, object()),
+            account_manager=cast(AccountManager, object()),
+        ),
+        bridges=bridges,
     )
 
 
@@ -175,6 +186,17 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         self.assertEqual(expected - set(MODULE_ORDER), set())
         self.assertNotIn("source.runtime", MODULE_ORDER)
 
+    def test_module_order_places_dependencies_first(self) -> None:
+        position = {name: index for index, name in enumerate(MODULE_ORDER)}
+        for module, deps in module_dependencies().items():
+            for dep in deps:
+                self.assertLess(position[dep], position[module], f"{dep} must reload before {module}")
+
+    def test_module_order_is_derived_not_hardcoded(self) -> None:
+        self.assertEqual(MODULE_ORDER, discover_module_order())
+        self.assertLess(MODULE_ORDER.index("source.core.editor_stream"), MODULE_ORDER.index("source.core.ai_engine"))
+        self.assertLess(MODULE_ORDER.index("source.context"), MODULE_ORDER.index("source.core.lounge_worker"))
+
     def test_non_main_thread_reload_is_marshalled_to_ui_queue(self) -> None:
         studio = _DummyStudio()
         runtime = _make_runtime(studio)
@@ -209,11 +231,14 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
     def test_refresh_integrations_restarts_oauth_aware_bridges(self) -> None:
         studio = _DummyStudio()
         events: list[str] = []
-        runtime = _make_runtime(studio)
-        recorder = _BridgeRecorder(events, "stream")
-        runtime.stream_chat = cast(Any, recorder)
-        runtime.x_bridge = cast(Any, _BridgeRecorder(events, "x"))
-        runtime.github_bridge = cast(Any, _BridgeRecorder(events, "github"))
+        runtime = _make_runtime(
+            studio,
+            Bridges(
+                stream_chat=cast(Any, _BridgeRecorder(events, "stream")),
+                x_bridge=cast(Any, _BridgeRecorder(events, "x")),
+                github_bridge=cast(Any, _BridgeRecorder(events, "github")),
+            ),
+        )
         runtime.refresh_integrations()
         self.assertEqual(
             events,

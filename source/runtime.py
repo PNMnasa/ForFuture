@@ -5,46 +5,34 @@ workers and restarts integration threads, and rebuilds the UI. The already-loade
 Llama instances (and hardware/shared singleton objects) are preserved, so GGUF
 models and audio devices are not reopened.
 """
+import ast
 import importlib
 import logging
 import sys
 import threading
 import tkinter as tk
-from typing import TYPE_CHECKING, Any
+from graphlib import CycleError, TopologicalSorter
+from pathlib import Path
 
-from .integrations.account_manager import AccountManager
-
-if TYPE_CHECKING:
-    from .core.ai_typing_sound import AITypingSound
-    from .core.memory import StudioMemory
-    from .environment.fake_env import VirtualWeather
-    from .integrations.browser_lookup import BrowserLookup
-    from .integrations.discord_bridge import DiscordBridge
-    from .integrations.github_bridge import GitHubBridge
-    from .integrations.obs_bridge import OBSBridge
-    from .integrations.stream_chat import StreamChatReader
-    from .integrations.vision_bridge import VisionBridge
-    from .integrations.voice_bridge import VoiceBridge
-    from .integrations.vtuber_bridge import VTubeStudioBridge
-    from .integrations.x_bridge import XBridge
-    from .shared.virtual_clock import VirtualClock
-    from .ui.studio_ui import AICodingASMRStudio
+from .context import Bridges, Integration, Services, WorkerContext
+from .shared.virtual_clock import VirtualClock
+from .ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
 
 
-def stream_ai_coding(*args: Any, **kwargs: Any) -> None:
+def stream_ai_coding(ctx: WorkerContext) -> None:
     """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
     from .core.ai_engine import stream_ai_coding as run_stream_ai_coding
 
-    run_stream_ai_coding(*args, **kwargs)
+    run_stream_ai_coding(ctx)
 
 
-def independent_lounge_chatter(*args: Any, **kwargs: Any) -> None:
+def independent_lounge_chatter(ctx: WorkerContext) -> None:
     """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
     from .core.lounge_worker import independent_lounge_chatter as run_lounge_chatter
 
-    run_lounge_chatter(*args, **kwargs)
+    run_lounge_chatter(ctx)
 
 
 def close_active_stream() -> None:
@@ -60,50 +48,83 @@ def close_active_stream() -> None:
     if callable(close_stream):
         close_stream()
 
-# Reloaded in dependency order: every application module under source/ except
-# source.runtime itself, which is deliberately excluded - it owns the live
-# restart logic and reloading it mid-call would replace the class of the
-# running instance.
-MODULE_ORDER = (
-    "source.config",
-    "source.logging_setup",
-    "source.shared.audio_player",
-    "source.shared.virtual_clock",
-    "source.core.delay",
-    "source.environment.fake_env",
-    "source.integrations.mcp_bridge",
-    "source.integrations.mcp_context7",
-    "source.integrations.browser_lookup",
-    "source.integrations.account_manager",
-    "source.integrations.vtuber_bridge",
-    "source.integrations.stream_chat",
-    "source.integrations.x_bridge",
-    "source.integrations.github_bridge",
-    "source.integrations.discord_bridge",
-    "source.integrations.voice_bridge",
-    "source.integrations.vision_bridge",
-    "source.integrations.obs_bridge",
-    "source.ui.theme",
-    "source.ui.animator",
-    "source.ui.tab_bar",
-    "source.ui.sidebar",
-    "source.ui.editor_pane",
-    "source.ui.browser_pane",
-    "source.ui.terminal_pane",
-    "source.ui.messenger_pane",
-    "source.ui.keycap_bar",
-    "source.ui.accounts_dialog",
-    "source.ui.studio_ui",
-    "source.core.ai_typing_sound",
-    "source.core.memory",
-    "source.core.llm_engine",
-    "source.core.lounge_worker",
-    "source.core.sprint_agents",
-    "source.core.fake_gh_cli",
-    "source.core.terminal_simulator",
-    "source.core.editor_stream",
-    "source.core.ai_engine",
-)
+_SOURCE_ROOT = Path(__file__).resolve().parent
+_SOURCE_PACKAGE = "source"
+# source.runtime is deliberately excluded from reloading: it owns the live restart
+# logic and reloading it mid-call would replace the class of the running instance.
+_RELOAD_EXCLUDED = frozenset({f"{_SOURCE_PACKAGE}.runtime"})
+
+
+def _discover_modules() -> dict[str, Path]:
+    """Map every reloadable ``source.*`` module name to its file."""
+    modules: dict[str, Path] = {}
+    for path in sorted(_SOURCE_ROOT.rglob("*.py")):
+        if path.name == "__init__.py" or "__pycache__" in path.parts:
+            continue
+        relative = path.relative_to(_SOURCE_ROOT).with_suffix("")
+        name = ".".join((_SOURCE_PACKAGE, *relative.parts))
+        if name not in _RELOAD_EXCLUDED:
+            modules[name] = path
+    return modules
+
+
+def _top_level_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
+    """Import statements that run at import time (skips function/method bodies)."""
+    found: list[ast.Import | ast.ImportFrom] = []
+    pending: list[ast.stmt] = list(tree.body)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            found.append(node)
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+            continue
+        else:
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, ast.stmt):
+                    pending.append(child)
+    return found
+
+
+def module_dependencies() -> dict[str, set[str]]:
+    """Import-time dependencies between reloadable modules, derived from the source.
+
+    Only imports executed at module import time count, so lazy imports inside
+    functions (e.g. ``studio_ui`` reaching back into ``runtime``) never form cycles.
+    """
+    modules = _discover_modules()
+    graph: dict[str, set[str]] = {name: set() for name in modules}
+    for name, path in modules.items():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        package_parts = name.split(".")[:-1]
+        for node in _top_level_imports(tree):
+            candidates: list[str] = []
+            if isinstance(node, ast.Import):
+                candidates.extend(alias.name for alias in node.names)
+            else:
+                if node.level:
+                    base_parts = package_parts[: len(package_parts) - (node.level - 1)]
+                    base = ".".join([*base_parts, node.module] if node.module else base_parts)
+                else:
+                    base = node.module or ""
+                candidates.append(base)
+                candidates.extend(f"{base}.{alias.name}" for alias in node.names)
+            for candidate in candidates:
+                if candidate in modules and candidate != name:
+                    graph[name].add(candidate)
+    return graph
+
+
+def discover_module_order() -> tuple[str, ...]:
+    """Topologically sort ``source.*`` modules so dependencies reload first."""
+    graph = module_dependencies()
+    try:
+        return tuple(TopologicalSorter(graph).static_order())
+    except CycleError as exc:
+        raise RuntimeError(f"circular import-time dependency between modules: {exc.args[1]}") from exc
+
+
+# Computed from the source tree, so adding/renaming/removing a module needs no manual edit.
+MODULE_ORDER = discover_module_order()
 
 _active_runtime: AppRuntime | None = None
 _runtime_registry_lock = threading.Lock()
@@ -116,42 +137,20 @@ class AppRuntime:
         self,
         studio: AICodingASMRStudio,
         fake_clock: VirtualClock,
-        weather: VirtualWeather,
-        sfx: AITypingSound,
-        vtuber: VTubeStudioBridge,
         root: tk.Tk,
-        stream_chat: StreamChatReader | None = None,
-        x_bridge: XBridge | None = None,
-        github_bridge: GitHubBridge | None = None,
-        discord_bridge: DiscordBridge | None = None,
-        memory: StudioMemory | None = None,
-        voice_bridge: VoiceBridge | None = None,
-        vision_bridge: VisionBridge | None = None,
-        obs_bridge: OBSBridge | None = None,
-        browser_lookup: BrowserLookup | None = None,
-        account_manager: AccountManager | None = None,
+        services: Services,
+        bridges: Bridges | None = None,
     ) -> None:
         self.studio = studio
         self.fake_clock = fake_clock
-        self.weather = weather
-        self.sfx = sfx
-        self.vtuber = vtuber
         self.root = root
-        self.stream_chat = stream_chat
-        self.x_bridge = x_bridge
-        self.github_bridge = github_bridge
-        self.discord_bridge = discord_bridge
-        self.memory = memory
-        self.voice_bridge = voice_bridge
-        self.vision_bridge = vision_bridge
-        self.obs_bridge = obs_bridge
-        self.browser_lookup = browser_lookup
-        self.account_manager = account_manager if account_manager is not None else AccountManager()
+        self.services = services
+        self.bridges = bridges if bridges is not None else Bridges()
 
         # Share the single OAuth session manager with every bridge that supports it.
-        for bridge in (self.stream_chat, self.x_bridge, self.github_bridge):
-            if bridge is not None and getattr(bridge, "account_manager", None) is None:
-                bridge.account_manager = self.account_manager
+        for bridge in self.bridges.oauth_aware():
+            if bridge.account_manager is None:
+                bridge.account_manager = self.services.account_manager
 
         self.shutdown_event = threading.Event()
         self.coding_stop = threading.Event()
@@ -161,26 +160,52 @@ class AppRuntime:
         self._state_lock = threading.Lock()
         self._reload_lock = threading.Lock()
 
-    def _start_integrations(self) -> None:
-        integrations: tuple[object | None, ...] = (
-            self.vtuber,
-            self.stream_chat,
-            self.x_bridge,
-            self.github_bridge,
-            self.discord_bridge,
-            self.memory,
-            self.voice_bridge,
-            self.vision_bridge,
-            self.obs_bridge,
+    def _worker_context(self, stop_event: threading.Event) -> WorkerContext:
+        """Bundle the current UI/clock/services/bridges for one worker start."""
+        return WorkerContext(
+            studio=self.studio,
+            fake_clock=self.fake_clock,
+            stop_event=stop_event,
+            services=self.services,
+            bridges=self.bridges,
         )
-        for integration in integrations:
-            if integration is None:
-                continue
-            start = getattr(integration, "start", None)
-            if not callable(start):
-                continue
+
+    def _startup_order(self) -> tuple[Integration, ...]:
+        """VTube Studio first, then feed bridges, with local memory before voice/vision/OBS."""
+        bridges = self.bridges
+        ordered: list[Integration | None] = [
+            self.services.vtuber,
+            bridges.stream_chat,
+            bridges.x_bridge,
+            bridges.github_bridge,
+            bridges.discord_bridge,
+            self.services.memory,
+            bridges.voice_bridge,
+            bridges.vision_bridge,
+            bridges.obs_bridge,
+        ]
+        return tuple(item for item in ordered if item is not None)
+
+    def _shutdown_order(self) -> tuple[Integration, ...]:
+        """Stop feed bridges first; VTube Studio and memory last so they can flush."""
+        bridges = self.bridges
+        ordered: list[Integration | None] = [
+            bridges.stream_chat,
+            bridges.x_bridge,
+            bridges.github_bridge,
+            bridges.discord_bridge,
+            bridges.voice_bridge,
+            bridges.vision_bridge,
+            bridges.obs_bridge,
+            self.services.vtuber,
+            self.services.memory,
+        ]
+        return tuple(item for item in ordered if item is not None)
+
+    def _start_integrations(self) -> None:
+        for integration in self._startup_order():
             try:
-                start()
+                integration.start()
             except Exception:  # one bridge must not prevent others from starting
                 logger.exception(
                     "[runtime] failed to start %s; continuing with remaining integrations",
@@ -188,25 +213,9 @@ class AppRuntime:
                 )
 
     def _stop_integrations(self) -> None:
-        integrations: tuple[object | None, ...] = (
-            self.stream_chat,
-            self.x_bridge,
-            self.github_bridge,
-            self.discord_bridge,
-            self.voice_bridge,
-            self.vision_bridge,
-            self.obs_bridge,
-            self.vtuber,
-            self.memory,
-        )
-        for integration in integrations:
-            if integration is None:
-                continue
-            stop = getattr(integration, "stop", None)
-            if not callable(stop):
-                continue
+        for integration in self._shutdown_order():
             try:
-                stop()
+                integration.stop()
             except Exception:  # one bridge must not prevent others from stopping
                 logger.exception(
                     "[runtime] failed to stop %s; continuing shutdown",
@@ -217,21 +226,11 @@ class AppRuntime:
         """Restart OAuth-aware bridge threads after an account connects/disconnects."""
         if self.shutdown_event.is_set():
             return
-        integrations: tuple[object | None, ...] = (
-            self.stream_chat,
-            self.x_bridge,
-            self.github_bridge,
-        )
-        for integration in integrations:
-            if integration is None:
-                continue
-            stop = getattr(integration, "stop", None)
-            start = getattr(integration, "start", None)
+        for integration in self.bridges.oauth_aware():
             try:
-                if callable(stop):
-                    stop()
-                if callable(start) and not self.shutdown_event.is_set():
-                    start()
+                integration.stop()
+                if not self.shutdown_event.is_set():
+                    integration.start()
             except Exception:  # account changes must never crash the runtime
                 logger.exception(
                     "[runtime] failed to refresh %s after account change",
@@ -251,19 +250,7 @@ class AppRuntime:
         self.coding_stop = threading.Event()
         self.coding_thread = threading.Thread(
             target=stream_ai_coding,
-            args=(
-                self.studio,
-                self.fake_clock,
-                self.sfx,
-                self.vtuber,
-                self.coding_stop,
-                self.x_bridge,
-                self.github_bridge,
-                self.discord_bridge,
-                self.obs_bridge,
-                self.memory,
-                self.browser_lookup,
-            ),
+            args=(self._worker_context(self.coding_stop),),
             daemon=True,
             name="coding-worker",
         )
@@ -273,20 +260,7 @@ class AppRuntime:
         self.lounge_stop = threading.Event()
         self.lounge_thread = threading.Thread(
             target=independent_lounge_chatter,
-            args=(
-                self.studio,
-                self.lounge_stop,
-                self.stream_chat,
-                self.weather,
-                self.vtuber,
-                self.fake_clock,
-                self.x_bridge,
-                self.github_bridge,
-                self.discord_bridge,
-                self.voice_bridge,
-                self.vision_bridge,
-                self.memory,
-            ),
+            args=(self._worker_context(self.lounge_stop),),
             daemon=True,
             name="lounge-worker",
         )
@@ -305,7 +279,7 @@ class AppRuntime:
         )
 
     def _reload_code(self) -> bool:
-        """Re-import every MODULE_ORDER module while keeping the loaded models."""
+        """Re-import every discovered module (dependencies first) while keeping the loaded models."""
         # The Llama instances live in llm_engine (ai_engine only re-exports its
         # functions); reloading llm_engine resets its globals to None, so save
         # them first and restore them into the reloaded module even on failure.
@@ -317,7 +291,7 @@ class AppRuntime:
         )
 
         try:
-            for name in MODULE_ORDER:
+            for name in discover_module_order():
                 module = sys.modules.get(name)
                 if module is not None:
                     importlib.reload(module)
@@ -367,12 +341,12 @@ class AppRuntime:
         new_studio_cls = ui_module.AICodingASMRStudio
         previous_studio_cls = type(old_studio)
         try:
-            self.studio = new_studio_cls(self.root, self.fake_clock, self.weather)
+            self.studio = new_studio_cls(self.root, self.fake_clock, self.services.weather)
             return True
         except Exception:
             logger.exception("[runtime] failed to rebuild the studio UI after reload; trying previous UI class")
         try:
-            self.studio = previous_studio_cls(self.root, self.fake_clock, self.weather)
+            self.studio = previous_studio_cls(self.root, self.fake_clock, self.services.weather)
         except Exception:
             logger.exception("[runtime] previous UI class fallback also failed")
             return False

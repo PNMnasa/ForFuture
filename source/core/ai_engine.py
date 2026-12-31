@@ -4,6 +4,7 @@ import threading
 
 from source.shared.virtual_clock import VirtualClock
 
+from ..context import WorkerContext
 from ..environment.fake_env import FakeGitRepo
 from ..integrations.browser_lookup import (
     READ_ONLY_SITES,
@@ -11,15 +12,10 @@ from ..integrations.browser_lookup import (
     build_site_search_url,
     format_lookup_results,
 )
-from ..integrations.discord_bridge import DiscordBridge
-from ..integrations.github_bridge import GitHubBridge
 from ..integrations.mcp_context7 import fetch_context7_docs
-from ..integrations.obs_bridge import OBSBridge
 from ..integrations.vtuber_bridge import VTubeStudioBridge
-from ..integrations.x_bridge import XBridge
 from ..ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
-from .ai_typing_sound import AITypingSound
 from .editor_stream import write_file_stream
 from .fake_gh_cli import FakeGHCLI
 from .llm_engine import (
@@ -27,7 +23,6 @@ from .llm_engine import (
     init_models_auto,
 )
 from .lounge_worker import independent_lounge_chatter  # noqa: F401 - re-exported for runtime compatibility
-from .memory import StudioMemory
 from .sprint_agents import generate_project_blueprint, review_code_with_reviewer_role
 from .terminal_simulator import (
     run_fake_terminal_scaffold,
@@ -69,20 +64,19 @@ def _maybe_take_micro_break(
 # ==============================================================================
 # LUỒNG ĐỘC LẬP 2: NHÓM 2 NGƯỜI (#pair-dev) - @CODER & @REVIEWER (CHẠY 24/7)
 # ==============================================================================
-def stream_ai_coding(
-    studio: AICodingASMRStudio,
-    fake_clock: VirtualClock,
-    sfx: AITypingSound,
-    vtuber: VTubeStudioBridge,
-    stop_event: threading.Event,
-    x_bridge: XBridge | None = None,
-    github_bridge: GitHubBridge | None = None,
-    discord_bridge: DiscordBridge | None = None,
-    obs_bridge: OBSBridge | None = None,
-    memory: StudioMemory | None = None,
-    browser_lookup: BrowserLookup | None = None,
-) -> None:
+def stream_ai_coding(ctx: WorkerContext) -> None:
     """Run the continuous #pair-dev coding sprint loop with @Coder and @Reviewer."""
+    studio = ctx.studio
+    fake_clock = ctx.fake_clock
+    stop_event = ctx.stop_event
+    sfx = ctx.services.sfx
+    vtuber = ctx.services.vtuber
+    memory = ctx.services.memory
+    browser_lookup = ctx.services.browser_lookup
+    x_bridge = ctx.bridges.x_bridge
+    github_bridge = ctx.bridges.github_bridge
+    discord_bridge = ctx.bridges.discord_bridge
+    obs_bridge = ctx.bridges.obs_bridge
     # Nạp model từ đường dẫn cố định và khóa vào RAM/VRAM (tối ưu chống Disk I/O)
     init_models_auto(studio)
     git_repo = FakeGitRepo()

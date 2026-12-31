@@ -5,19 +5,14 @@ import threading
 import time
 from typing import Any, Protocol
 
+from ..context import WorkerContext
 from ..environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
-from ..integrations.discord_bridge import DiscordBridge
-from ..integrations.github_bridge import GitHubBridge
-from ..integrations.stream_chat import ChatMessage, StreamChatReader
-from ..integrations.vision_bridge import VisionBridge
-from ..integrations.voice_bridge import VoiceBridge
+from ..integrations.stream_chat import ChatMessage
 from ..integrations.vtuber_bridge import VTubeStudioBridge
-from ..integrations.x_bridge import XBridge
 from ..shared.virtual_clock import VirtualClock
 from ..ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .llm_engine import extract_json_safe
-from .memory import StudioMemory
 
 
 class _MessageSource(Protocol):
@@ -245,21 +240,20 @@ def _drain_stream_chat(
     return last_reply_time
 
 
-def independent_lounge_chatter(
-    studio: AICodingASMRStudio,
-    stop_event: threading.Event,
-    stream_chat: StreamChatReader | None = None,
-    weather: VirtualWeather | None = None,
-    vtuber: VTubeStudioBridge | None = None,
-    fake_clock: VirtualClock | None = None,
-    x_bridge: XBridge | None = None,
-    github_bridge: GitHubBridge | None = None,
-    discord_bridge: DiscordBridge | None = None,
-    voice_bridge: VoiceBridge | None = None,
-    vision_bridge: VisionBridge | None = None,
-    memory: StudioMemory | None = None,
-) -> None:
+def independent_lounge_chatter(ctx: WorkerContext) -> None:
     """Luồng #lounge chạy độc lập 24/7, kèm đọc chat & lệnh tương tác livestream."""
+    studio = ctx.studio
+    stop_event = ctx.stop_event
+    fake_clock = ctx.fake_clock
+    weather = ctx.services.weather
+    vtuber = ctx.services.vtuber
+    memory = ctx.services.memory
+    stream_chat = ctx.bridges.stream_chat
+    x_bridge = ctx.bridges.x_bridge
+    github_bridge = ctx.bridges.github_bridge
+    discord_bridge = ctx.bridges.discord_bridge
+    voice_bridge = ctx.bridges.voice_bridge
+    vision_bridge = ctx.bridges.vision_bridge
     studio.push_chat_msg("lounge", "pm", "@PM", "Night crew assembled! Drop blockers here, otherwise happy coding 🙌")
     studio.push_chat_msg("lounge", "intern", "@Intern", "Coffee ready, watching @Coder & @Reviewer pair up!")
 

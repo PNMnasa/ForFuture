@@ -165,7 +165,7 @@ class AICodingASMRStudio:
         from source.ui.accounts_dialog import AccountsDialog
 
         runtime = get_runtime()
-        manager = runtime.account_manager if runtime is not None else None
+        manager = runtime.services.account_manager if runtime is not None else None
         on_change = self._refresh_runtime_accounts if runtime is not None else None
         AccountsDialog(self.root, manager=manager, on_change=on_change)
 

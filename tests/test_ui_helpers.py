@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 
+from source.runtime import MODULE_ORDER
 from source.ui.keycap_bar import format_key_display
 from source.ui.theme import file_icon
 
@@ -26,8 +27,7 @@ class TestUiHelpers(unittest.TestCase):
             for p in ui_dir.glob("*.py")
             if p.name != "__init__.py"
         }
-        runtime_src = (ui_dir.parent / "runtime.py").read_text(encoding="utf-8")
-        missing = [mod for mod in sorted(expected) if f'"{mod}"' not in runtime_src]
+        missing = [mod for mod in sorted(expected) if mod not in MODULE_ORDER]
         self.assertEqual(missing, [], f"Missing from MODULE_ORDER: {missing}")
 
 
