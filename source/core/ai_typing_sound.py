@@ -61,8 +61,7 @@ class AITypingSound:
     def _load(self, json_path: str, wav_path: str | None = None) -> None:
         if np is None or sd is None or sf is None:
             logger.warning(
-                "[typing_sound] keyboard ASMR disabled: missing audio dependency "
-                "(install numpy, sounddevice and soundfile)",
+                "[typing_sound] keyboard ASMR disabled: missing audio dependency (install numpy, sounddevice and soundfile)",
             )
             return
 

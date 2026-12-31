@@ -3,7 +3,7 @@
 # ruff: noqa: D102, D105, D107 - pydocstyle is not enforced
 # ruff: noqa: FBT001 - established boolean APIs/call sites
 # ruff: noqa: TRY300 - existing error-handling structure is intentional
-"""Persistent SQLite memory for studio facts and chat history (stdlib only).
+"""Persistent SQLite memory for studio facts and chat history via SQLAlchemy 2.0.
 
 Configured through environment variables:
 - MEMORY_ENABLED  Set to 0/false/off/no to disable persistence (default: enabled)
@@ -13,16 +13,49 @@ Configured through environment variables:
 import contextlib
 import logging
 import os
-import sqlite3
 import threading
 import time
 from pathlib import Path
+
+from sqlalchemy import Float, Index, Integer, Text, create_engine, desc, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.pool import StaticPool
+lazy from sqlalchemy.engine import Engine
 
 from source.config import MEMORY_DB_PATH
 
 logger = logging.getLogger(__name__)
 
 _FALSY = {"0", "false", "off", "no"}
+
+
+class Base(DeclarativeBase):
+    """Declarative base for the local studio memory schema."""
+
+
+class Fact(Base):
+    """A named long-term studio fact."""
+
+    __tablename__ = "facts"
+
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(Text, nullable=False, default="general")
+    updated_at: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class Message(Base):
+    """A stored chat or sprint event message."""
+
+    __tablename__ = "messages"
+    __table_args__ = (Index("idx_messages_channel_id", "channel", desc("id")),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    channel: Mapped[str] = mapped_column(Text, nullable=False)
+    author: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False)
 
 
 class StudioMemory:
@@ -42,41 +75,36 @@ class StudioMemory:
             self.db_path = Path(env_path) if env_path else MEMORY_DB_PATH
 
         self._lock = threading.Lock()
-        self._conn: sqlite3.Connection | None = None
+        self._engine: Engine | None = None
+        self._session: Session | None = None
 
-    def _ensure_conn(self) -> sqlite3.Connection | None:
+    def _ensure_session(self) -> Session | None:
         if not self.enabled:
             return None
-        if self._conn is not None:
-            return self._conn
+        if self._session is not None:
+            return self._session
         try:
-            if str(self.db_path) != ":memory:":
+            if str(self.db_path) == ":memory:":
+                self._engine = create_engine(
+                    "sqlite:///:memory:",
+                    connect_args={"check_same_thread": False},
+                    poolclass=StaticPool,
+                )
+            else:
                 self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
-            conn.row_factory = sqlite3.Row
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS facts (
-                    key TEXT PRIMARY KEY,
-                    value TEXT NOT NULL,
-                    category TEXT NOT NULL DEFAULT 'general',
-                    updated_at REAL NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    channel TEXT NOT NULL,
-                    author TEXT NOT NULL,
-                    text TEXT NOT NULL,
-                    created_at REAL NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS idx_messages_channel_id
-                    ON messages(channel, id DESC);
-                """,
-            )
-            conn.commit()
-            self._conn = conn
-            return conn
-        except sqlite3.Error as e:
+                self._engine = create_engine(
+                    f"sqlite:///{self.db_path.as_posix()}",
+                    connect_args={"check_same_thread": False},
+                )
+            Base.metadata.create_all(self._engine)
+            self._session = Session(self._engine)
+            return self._session
+        except (OSError, SQLAlchemyError) as e:
+            if self._engine is not None:
+                with contextlib.suppress(SQLAlchemyError):
+                    self._engine.dispose()
+            self._engine = None
+            self._session = None
             logger.debug("[memory] failed to open %s: %s", self.db_path, e)
             return None
 
@@ -86,25 +114,30 @@ class StudioMemory:
         clean_val = value.strip()
         if not clean_key or not clean_val:
             return False
+        clean_category = category.strip() or "general"
         with self._lock:
-            conn = self._ensure_conn()
-            if conn is None:
+            session = self._ensure_session()
+            if session is None:
                 return False
             try:
-                conn.execute(
-                    """
-                    INSERT INTO facts(key, value, category, updated_at)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(key) DO UPDATE SET
-                        value = excluded.value,
-                        category = excluded.category,
-                        updated_at = excluded.updated_at
-                    """,
-                    (clean_key, clean_val, category.strip() or "general", time.time()),
-                )
-                conn.commit()
+                fact = session.get(Fact, clean_key)
+                if fact is None:
+                    fact = Fact(
+                        key=clean_key,
+                        value=clean_val,
+                        category=clean_category,
+                        updated_at=time.time(),
+                    )
+                    session.add(fact)
+                else:
+                    fact.value = clean_val
+                    fact.category = clean_category
+                    fact.updated_at = time.time()
+                session.commit()
                 return True
-            except sqlite3.Error as e:
+            except SQLAlchemyError as e:
+                with contextlib.suppress(SQLAlchemyError):
+                    session.rollback()
                 logger.debug("[memory] remember_fact failed: %s", e)
                 return False
 
@@ -113,40 +146,38 @@ class StudioMemory:
         if limit <= 0:
             return []
         with self._lock:
-            conn = self._ensure_conn()
-            if conn is None:
+            session = self._ensure_session()
+            if session is None:
                 return []
             try:
+                stmt = select(Fact).order_by(Fact.updated_at.desc()).limit(limit)
                 if category:
-                    rows = conn.execute(
-                        "SELECT key, value, category FROM facts WHERE category = ? "
-                        "ORDER BY updated_at DESC LIMIT ?",
-                        (category.strip(), limit),
-                    ).fetchall()
-                else:
-                    rows = conn.execute(
-                        "SELECT key, value, category FROM facts ORDER BY updated_at DESC LIMIT ?",
-                        (limit,),
-                    ).fetchall()
+                    stmt = stmt.where(Fact.category == category.strip())
+                rows = session.scalars(stmt).all()
                 return [
-                    {"key": str(r["key"]), "value": str(r["value"]), "category": str(r["category"])}
-                    for r in rows
+                    {"key": row.key, "value": row.value, "category": row.category}
+                    for row in rows
                 ]
-            except sqlite3.Error as e:
+            except SQLAlchemyError as e:
                 logger.debug("[memory] recall_facts failed: %s", e)
                 return []
 
     def delete_fact(self, key: str) -> bool:
         """Delete a stored fact by key; returns True if a row was removed."""
         with self._lock:
-            conn = self._ensure_conn()
-            if conn is None:
+            session = self._ensure_session()
+            if session is None:
                 return False
             try:
-                cur = conn.execute("DELETE FROM facts WHERE key = ?", (key.strip(),))
-                conn.commit()
-                return cur.rowcount > 0
-            except sqlite3.Error as e:
+                fact = session.get(Fact, key.strip())
+                if fact is None:
+                    return False
+                session.delete(fact)
+                session.commit()
+                return True
+            except SQLAlchemyError as e:
+                with contextlib.suppress(SQLAlchemyError):
+                    session.rollback()
                 logger.debug("[memory] delete_fact failed: %s", e)
                 return False
 
@@ -156,17 +187,23 @@ class StudioMemory:
         if not clean_text:
             return False
         with self._lock:
-            conn = self._ensure_conn()
-            if conn is None:
+            session = self._ensure_session()
+            if session is None:
                 return False
             try:
-                conn.execute(
-                    "INSERT INTO messages(channel, author, text, created_at) VALUES (?, ?, ?, ?)",
-                    (channel.strip() or "lounge", author.strip() or "unknown", clean_text[:500], time.time()),
+                session.add(
+                    Message(
+                        channel=channel.strip() or "lounge",
+                        author=author.strip() or "unknown",
+                        text=clean_text[:500],
+                        created_at=time.time(),
+                    ),
                 )
-                conn.commit()
+                session.commit()
                 return True
-            except sqlite3.Error as e:
+            except SQLAlchemyError as e:
+                with contextlib.suppress(SQLAlchemyError):
+                    session.rollback()
                 logger.debug("[memory] log_message failed: %s", e)
                 return False
 
@@ -175,26 +212,19 @@ class StudioMemory:
         if limit <= 0:
             return []
         with self._lock:
-            conn = self._ensure_conn()
-            if conn is None:
+            session = self._ensure_session()
+            if session is None:
                 return []
             try:
+                stmt = select(Message).order_by(Message.id.desc()).limit(limit)
                 if channel:
-                    rows = conn.execute(
-                        "SELECT channel, author, text FROM messages WHERE channel = ? "
-                        "ORDER BY id DESC LIMIT ?",
-                        (channel.strip(), limit),
-                    ).fetchall()
-                else:
-                    rows = conn.execute(
-                        "SELECT channel, author, text FROM messages ORDER BY id DESC LIMIT ?",
-                        (limit,),
-                    ).fetchall()
+                    stmt = stmt.where(Message.channel == channel.strip())
+                rows = session.scalars(stmt).all()
                 return [
-                    {"channel": str(r["channel"]), "author": str(r["author"]), "text": str(r["text"])}
-                    for r in reversed(rows)
+                    {"channel": row.channel, "author": row.author, "text": row.text}
+                    for row in reversed(rows)
                 ]
-            except sqlite3.Error as e:
+            except SQLAlchemyError as e:
                 logger.debug("[memory] recent_messages failed: %s", e)
                 return []
 
@@ -209,7 +239,7 @@ class StudioMemory:
     def start(self) -> None:
         """Eagerly initialize the database if enabled."""
         with self._lock:
-            self._ensure_conn()
+            self._ensure_session()
 
     def stop(self) -> None:
         """Close the underlying SQLite connection."""
@@ -217,10 +247,14 @@ class StudioMemory:
 
     def close(self) -> None:
         with self._lock:
-            if self._conn is not None:
-                with contextlib.suppress(sqlite3.Error):
-                    self._conn.close()
-                self._conn = None
+            if self._session is not None:
+                with contextlib.suppress(SQLAlchemyError):
+                    self._session.close()
+                self._session = None
+            if self._engine is not None:
+                with contextlib.suppress(SQLAlchemyError):
+                    self._engine.dispose()
+                self._engine = None
 
     def __enter__(self) -> StudioMemory:  # noqa: PYI034 - explicit concrete return type for __enter__
         self.start()

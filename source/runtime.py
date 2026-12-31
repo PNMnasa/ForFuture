@@ -5,6 +5,7 @@
 # ruff: noqa: PLC0415 - lazy imports are intentional
 # ruff: noqa: TRY300, TRY301 - existing error-handling structure is intentional
 # ruff: noqa: PLW0603 - module-level state is part of the design
+# pyright: reportImportCycles=false
 """Application runtime: owns worker threads and supports a full soft restart.
 
 ``reload()`` re-imports every application module from disk, stops/joins both

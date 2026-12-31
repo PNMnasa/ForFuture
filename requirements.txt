@@ -9,6 +9,9 @@ numpy
 sounddevice
 soundfile
 
+# Local SQLite memory via the SQLAlchemy 2.0 ORM (source/core/memory.py)
+SQLAlchemy>=2.0,<3.0
+
 # Context7 documentation lookup via MCP stdio (source/integrations/mcp_context7.py)
 mcp
 

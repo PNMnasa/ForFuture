@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 # ruff: noqa: D102 - pydocstyle is not enforced
+# pyright: reportImportCycles=false
 """Typed dependency bundles shared by ``AppRuntime`` and the background workers.
 
 Instead of threading 10+ positional arguments through every worker, the runtime

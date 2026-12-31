@@ -6,6 +6,7 @@
 # ruff: noqa: S311 - non-cryptographic randomness for simulation
 # ruff: noqa: C901, PLR0911 - complexity limits are not enforced for these flows
 # ruff: noqa: PLR0912, PLR0915 - complexity limits are not enforced for these flows
+# pyright: reportImportCycles=false
 import logging
 import random
 lazy import threading
@@ -26,11 +27,9 @@ lazy from source.ui.studio_ui import AICodingASMRStudio
 from . import llm_engine
 from .editor_stream import write_file_stream
 from .fake_gh_cli import FakeGHCLI
-from .llm_engine import (
-    close_active_stream,  # noqa: F401 - re-exported for runtime compatibility
-    init_models_auto,
-)
-from .lounge_worker import independent_lounge_chatter  # noqa: F401 - re-exported for runtime compatibility
+from .llm_engine import close_active_stream as close_active_stream  # noqa: PLC0414 - explicit re-export for runtime compatibility
+from .llm_engine import init_models_auto
+from .lounge_worker import independent_lounge_chatter as independent_lounge_chatter  # noqa: PLC0414 - explicit re-export for runtime compatibility
 from .sprint_agents import generate_project_blueprint, review_code_with_reviewer_role
 from .terminal_simulator import (
     run_fake_terminal_scaffold,
@@ -159,8 +158,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 studio.push_role_badge("● @Coder: BROWSING WEB", "#8BE9FD")
                 studio.push_browser_searching(browser_query, search_url)
                 studio.push_term_line(
-                    f"[browser:lookup] searching '{browser_query}' across Stack Overflow, "
-                    "Python docs, and GitHub...\n",
+                    f"[browser:lookup] searching '{browser_query}' across Stack Overflow, Python docs, and GitHub...\n",
                     "out",
                 )
 
@@ -311,8 +309,8 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
 
                         revise_prompt = (
                             f"Your previous draft of `{filepath}`:\n```python\n" + "\n".join(written_lines) + "\n```\n\n"
-                            f'@Reviewer feedback: "{review['feedback']}"\n'
-                            f"Rewrite `{filepath}` addressing @Reviewer's feedback. Output code only."
+                            + f'@Reviewer feedback: "{review['feedback']}"\n'
+                            + f"Rewrite `{filepath}` addressing @Reviewer's feedback. Output code only."
                         )
                         written_lines = write_file_stream(
                             studio, filepath, sys_prompt, revise_prompt, False, None, sfx, vtuber, stop_event,
@@ -389,8 +387,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
             studio.push_role_badge("● PROJECT PUSHED TO MAIN", "#50FA7B")
             if x_bridge is not None and x_bridge.can_post:
                 x_bridge.post_tweet_async(
-                    f"Just shipped `{proj_name}` ({latest['hash']}) to main during our late-night coding stream! "
-                    f"Idea: {project['idea']} #CodingASMR #Python",
+                    f"Just shipped `{proj_name}` ({latest['hash']}) to main during our late-night coding stream! Idea: {project['idea']} #CodingASMR #Python",
                 )
             if github_bridge is not None and github_bridge.can_post:
                 files_md = "\n".join(f"- `{fp}`" for fp in filepaths)
@@ -405,9 +402,7 @@ def stream_ai_coding(ctx: WorkerContext) -> None:
                 )
             if discord_bridge is not None and discord_bridge.can_post:
                 discord_bridge.send_message_async(
-                    f"🚀 **Sprint Shipped:** `{proj_name}` (`{latest['hash']}`)\n"
-                    f"**Idea:** {project['idea']}\n"
-                    f"**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}",
+                    f"🚀 **Sprint Shipped:** `{proj_name}` (`{latest['hash']}`)\n**Idea:** {project['idea']}\n**Files:** {', '.join(f'`{fp}`' for fp in filepaths)}",
                 )
             if memory is not None:
                 memory.remember_fact(f"sprint:{proj_name}", f"{latest['hash']} - {project['idea']}", category="sprint")

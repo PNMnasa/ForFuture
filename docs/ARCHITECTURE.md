@@ -5,7 +5,7 @@
 - `source/core/llm_engine.py` - owns `code_llm`/`chat_llm`, loads the GGUF models with `llama_cpp`, and provides thread locks, abort flag, and safe JSON/text extraction.
 - `source/core/ai_engine.py` - generates the project blueprint, streams each file character-by-character, runs fake git operations, hosts the coding worker loop (`stream_ai_coding`), and re-exports worker helpers for runtime compatibility.
 - `source/core/lounge_worker.py` - hosts the continuous `#lounge` worker loop (`independent_lounge_chatter`).
-- `source/core/memory.py` - local SQLite store for facts and chat lines (`StudioMemory`); recall helpers exist, but workers currently only write (recall wiring is listed as unresolved in `AGENTS.md`).
+- `source/core/memory.py` - local SQLite store for facts and chat lines (`StudioMemory`), backed by the SQLAlchemy 2.0 ORM; recall helpers exist, but workers currently only write (recall wiring is listed as unresolved in `AGENTS.md`).
 - `source/core/fake_gh_cli.py` - stateful local simulation of `gh` without invoking the real CLI or GitHub API.
 - `source/core/ai_typing_sound.py` - slices a concatenated WAV into per-key clips and plays up to 16 overlapping voices through `sounddevice`. Shift + key clicks are staggered by ~25 ms.
 - `source/core/delay.py` - QWERTY key positions and `calc_typing_delay()` for realistic typing cadence.
@@ -41,4 +41,4 @@ LLM stream -> ai_engine -> studio.push_char()/push_term_*()/push_chat_msg()
 - Browser lookup searches the read-only dev sources over HTTP and opens visible headed Mozilla Firefox tabs when available; missing Firefox or offline failures degrade gracefully to no opened tab/results.
 - Context7 MCP is fetched with `npx` at runtime; `mcp` is imported lazily and failures are logged while the app continues without docs.
 - VTube Studio uses `ws://localhost:8001` and a token stored in `vts_token.txt`; the bridge auto-disables when the optional `websockets` library is absent.
-- SQLite memory writes to `memory.db` in the project root by default (path centralized in `source/config.py`); OAuth sessions use the OS keyring or a gitignored fallback session file.
+- SQLite memory writes to `memory.db` in the project root by default through SQLAlchemy 2.0 (path centralized in `source/config.py`); OAuth sessions use the OS keyring or a gitignored fallback session file.

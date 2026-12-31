@@ -18,7 +18,7 @@ import logging
 import os
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, override
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,7 @@ class WindowsMCIPlayer(AudioPlayer):
         logger.info("[audio] Windows MCI opened %s", self._display_name)
         return True
 
+    @override
     def play_loop(self) -> bool:
         """Phát âm thanh lặp lại liên tục (dùng cho nhạc nền, tiếng mưa)."""
         if self._playing:
@@ -127,6 +128,7 @@ class WindowsMCIPlayer(AudioPlayer):
         logger.info("[audio] Windows MCI looping %s", self._display_name)
         return True
 
+    @override
     def play_once(self) -> bool:
         """Phát âm thanh một lần từ đầu (dùng cho hiệu ứng thông báo)."""
         if not self._ensure_opened():
@@ -140,18 +142,21 @@ class WindowsMCIPlayer(AudioPlayer):
         self._playing = True
         return True
 
+    @override
     def set_volume(self, volume_percent: int) -> None:
         """Cập nhật âm lượng (0 - 100%) ngay cả khi đang phát."""
         self.volume = max(0, min(100, volume_percent)) * 10
         if self._opened:
             self._mci(f"setaudio {self._alias} volume to {self.volume}")
 
+    @override
     def stop(self) -> None:
         """Tạm dừng phát nhưng vẫn giữ file mở sẵn trong bộ nhớ."""
         if self._playing:
             self._mci(f"stop {self._alias}")
             self._playing = False
 
+    @override
     def close(self) -> None:
         """Dừng phát và giải phóng hoàn toàn tài nguyên MCI."""
         if self._opened:
@@ -304,6 +309,7 @@ class SoundDevicePlayer(AudioPlayer):
         self._cursor = cursor
         np.clip(outdata, -1.0, 1.0, out=outdata)
 
+    @override
     def play_loop(self) -> bool:
         """Start looping playback in the background."""
         if self._playing and self._loop:
@@ -319,6 +325,7 @@ class SoundDevicePlayer(AudioPlayer):
         logger.info("[audio] portable playback looping %s", self._display_name)
         return True
 
+    @override
     def play_once(self) -> bool:
         """Play the file once from the beginning."""
         if not self._ensure_stream():
@@ -332,10 +339,12 @@ class SoundDevicePlayer(AudioPlayer):
         logger.info("[audio] portable playback playing %s", self._display_name)
         return True
 
+    @override
     def set_volume(self, volume_percent: int) -> None:
         """Update playback volume (0-100%) while playing or paused."""
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
 
+    @override
     def stop(self) -> None:
         """Pause playback while keeping the audio data loaded in memory."""
         was_playing = self._playing
@@ -351,6 +360,7 @@ class SoundDevicePlayer(AudioPlayer):
         if was_playing:
             logger.debug("[audio] portable playback stopped")
 
+    @override
     def close(self) -> None:
         """Stop playback and release the stream and loaded audio."""
         self._playing = False
