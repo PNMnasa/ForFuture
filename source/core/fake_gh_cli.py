@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
 # ruff: noqa: E501 - long UI strings/comments are intentional
 # ruff: noqa: D101, D107 - pydocstyle is not enforced
-# ruff: noqa: C901 - complexity limits are not enforced for these flows
 # ruff: noqa: TRY300 - existing error-handling structure is intentional
 """Stateful local simulation of gh-cli commands for # AI.
 
@@ -16,6 +15,16 @@ from pathlib import Path
 from typing import TypedDict
 
 from source.config import FAKE_GH_STATE_PATH
+
+from .fake_gh_parsing import (
+    ISSUE_HELP,
+    REPO_HELP,
+    ROOT_HELP,
+    parse_issue_create_args,
+    parse_issue_list_args,
+    parse_issue_lookup_args,
+    parse_repo_create_args,
+)
 
 
 class FakeRepo(TypedDict):
@@ -46,48 +55,13 @@ class FakeGHState(TypedDict):
     next_issue_number: int
 
 
-_ROOT_HELP = """Work seamlessly with GitHub (simulated locally for # AI).
-
-USAGE
-  gh <command> <subcommand> [flags]
-
-AVAILABLE COMMANDS
-  repo:   Create simulated local repositories
-  issue:  Manage simulated local issues (create, list, view, close)
-  help:   Show help for a command
-
-NOTE
-  This is a strictly local simulation; no real gh binary or GitHub API is called.
-"""
-
-_REPO_HELP = """Manage simulated local repositories.
-
-USAGE
-  gh repo <command> [flags]
-
-AVAILABLE COMMANDS
-  create <name>  Create a new simulated repository
-                 Flags: -d/--description <text>, --private, --public
-"""
-
-_ISSUE_HELP = """Manage simulated local issues.
-
-USAGE
-  gh issue <command> [flags]
-
-AVAILABLE COMMANDS
-  create         Create a new issue (-t/--title, -b/--body, -l/--label, -R/--repo)
-  list           List issues (--state open|closed|all, -R/--repo)
-  view <number>  View details of an issue (-R/--repo)
-  close <number> Close an open issue (-R/--repo)
-"""
-
-
 def _utc_now_iso() -> str:
+    """Return the current UTC timestamp in ISO-8601 form."""
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _default_state(owner: str) -> FakeGHState:
+    """Build an empty persisted state for ``owner``."""
     return {
         "owner": owner,
         "active_repo": "",
@@ -95,13 +69,6 @@ def _default_state(owner: str) -> FakeGHState:
         "issues": [],
         "next_issue_number": 1,
     }
-
-
-def _read_flag_value(args: list[str], index: int, flag: str) -> tuple[str, int]:
-    if index + 1 >= len(args):
-        msg = f"missing value for flag {flag}"
-        raise ValueError(msg)
-    return args[index + 1], index + 2
 
 
 class FakeGHCLI:
@@ -153,6 +120,7 @@ class FakeGHCLI:
         self.save()
 
     def _find_repo(self, name: str) -> FakeRepo | None:
+        """Resolve a repo by short/full name, falling back to the active repo."""
         target = name.strip()
         if not target:
             target = self._state["active_repo"]
@@ -164,6 +132,7 @@ class FakeGHCLI:
         return None
 
     def _resolve_repo_name(self, explicit: str) -> str:
+        """Return the full name of an existing repo or raise ``ValueError``."""
         repo = self._find_repo(explicit)
         if repo is None:
             label = explicit or "(no active repository)"
@@ -184,6 +153,7 @@ class FakeGHCLI:
         if not tokens or tokens[0] in ("-h", "--help", "help"):
             return self._handle_help(tokens[1:] if tokens and tokens[0] == "help" else [])
 
+
         group = tokens[0]
         rest = tokens[1:]
         try:
@@ -191,57 +161,36 @@ class FakeGHCLI:
                 return self._handle_repo(rest)
             if group == "issue":
                 return self._handle_issue(rest)
-            return 1, f'unknown command "{group}" for "gh"\n\n{_ROOT_HELP}'
+            return 1, f'unknown command "{group}" for "gh"\n\n{ROOT_HELP}'
         except ValueError as e:
             return 1, f"error: {e}\n"
 
     def _handle_help(self, args: list[str]) -> tuple[int, str]:
+        """Return help text for the root or a command group."""
         if not args:
-            return 0, _ROOT_HELP
+            return 0, ROOT_HELP
         if args[0] == "repo":
-            return 0, _REPO_HELP
+            return 0, REPO_HELP
         if args[0] == "issue":
-            return 0, _ISSUE_HELP
-        return 0, _ROOT_HELP
+            return 0, ISSUE_HELP
+        return 0, ROOT_HELP
 
     def _handle_repo(self, args: list[str]) -> tuple[int, str]:
+        """Dispatch ``gh repo`` subcommands."""
         if not args or args[0] in ("-h", "--help"):
-            return 0, _REPO_HELP
+            return 0, REPO_HELP
         sub = args[0]
         rest = args[1:]
         if sub != "create":
-            return 1, f'unknown repo command "{sub}"\n\n{_REPO_HELP}'
+            return 1, f'unknown repo command "{sub}"\n\n{REPO_HELP}'
 
         if not rest or rest[0] in ("-h", "--help"):
-            return (0, _REPO_HELP) if rest else (1, "error: repository name is required\n")
+            return (0, REPO_HELP) if rest else (1, "error: repository name is required\n")
 
-        name = ""
-        description = ""
-        private = False
-        idx = 0
-        while idx < len(rest):
-            tok = rest[idx]
-            if tok in ("-d", "--description"):
-                description, idx = _read_flag_value(rest, idx, tok)
-            elif tok == "--private":
-                private = True
-                idx += 1
-            elif tok == "--public":
-                private = False
-                idx += 1
-            elif tok.startswith("-"):
-                msg = f"unknown flag: {tok}"
-                raise ValueError(msg)
-            elif not name:
-                name = tok.strip()
-                idx += 1
-            else:
-                msg = f"unexpected argument: {tok}"
-                raise ValueError(msg)
-
-        if not name:
-            msg = "repository name is required"
-            raise ValueError(msg)
+        parsed = parse_repo_create_args(rest)
+        name = parsed.name
+        description = parsed.description
+        private = parsed.private
 
         full_name = name if "/" in name else f"{self._state['owner']}/{name}"
         short_name = full_name.split("/", 1)[-1]
@@ -264,8 +213,9 @@ class FakeGHCLI:
         return 0, f"Created simulated {visibility} repository {full_name}\n{repo['url']}\n"
 
     def _handle_issue(self, args: list[str]) -> tuple[int, str]:
+        """Dispatch ``gh issue`` subcommands."""
         if not args or args[0] in ("-h", "--help"):
-            return 0, _ISSUE_HELP
+            return 0, ISSUE_HELP
         sub = args[0]
         rest = args[1:]
         if sub == "create":
@@ -276,45 +226,24 @@ class FakeGHCLI:
             return self._issue_view(rest)
         if sub == "close":
             return self._issue_close(rest)
-        return 1, f'unknown issue command "{sub}"\n\n{_ISSUE_HELP}'
+        return 1, f'unknown issue command "{sub}"\n\n{ISSUE_HELP}'
 
     def _issue_create(self, args: list[str]) -> tuple[int, str]:
-        title = ""
-        body = ""
-        labels: list[str] = []
-        repo_arg = ""
-        idx = 0
-        while idx < len(args):
-            tok = args[idx]
-            if tok in ("-t", "--title"):
-                title, idx = _read_flag_value(args, idx, tok)
-            elif tok in ("-b", "--body"):
-                body, idx = _read_flag_value(args, idx, tok)
-            elif tok in ("-l", "--label"):
-                raw_label, idx = _read_flag_value(args, idx, tok)
-                labels.extend(lbl.strip() for lbl in raw_label.split(",") if lbl.strip())
-            elif tok in ("-R", "--repo"):
-                repo_arg, idx = _read_flag_value(args, idx, tok)
-            elif tok in ("-h", "--help"):
-                return 0, _ISSUE_HELP
-            else:
-                msg = f"unknown argument: {tok}"
-                raise ValueError(msg)
+        """Parse create flags, append an open issue, and persist state."""
+        parsed = parse_issue_create_args(args)
+        if parsed is None:
+            return 0, ISSUE_HELP
 
-        if not title.strip():
-            msg = "issue title is required (--title)"
-            raise ValueError(msg)
-
-        repo_full = self._resolve_repo_name(repo_arg)
+        repo_full = self._resolve_repo_name(parsed.repo)
         number = self._state["next_issue_number"]
         self._state["next_issue_number"] = number + 1
         issue: FakeIssue = {
             "number": number,
             "repo": repo_full,
-            "title": title.strip(),
-            "body": body.strip(),
+            "title": parsed.title,
+            "body": parsed.body,
             "state": "open",
-            "labels": labels,
+            "labels": list(parsed.labels),
             "created_at": _utc_now_iso(),
             "closed_at": None,
         }
@@ -323,27 +252,17 @@ class FakeGHCLI:
         return 0, f"Created issue #{number} in {repo_full}: {issue['title']}\n"
 
     def _issue_list(self, args: list[str]) -> tuple[int, str]:
-        state_filter = "open"
-        repo_arg = ""
-        idx = 0
-        while idx < len(args):
-            tok = args[idx]
-            if tok == "--state":
-                state_filter, idx = _read_flag_value(args, idx, tok)
-                state_filter = state_filter.strip().lower()
-            elif tok in ("-R", "--repo"):
-                repo_arg, idx = _read_flag_value(args, idx, tok)
-            elif tok in ("-h", "--help"):
-                return 0, _ISSUE_HELP
-            else:
-                msg = f"unknown argument: {tok}"
-                raise ValueError(msg)
+        """List issues for the selected repo and state filter."""
+        parsed = parse_issue_list_args(args)
+        if parsed is None:
+            return 0, ISSUE_HELP
 
+        state_filter = parsed.state_filter
         if state_filter not in ("open", "closed", "all"):
             msg = "invalid --state value (expected open, closed, or all)"
             raise ValueError(msg)
 
-        repo_full = self._resolve_repo_name(repo_arg)
+        repo_full = self._resolve_repo_name(parsed.repo)
         matches = [
             issue for issue in self._state["issues"]
             if issue["repo"] == repo_full
@@ -359,38 +278,19 @@ class FakeGHCLI:
         return 0, "\n".join(lines) + "\n"
 
     def _find_issue(self, args: list[str]) -> FakeIssue:
-        number_str = ""
-        repo_arg = ""
-        idx = 0
-        while idx < len(args):
-            tok = args[idx]
-            if tok in ("-R", "--repo"):
-                repo_arg, idx = _read_flag_value(args, idx, tok)
-            elif tok.startswith("-"):
-                msg = f"unknown flag: {tok}"
-                raise ValueError(msg)
-            elif not number_str:
-                number_str = tok.lstrip("#")
-                idx += 1
-            else:
-                msg = f"unexpected argument: {tok}"
-                raise ValueError(msg)
-
-        if not number_str.isdigit():
-            msg = "valid issue number is required"
-            raise ValueError(msg)
-
-        repo_full = self._resolve_repo_name(repo_arg)
-        number = int(number_str)
+        """Resolve an issue number and optional repo flag to a stored issue."""
+        parsed = parse_issue_lookup_args(args)
+        repo_full = self._resolve_repo_name(parsed.repo)
         for issue in self._state["issues"]:
-            if issue["repo"] == repo_full and issue["number"] == number:
+            if issue["repo"] == repo_full and issue["number"] == parsed.number:
                 return issue
-        msg = f"issue #{number} not found in {repo_full}"
+        msg = f"issue #{parsed.number} not found in {repo_full}"
         raise ValueError(msg)
 
     def _issue_view(self, args: list[str]) -> tuple[int, str]:
+        """Render details for a single stored issue."""
         if not args or args[0] in ("-h", "--help"):
-            return (0, _ISSUE_HELP) if args else (1, "error: issue number is required\n")
+            return (0, ISSUE_HELP) if args else (1, "error: issue number is required\n")
         issue = self._find_issue(args)
         labels_str = ", ".join(issue["labels"]) if issue["labels"] else "none"
         body_str = issue["body"] or "(no description)"
@@ -408,8 +308,9 @@ class FakeGHCLI:
         return 0, "\n".join(lines) + "\n"
 
     def _issue_close(self, args: list[str]) -> tuple[int, str]:
+        """Close an open issue and persist the updated state."""
         if not args or args[0] in ("-h", "--help"):
-            return (0, _ISSUE_HELP) if args else (1, "error: issue number is required\n")
+            return (0, ISSUE_HELP) if args else (1, "error: issue number is required\n")
         issue = self._find_issue(args)
         if issue["state"] == "closed":
             return 0, f"Issue #{issue['number']} in {issue['repo']} is already closed\n"
