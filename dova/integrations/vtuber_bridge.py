@@ -1,4 +1,6 @@
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
+"""VTube Studio websocket bridge for avatar hotkey events."""
+
 import asyncio
 import importlib
 import importlib.util
@@ -6,7 +8,7 @@ import json
 import logging
 import threading
 import time
-from types import ModuleType
+from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
 lazy from pathlib import Path
 
 from dova.config import VTUBER_TOKEN_PATH
@@ -27,6 +29,7 @@ class VTubeStudioBridge:
         ws_url: str = "ws://localhost:8001",
         token_file: str | Path = VTUBER_TOKEN_PATH,
     ) -> None:
+        """Initialize the VTube Studio bridge."""
         self.ws_url = ws_url
         self.token_file = token_file
         # Trạng thái hiện tại (không phải hàng đợi): chỉ gửi hotkey mới nhất.
@@ -132,8 +135,8 @@ class VTubeStudioBridge:
             await asyncio.sleep(0.1)
         return stop_event.is_set()
 
-    async def _ws_worker(self, stop_event: threading.Event) -> None:
-        assert websockets is not None  # guarded by self.enabled check
+    async def _ws_worker(self, stop_event: threading.Event) -> None:  # noqa: C901, PLR0912 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor
+        assert websockets is not None  # guarded by self.enabled check  # noqa: S101 - runtime invariant check, not a test assertion
         while not stop_event.is_set():
             try:
                 async with websockets.connect(
@@ -222,7 +225,7 @@ class VTubeStudioBridge:
 
                 self.connected = False
 
-            except Exception:
+            except Exception:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 # Nếu chưa bật VTube Studio, tự động thử kết nối lại sau mỗi 5s
                 # mà không làm crash app
                 self.connected = False

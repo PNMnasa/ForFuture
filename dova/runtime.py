@@ -25,14 +25,14 @@ logger = logging.getLogger(__name__)
 
 def stream_ai_coding(ctx: WorkerContext) -> None:
     """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
-    from .core.ai_engine import stream_ai_coding as run_stream_ai_coding
+    from .core.ai_engine import stream_ai_coding as run_stream_ai_coding  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
     run_stream_ai_coding(ctx)
 
 
 def independent_lounge_chatter(ctx: WorkerContext) -> None:
     """Lazy proxy so importing runtime does not require llama_cpp or audio deps."""
-    from .core.lounge_worker import independent_lounge_chatter as run_lounge_chatter
+    from .core.lounge_worker import independent_lounge_chatter as run_lounge_chatter  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
     run_lounge_chatter(ctx)
 
@@ -147,6 +147,7 @@ class AppRuntime:
         services: Services,
         bridges: Bridges | None = None,
     ) -> None:
+        """Initialize the app runtime."""
         self.studio = studio
         self.fake_clock = fake_clock
         self.root = root
@@ -305,13 +306,13 @@ class AppRuntime:
             engine = sys.modules.get("dova.core.ai_engine")
             if engine is None:
                 msg = "dova.core.ai_engine missing after reload"
-                raise RuntimeError(msg)
+                raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
 
             # runtime imported these functions once; rebind to the fresh versions.
             globals()["stream_ai_coding"] = engine.stream_ai_coding
             globals()["independent_lounge_chatter"] = engine.independent_lounge_chatter
             globals()["close_active_stream"] = engine.close_active_stream
-            return True
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except Exception as e:
             logger.exception(
                 "[runtime] code reload failed; keeping the running app alive",
@@ -353,7 +354,7 @@ class AppRuntime:
                 self.fake_clock,
                 self.services.weather,
             )
-            return True
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except Exception:
             logger.exception(
                 "[runtime] failed to rebuild the studio UI after reload; trying previous UI class",
@@ -369,7 +370,7 @@ class AppRuntime:
             return False
         return False
 
-    def reload(self) -> bool:
+    def reload(self) -> bool:  # noqa: C901, PLR0911 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor
         """Full soft restart: fresh code + fresh UI + fresh workers, same models."""
         if self.shutdown_event.is_set():
             return False
@@ -439,12 +440,13 @@ class AppRuntime:
 
 def set_runtime(runtime: AppRuntime) -> None:
     """Register the active runtime so ``reload_app()`` can be called anywhere."""
-    global _active_runtime
+    global _active_runtime  # noqa: PLW0603 - intentional module-level state in llm_engine/runtime
     with _runtime_registry_lock:
         _active_runtime = runtime
 
 
 def get_runtime() -> AppRuntime | None:
+    """Get runtime."""
     with _runtime_registry_lock:
         return _active_runtime
 

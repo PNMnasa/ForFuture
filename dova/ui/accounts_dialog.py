@@ -26,6 +26,7 @@ class AccountsDialog:
         manager: AccountManager | None = None,
         on_change: Callable[[str], None] | None = None,
     ) -> None:
+        """Initialize the accounts dialog."""
         self.root = root
         self.manager = manager if manager is not None else AccountManager()
         self._on_change = on_change
@@ -198,12 +199,12 @@ class AccountsDialog:
             try:
                 self.manager.connect(platform)
                 self._results.put((platform, True, f"Connected {display}."))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 self._results.put((platform, False, f"{display} sign-in failed: {e}"))
 
         threading.Thread(target=worker, daemon=True, name=f"oauth-{platform}").start()
 
-    def _on_connect_done(self, platform: str, ok: bool, message: str) -> None:
+    def _on_connect_done(self, platform: str, ok: bool, message: str) -> None:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
         self.feedback_var.set(message)
         self._refresh_all()
         if ok:

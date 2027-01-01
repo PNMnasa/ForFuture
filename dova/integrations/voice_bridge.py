@@ -51,6 +51,7 @@ class VoiceBridge:
     """Strictly local TTS speaker and explicit-file STT transcriber (no microphone capture)."""
 
     def __init__(self, max_queue_size: int = 50) -> None:
+        """Initialize the voice bridge."""
         self.tts_enabled = _is_truthy("TTS_ENABLED")
         self.stt_enabled = _is_truthy("STT_ENABLED")
         self.tts_backend = os.getenv("TTS_BACKEND", "").strip().lower()
@@ -83,6 +84,7 @@ class VoiceBridge:
 
     @property
     def can_speak(self) -> bool:
+        """Can speak."""
         if not self.tts_enabled:
             return False
         if self.tts_backend and self.tts_backend not in _LOCAL_TTS_BACKENDS:
@@ -98,6 +100,7 @@ class VoiceBridge:
 
     @property
     def can_listen(self) -> bool:
+        """Can listen."""
         if not self.stt_enabled:
             return False
         return self.stt_backend == "faster_whisper" and WhisperModel is not None
@@ -190,7 +193,7 @@ class VoiceBridge:
             return False
         try:
             self._tts_queue.put_nowait(clean[:400])
-            return True
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except queue.Full:
             return False
 
@@ -217,8 +220,8 @@ class VoiceBridge:
                     "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                     f"$s.Speak('{escaped}')"
                 )
-                result = subprocess.run(
-                    ["powershell", "-NoProfile", "-Command", script],
+                result = subprocess.run(  # noqa: S603 - subprocess args are validated and constructed in-repo
+                    ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 - partial path refers to a validated/installed executable
                     check=False,
                     timeout=20,
                     stdout=subprocess.DEVNULL,
@@ -226,7 +229,7 @@ class VoiceBridge:
                 )
                 if result.returncode != 0:
                     msg = f"Windows SAPI TTS exited with code {result.returncode}."
-                    raise RuntimeError(msg)
+                    raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
                 return True
         except RuntimeError:
             raise

@@ -9,6 +9,7 @@ class BrowserPane:
     """Dark-themed read-only browser view showing URL bar, search results, and loaded text."""
 
     def __init__(self, parent: tk.Misc) -> None:
+        """Initialize the browser pane."""
         self.frame = tk.Frame(parent, bg="#1e1e24")
 
         # Top navigation / address bar
@@ -149,15 +150,18 @@ class BrowserPane:
         )
 
     def clear(self) -> None:
+        """Clear."""
         self.set_state("IDLE", "about:blank", "#a1a1aa")
         self._show_placeholder()
 
     def set_state(self, status: str, url: str, color: str = "#8BE9FD") -> None:
+        """Set state."""
         self.status_lbl.config(text=status.upper(), fg=color)
         if url:
             self.url_var.set(url)
 
     def show_searching(self, query: str, url: str) -> None:
+        """Show searching."""
         self.set_state("SEARCHING", url, "#F1FA8C")
         self._set_text(
             [
@@ -176,6 +180,7 @@ class BrowserPane:
         results: list[BrowserLookupResult],
         preview_text: str = "",
     ) -> None:
+        """Show results."""
         if not results:
             self.set_state("OFFLINE", self.url_var.get(), "#FF5555")
             self._set_text(

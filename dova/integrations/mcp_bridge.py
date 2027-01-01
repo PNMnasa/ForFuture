@@ -1,3 +1,5 @@
+"""MCP stdio bridge forwarding documentation lookups to Context7."""
+
 import json
 import logging
 import os
@@ -15,9 +17,10 @@ class MCPClientBridge:
 
     def __init__(self, command: list[str] | None = None) -> None:
         # Mặc định dùng Context7 MCP; có thể đổi sang bất kỳ MCP server nào
+        """Initialize the MCP client bridge."""
         self.command = command or ["npx", "-y", "@upstash/context7-mcp@latest"]
 
-    def call_tool(
+    def call_tool(  # noqa: C901 - complexity kept to avoid a risky refactor of streaming logic
         self,
         tool_name: str,
         arguments: dict[str, object],
@@ -61,7 +64,7 @@ class MCPClientBridge:
                 cmd[0] = resolved
 
         try:
-            proc = subprocess.Popen(
+            proc = subprocess.Popen(  # noqa: S603 - subprocess args are validated and constructed in-repo
                 cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,

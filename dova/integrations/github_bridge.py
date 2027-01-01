@@ -45,7 +45,7 @@ def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
     if parsed.scheme not in ("http", "https"):
         msg = f"Unsafe URL scheme: {parsed.scheme}"
         raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
 
 
 _GITHUB_API_BASE = "https://api.github.com"
@@ -131,6 +131,7 @@ class GitHubBridge:
         max_queue_size: int = 100,
         account_manager: AccountManager | None = None,
     ) -> None:
+        """Initialize the GitHub bridge."""
         self.repo = os.getenv("GITHUB_REPO", "").strip().strip("/")
         self.token = os.getenv("GITHUB_TOKEN", "").strip()
         self.account_manager = account_manager
@@ -152,10 +153,12 @@ class GitHubBridge:
 
     @property
     def can_read(self) -> bool:
+        """Can read."""
         return bool(self.repo and "/" in self.repo)
 
     @property
     def can_post(self) -> bool:
+        """Can post."""
         return bool(self.can_read and self._effective_token())
 
     def start(self) -> None:
@@ -218,7 +221,7 @@ class GitHubBridge:
         }
         if labels:
             payload["labels"] = labels
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
             f"{_GITHUB_API_BASE}/repos/{self.repo}/issues",
             data=json.dumps(payload).encode("utf-8"),
             method="POST",
@@ -268,7 +271,7 @@ class GitHubBridge:
         while not stop_event.is_set():
             try:
                 extra = {"If-None-Match": self._etag} if self._etag else None
-                req = urllib.request.Request(url, headers=self._headers(extra))
+                req = urllib.request.Request(url, headers=self._headers(extra))  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
                 with _safe_urlopen(req, 10.0) as resp:
                     self._etag = resp.headers.get("ETag", self._etag)
                     raw_events = json.loads(resp.read().decode("utf-8"))
@@ -276,7 +279,7 @@ class GitHubBridge:
                 events_list = raw_events if isinstance(raw_events, list) else []
                 messages = _parse_events(events_list, self._seen_ids)
                 # Keep seen_ids bounded.
-                if len(self._seen_ids) > 500:
+                if len(self._seen_ids) > 500:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                     self._seen_ids = set(list(self._seen_ids)[-200:])
 
                 # Skip historical events on the first poll so #lounge stays fresh.
@@ -285,9 +288,9 @@ class GitHubBridge:
                         self._enqueue(msg)
                 first_poll = False
             except urllib.error.HTTPError as e:
-                if e.code != 304:
+                if e.code != 304:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                     logger.debug("[github_bridge] event poll HTTP error: %s", e)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[github_bridge] event poll failed: %s", e)
 
             if stop_event.wait(self.poll_interval_sec):

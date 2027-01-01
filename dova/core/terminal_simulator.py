@@ -30,7 +30,7 @@ def type_terminal_command(
         prev_char = ch
 
 
-def run_fake_terminal_scaffold(
+def run_fake_terminal_scaffold(  # noqa: PLR0913, PLR0917 - parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor
     studio: AICodingASMRStudio,
     proj_name: str,
     filepaths: list[str],
@@ -80,7 +80,7 @@ def run_fake_terminal_scaffold(
     studio.push_term_line(f" {len(filepaths)} files changed, 0 insertions(+)\n", "out")
 
 
-def show_fake_git_diff_in_terminal(
+def show_fake_git_diff_in_terminal(  # noqa: PLR0913, PLR0917 - parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor
     studio: AICodingASMRStudio,
     proj_name: str,
     filepath: str,

@@ -45,7 +45,7 @@ def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
     if parsed.scheme not in ("http", "https"):
         msg = f"Unsafe URL scheme: {parsed.scheme}"
         raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
 
 
 _X_API_BASE = "https://api.x.com/2"
@@ -87,6 +87,7 @@ class XBridge:
         max_queue_size: int = 100,
         account_manager: AccountManager | None = None,
     ) -> None:
+        """Initialize the X bridge."""
         self.bearer_token = os.getenv("X_BEARER_TOKEN", "").strip()
         self.user_access_token = os.getenv("X_USER_ACCESS_TOKEN", "").strip()
         self.user_id = os.getenv("X_USER_ID", "").strip()
@@ -112,10 +113,12 @@ class XBridge:
 
     @property
     def can_read(self) -> bool:
+        """Can read."""
         return bool(self._read_token() and (self.user_id or self.query))
 
     @property
     def can_post(self) -> bool:
+        """Can post."""
         return bool(self._post_token())
 
     def start(self) -> None:
@@ -156,7 +159,7 @@ class XBridge:
         if not token:
             return None
         payload = json.dumps({"text": text.strip()[:_MAX_TWEET_LEN]}).encode("utf-8")
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
             f"{_X_API_BASE}/tweets",
             data=payload,
             method="POST",
@@ -221,7 +224,7 @@ class XBridge:
             if not token:
                 return
             try:
-                req = urllib.request.Request(
+                req = urllib.request.Request(  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
                     self._build_read_url(),
                     headers={
                         "Authorization": f"Bearer {token}",
@@ -238,7 +241,7 @@ class XBridge:
                     for msg in messages:
                         self._enqueue(msg)
                 first_poll = False
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[x_bridge] mention poll failed: %s", e)
 
             if stop_event.wait(self.poll_interval_sec):

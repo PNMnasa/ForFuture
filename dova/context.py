@@ -31,9 +31,9 @@ lazy from .ui.studio_ui import AICodingASMRStudio
 class Integration(Protocol):
     """Anything the runtime can start and stop on a background thread."""
 
-    def start(self) -> None: ...
+    def start(self) -> None: ...  # noqa: D102 - one-line protocol stub
 
-    def stop(self) -> None: ...
+    def stop(self) -> None: ...  # noqa: D102 - one-line protocol stub
 
 
 class OAuthIntegration(Integration, Protocol):

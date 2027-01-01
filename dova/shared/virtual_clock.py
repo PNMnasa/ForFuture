@@ -1,3 +1,5 @@
+"""Simulated clock that advances at an accelerated pace for the studio."""
+
 import time
 
 
@@ -10,6 +12,7 @@ class VirtualClock:
         start_minute: int = 0,
         minutes_per_real_sec: float = 1.0,
     ) -> None:
+        """Initialize the virtual clock."""
         self._start_monotonic = time.monotonic()
         self._base_minutes = start_hour * 60 + start_minute
         self._speed = minutes_per_real_sec
@@ -21,5 +24,6 @@ class VirtualClock:
         return total_min // 60, total_min % 60
 
     def now_hhmm(self) -> str:
+        """Return the current simulated time as an HH:MM string."""
         hour, minute = self.current_time()
         return f"{hour:02d}:{minute:02d}"

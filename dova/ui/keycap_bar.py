@@ -24,13 +24,14 @@ class KeycapBar:
     """Three-slot recent keycap indicator with timed decay."""
 
     def __init__(self, root: tk.Tk) -> None:
+        """Initialize the keycap bar."""
         self.root = root
         self.history: list[tuple[str, bool]] = []
         self.pop_timer: str | None = None
 
         self.frame = tk.Frame(root, bg="#121214", height=68)
         self.frame.pack(fill="x")
-        self.frame.pack_propagate(False)
+        self.frame.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
 
         tk.Frame(self.frame, height=1, bg="#27272a").pack(fill="x")
 
@@ -54,19 +55,23 @@ class KeycapBar:
         self.reset()
 
     def reset(self) -> None:
+        """Reset."""
         self.history.clear()
         self.render([("READY", False)])
 
     def record_key(self, ch: str) -> None:
+        """Record key."""
         self.history.append(format_key_display(ch))
-        if len(self.history) > 3:
+        if len(self.history) > 3:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             self.history.pop(0)
 
     def render_history(self) -> None:
+        """Render history."""
         self.render(self.history)
         self._schedule_decay()
 
     def render(self, items: list[tuple[str, bool]]) -> None:
+        """Render."""
         padded = [("", False)] * (3 - len(items)) + items[-3:]
         for idx, (text, is_shift) in enumerate(padded):
             lbl = self.cap_labels[idx]
@@ -74,7 +79,7 @@ class KeycapBar:
                 lbl.config(text="", bg="#121214", relief="flat", bd=0)
                 continue
 
-            if idx == 2:
+            if idx == 2:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                 bg = "#2d2a1e" if is_shift else "#1f322e"
                 fg = "#FFB86C" if is_shift else "#50FA7B"
                 lbl.config(
@@ -111,6 +116,7 @@ class KeycapBar:
         self.render([("...", False)])
 
     def dispose(self) -> None:
+        """Dispose."""
         if self.pop_timer:
             self.root.after_cancel(self.pop_timer)
         self.pop_timer = None

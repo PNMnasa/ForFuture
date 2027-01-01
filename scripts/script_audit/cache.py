@@ -66,7 +66,7 @@ def load_cache(cache_path: Path, expected_hash: str) -> list[CheckResult] | None
                     details=tuple(details),
                 ),
             )
-        return results
+        return results  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
     except TypeError, KeyError:
         return None
 

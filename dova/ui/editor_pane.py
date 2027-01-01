@@ -43,6 +43,7 @@ class EditorPane:
     """Read-only code editor widget paired with a line-number gutter."""
 
     def __init__(self, parent: tk.Misc) -> None:
+        """Initialize the editor pane."""
         self.current_ext = ".py"
 
         self.frame = tk.Frame(parent, bg="#1e1e24")
@@ -122,16 +123,20 @@ class EditorPane:
         )
 
     def focus(self) -> None:
+        """Focus."""
         self.code_area.focus_set()
 
     def clear(self, ext: str = ".py") -> None:
+        """Clear."""
         self.current_ext = ext
         self.code_area.delete("1.0", "end")
 
     def append_text(self, ch: str) -> None:
+        """Append text."""
         self.code_area.insert("end", ch)
 
     def backspace(self, count: int) -> int:
+        """Backspace."""
         current_len = len(self.code_area.get("1.0", "end-1c"))
         to_delete = min(count, current_len)
         if to_delete > 0:
@@ -139,6 +144,7 @@ class EditorPane:
         return to_delete
 
     def refresh_view(self) -> None:
+        """Refresh view."""
         self.code_area.see("end")
         self.code_area.mark_set("insert", "end")
         self.code_area.focus_set()
@@ -146,6 +152,7 @@ class EditorPane:
         self.update_line_numbers()
 
     def apply_syntax_highlighting(self) -> None:
+        """Apply syntax highlighting."""
         content = self.code_area.get("end-4l", "end-1c")
         start_index = self.code_area.index("end-4l")
 
@@ -160,6 +167,7 @@ class EditorPane:
                 self.code_area.tag_add(tag, s, e)
 
     def update_line_numbers(self) -> None:
+        """Update line numbers."""
         lines = int(self.code_area.index("end-1c").split(".")[0])
         nums = "\n".join(str(i) for i in range(1, lines + 1))
         self.line_numbers.config(state="normal")

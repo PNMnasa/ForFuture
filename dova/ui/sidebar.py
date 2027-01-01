@@ -9,9 +9,10 @@ class SidebarPanel:
     """Explorer file tree + Agent Tasks checklist."""
 
     def __init__(self, parent: tk.Misc) -> None:
+        """Initialize the sidebar panel."""
         self.frame = tk.Frame(parent, bg="#16161a", width=245)
         self.frame.pack(side="left", fill="y")
-        self.frame.pack_propagate(False)
+        self.frame.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
 
         tk.Label(
             self.frame,
@@ -64,12 +65,14 @@ class SidebarPanel:
         self.tasks_list_frame.pack(fill="both", expand=True, pady=2)
 
     def set_project_title(self, project_name: str, branch: str, color: str) -> None:
+        """Set project title."""
         self.project_title_lbl.config(
             text=f"▾ {project_name.upper()} ({branch})",
             fg=color,
         )
 
     def rebuild_files(self, project_files: list[str], active_file: str) -> None:
+        """Rebuild files."""
         for widget in self.files_list_frame.winfo_children():
             widget.destroy()
 
@@ -109,6 +112,7 @@ class SidebarPanel:
             ).pack(fill="x")
 
     def render_tasks(self, tasks: list[dict[str, str]]) -> None:
+        """Render tasks."""
         for widget in self.tasks_list_frame.winfo_children():
             widget.destroy()
 

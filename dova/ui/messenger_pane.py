@@ -8,6 +8,8 @@ lazy from dova.shared.virtual_clock import VirtualClock
 
 
 class ChannelUI(TypedDict):
+    """Widget bundle for one chat channel."""
+
     wrap: tk.Frame
     canvas: tk.Canvas
     inner: tk.Frame
@@ -17,6 +19,7 @@ class MessengerPane:
     """Scrollable chat panel with unread indicators and typing status bar."""
 
     def __init__(self, parent: tk.Misc, fake_clock: VirtualClock) -> None:
+        """Initialize the messenger pane."""
         self.fake_clock = fake_clock
         self.active_channel = "pair"
         self.unread = {"pair": False, "lounge": False}
@@ -24,11 +27,11 @@ class MessengerPane:
 
         self.frame = tk.Frame(parent, bg="#141418", width=340)
         self.frame.pack(side="right", fill="y")
-        self.frame.pack_propagate(False)
+        self.frame.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
 
         channel_bar = tk.Frame(self.frame, bg="#121215", height=38)
         channel_bar.pack(fill="x")
-        channel_bar.pack_propagate(False)
+        channel_bar.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
 
         self.btn_pair = tk.Button(
             channel_bar,
@@ -104,6 +107,7 @@ class MessengerPane:
         self.typing_indicator_lbl.pack(fill="x")
 
     def switch_channel(self, channel: str) -> None:
+        """Switch channel."""
         self.active_channel = channel
         self.unread[channel] = False
 
@@ -162,14 +166,15 @@ class MessengerPane:
         role_key: str,
         sender_name: str,
         message: str,
-        auto_focus: bool = False,
+        auto_focus: bool = False,  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
     ) -> None:
+        """Add bubble."""
         ui = self.channels_ui[channel]
         inner = ui["inner"]
         canvas = ui["canvas"]
 
         children = inner.winfo_children()
-        if len(children) > 35:
+        if len(children) > 35:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             children[0].destroy()
 
         st = BUBBLE_STYLES.get(role_key, BUBBLE_STYLES["intern"])
@@ -257,8 +262,10 @@ class MessengerPane:
         canvas.yview_moveto(1.0)
 
     def clear_pair(self) -> None:
+        """Clear pair."""
         for w in self.channels_ui["pair"]["inner"].winfo_children():
             w.destroy()
 
     def set_typing(self, text: str) -> None:
+        """Set typing."""
         self.typing_indicator_lbl.config(text=f"  {text}")

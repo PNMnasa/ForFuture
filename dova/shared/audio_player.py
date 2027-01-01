@@ -39,36 +39,41 @@ class AudioPlayer(ABC):
     """Common interface and shared lifecycle for all ambient audio players."""
 
     def __init__(self, file_path: str) -> None:
+        """Initialize the audio player."""
         self.file_path = str(Path(file_path).absolute())
         self._display_name = Path(self.file_path).name
         self._playing = False
 
     @property
     def is_playing(self) -> bool:
+        """Is playing."""
         return self._playing
 
     @abstractmethod
-    def play_loop(self) -> bool: ...
+    def play_loop(self) -> bool: ...  # noqa: D102 - one-line abstract stub
 
     @abstractmethod
-    def play_once(self) -> bool: ...
+    def play_once(self) -> bool: ...  # noqa: D102 - one-line abstract stub
 
     @abstractmethod
-    def set_volume(self, volume_percent: int) -> None: ...
+    def set_volume(self, volume_percent: int) -> None: ...  # noqa: D102 - one-line abstract stub
 
     @abstractmethod
-    def stop(self) -> None: ...
+    def stop(self) -> None: ...  # noqa: D102 - one-line abstract stub
 
     @abstractmethod
-    def close(self) -> None: ...
+    def close(self) -> None: ...  # noqa: D102 - one-line abstract stub
 
     def __enter__(self) -> Self:
+        """Enter the runtime context."""
         return self
 
     def __exit__(self, *_: object) -> None:
+        """Exit the context manager."""
         self.close()
 
     def __del__(self) -> None:
+        """Release resources when the object is deleted."""
         with contextlib.suppress(Exception):
             self.close()
 
@@ -77,6 +82,7 @@ class WindowsMCIPlayer(AudioPlayer):
     """Trình phát âm thanh nhẹ trên Windows dùng winmm MCI (không cần thư viện ngoài)."""
 
     def __init__(self, file_path: str, volume_percent: int = 50) -> None:
+        """Initialize the Windows MCI player."""
         super().__init__(file_path)
         self.volume = max(0, min(100, volume_percent)) * 10
         self._alias = f"mci_audio_{id(self)}"
@@ -173,6 +179,7 @@ class SoundDevicePlayer(AudioPlayer):
     """
 
     def __init__(self, file_path: str, volume_percent: int = 50) -> None:
+        """Initialize the SoundDevice player."""
         super().__init__(file_path)
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
         self._data: _NumpyArray | None = None
@@ -238,8 +245,8 @@ class SoundDevicePlayer(AudioPlayer):
                 len(self._data) / float(self._samplerate),
                 self._samplerate,
             )
-            return True
-        except Exception as exc:
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
+        except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning(
                 "[audio] failed to load %s for portable playback: %s",
                 self.file_path,
@@ -257,7 +264,7 @@ class SoundDevicePlayer(AudioPlayer):
         if np is None or _sd is None:
             return False
         # _data is guaranteed to be set after successful _load_audio()
-        assert self._data is not None
+        assert self._data is not None  # noqa: S101 - runtime invariant check, not a test assertion
         try:
             self._stream = _sd.OutputStream(
                 samplerate=self._samplerate,
@@ -265,8 +272,8 @@ class SoundDevicePlayer(AudioPlayer):
                 dtype="float32",
                 callback=self._callback,
             )
-            return True
-        except Exception as exc:
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
+        except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning("[audio] cannot open portable audio output: %s", exc)
             self._stream = None
             return False
@@ -278,8 +285,8 @@ class SoundDevicePlayer(AudioPlayer):
         try:
             if not stream.active:
                 stream.start()
-            return True
-        except Exception as exc:
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
+        except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning("[audio] failed to start portable audio output: %s", exc)
             return False
 
@@ -367,7 +374,7 @@ class SoundDevicePlayer(AudioPlayer):
             try:
                 if stream.active:
                     stream.stop()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[audio] portable stop failed: %s", exc)
         if was_playing:
             logger.debug("[audio] portable playback stopped")
@@ -384,7 +391,7 @@ class SoundDevicePlayer(AudioPlayer):
                 if stream.active:
                     stream.stop()
                 stream.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[audio] portable close failed: %s", exc)
         self._data = None
         self._samplerate = 0

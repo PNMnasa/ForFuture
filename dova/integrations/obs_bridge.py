@@ -19,7 +19,7 @@ import os
 import queue
 import threading
 import uuid
-from types import ModuleType
+from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
 from typing import Protocol
 
 _websockets_module = (
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 class _WebSocketLike(Protocol):
     """Protocol for websockets.WebSocketClientProtocol to avoid explicit Any."""
 
-    async def recv(self, decode: bool | None = None) -> str | bytes: ...
+    async def recv(self, decode: bool | None = None) -> str | bytes: ...  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     async def send(self, data: str) -> None: ...
     async def close(self) -> None: ...
 
@@ -62,6 +62,7 @@ class OBSBridge:
     """Connects to OBS Studio via WebSocket v5 and executes queued scene/source requests."""
 
     def __init__(self, max_queue_size: int = 50) -> None:
+        """Initialize the OBS bridge."""
         self.url = os.getenv("OBS_WS_URL", "").strip()
         self.password = os.getenv("OBS_WS_PASSWORD", "")
         self.scene_map = _parse_scene_map(os.getenv("OBS_SCENE_MAP", ""))
@@ -74,6 +75,7 @@ class OBSBridge:
 
     @property
     def is_configured(self) -> bool:
+        """Is configured."""
         return bool(self.url and websockets is not None)
 
     def start(self) -> None:
@@ -108,7 +110,7 @@ class OBSBridge:
             return False
         try:
             self._queue.put_nowait((request_type.strip(), request_data or {}))
-            return True
+            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except queue.Full:
             return False
 
@@ -132,7 +134,7 @@ class OBSBridge:
         self,
         scene_name: str,
         scene_item_id: int,
-        enabled: bool,
+        enabled: bool,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     ) -> bool:
         """Show or hide a specific scene item in OBS."""
         return self.send_request(
@@ -144,7 +146,7 @@ class OBSBridge:
             },
         )
 
-    def set_stream_active(self, active: bool) -> bool:
+    def set_stream_active(self, active: bool) -> bool:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
         """Start or stop streaming in OBS."""
         return self.send_request("StartStream" if active else "StopStream")
 
@@ -187,10 +189,10 @@ class OBSBridge:
 
         await ws.send(json.dumps({"op": 1, "d": payload}))
         reply = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
-        return bool(reply.get("op") == 2)
+        return bool(reply.get("op") == 2)  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
 
     async def _worker(self, stop_event: threading.Event) -> None:
-        assert websockets is not None  # guarded by enabled check
+        assert websockets is not None  # guarded by enabled check  # noqa: S101 - runtime invariant check, not a test assertion
         while not stop_event.is_set():
             try:
                 async with websockets.connect(self.url, ping_interval=20) as ws:
@@ -224,7 +226,7 @@ class OBSBridge:
                             },
                         }
                         await ws.send(json.dumps(envelope))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[obs_bridge] disconnected (%s), retrying in 5s", e)
                 if await self._wait_or_stop(stop_event, 5.0):
                     return

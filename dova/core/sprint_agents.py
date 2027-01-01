@@ -50,12 +50,16 @@ PROJECT_IDEAS = [
 
 
 class ProjectBlueprint(TypedDict):
+    """Project blueprint."""
+
     project_name: str
     idea: str
     files: list[tuple[str, str, str]]
 
 
 class ReviewResult(TypedDict):
+    """Review result."""
+
     approved: bool
     feedback: str
     coder_reply: str
@@ -63,7 +67,7 @@ class ReviewResult(TypedDict):
 
 def generate_project_blueprint() -> ProjectBlueprint:
     """Sinh cấu trúc thư mục và danh sách task lập trình cho một sprint mới."""
-    idea = random.choice(PROJECT_IDEAS)
+    idea = random.choice(PROJECT_IDEAS)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
     prompt = (
         f"Design a realistic multi-folder Python project using standard library for {idea}. "
         f"Return ONLY a JSON object with keys: "
@@ -80,7 +84,7 @@ def generate_project_blueprint() -> ProjectBlueprint:
     try:
         if llm_engine.code_llm is None:
             msg = "code_llm chưa được khởi tạo"
-            raise RuntimeError(msg)
+            raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
 
         with llm_engine.code_llm_lock:
             res = llm_engine.code_llm.create_chat_completion(
@@ -112,13 +116,13 @@ def generate_project_blueprint() -> ProjectBlueprint:
             task = str(item.get("task", "Implement module logic.")).strip()
             if fpath and fpath.endswith(".py"):
                 code_files.append((fpath, ttitle, task))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         logger.debug(
             "project blueprint generation failed, using fallback template: %s",
             e,
         )
 
-    if len(code_files) < 2:
+    if len(code_files) < 2:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
         proj_name = "event-stream-worker"
         code_files = [
             (
@@ -166,7 +170,7 @@ def review_code_with_reviewer_role(
     filepath: str,
     code_text: str,
     git_repo: FakeGitRepo,
-    allow_revision: bool,
+    allow_revision: bool,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
 ) -> ReviewResult:
     """Đóng vai @Reviewer kiểm tra chất lượng code và phản hồi cho @Coder."""
     recent = git_repo.recent_logs(2)
@@ -196,7 +200,7 @@ def review_code_with_reviewer_role(
     try:
         if llm_engine.code_llm is None:
             msg = "code_llm chưa được khởi tạo"
-            raise RuntimeError(msg)
+            raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
 
         with llm_engine.code_llm_lock:
             res = llm_engine.code_llm.create_chat_completion(
@@ -237,7 +241,7 @@ def review_code_with_reviewer_role(
                 data.get("coder_reply", "Good catch, pausing to patch that now."),
             ).strip(),
         }
-    except Exception:
+    except Exception:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         return {
             "approved": True,
             "feedback": "Consistent with previous commits. LGTM!",

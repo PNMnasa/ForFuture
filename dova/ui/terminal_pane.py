@@ -7,10 +7,11 @@ class TerminalPane:
     """Bottom center terminal output panel with colored git/diff tags."""
 
     def __init__(self, parent: tk.Misc) -> None:
+        """Initialize the terminal pane."""
         tk.Frame(parent, height=1, bg="#27272a").pack(fill="x")
         self.frame = tk.Frame(parent, bg="#131316", height=150)
         self.frame.pack(fill="x")
-        self.frame.pack_propagate(False)
+        self.frame.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
 
         term_header = tk.Frame(self.frame, bg="#131316")
         term_header.pack(fill="x", padx=12, pady=(6, 2))
@@ -59,11 +60,14 @@ class TerminalPane:
         )
 
     def set_branch(self, branch: str, color: str) -> None:
+        """Set branch."""
         self.term_header_lbl.config(text=f"TERMINAL   bash · git:({branch})", fg=color)
 
     def clear(self) -> None:
+        """Clear."""
         self.terminal_area.delete("1.0", "end")
 
     def append(self, text: str, tag: str = "out") -> None:
+        """Append."""
         self.terminal_area.insert("end", text, tag)
         self.terminal_area.see("end")

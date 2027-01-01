@@ -59,8 +59,9 @@ class StudioMemory:
     def __init__(
         self,
         db_path: str | Path | None = None,
-        enabled: bool | None = None,
+        enabled: bool | None = None,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     ) -> None:
+        """Initialize the studio memory."""
         settings = get_settings()
 
         if enabled is None:
@@ -99,7 +100,7 @@ class StudioMemory:
                 )
             Base.metadata.create_all(self._engine)
             self._session = Session(self._engine)
-            return self._session
+            return self._session  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except (OSError, SQLAlchemyError) as e:
             if self._engine is not None:
                 with contextlib.suppress(SQLAlchemyError):
@@ -135,7 +136,7 @@ class StudioMemory:
                     fact.category = clean_category
                     fact.updated_at = time.time()
                 session.commit()
-                return True
+                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
@@ -178,7 +179,7 @@ class StudioMemory:
                     return False
                 session.delete(fact)
                 session.commit()
-                return True
+                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
@@ -204,7 +205,7 @@ class StudioMemory:
                     ),
                 )
                 session.commit()
-                return True
+                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
@@ -254,6 +255,7 @@ class StudioMemory:
         self.close()
 
     def close(self) -> None:
+        """Close."""
         with self._lock:
             if self._session is not None:
                 with contextlib.suppress(SQLAlchemyError):
@@ -265,8 +267,10 @@ class StudioMemory:
                 self._engine = None
 
     def __enter__(self) -> Self:
+        """Enter the runtime context."""
         self.start()
         return self
 
     def __exit__(self, *_exc: object) -> None:
+        """Exit the context manager."""
         self.close()

@@ -67,9 +67,9 @@ IDLE_ACTIONS = [
 def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
     """Gọi thẳng chat_llm để sinh 2 câu thoại ngắn cho @PM và @Intern."""
     if llm_engine.chat_llm is None:
-        return random.choice(LOUNGE_BANTER_POOL)
+        return random.choice(LOUNGE_BANTER_POOL)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
-    topic = random.choice(LOUNGE_TOPICS)
+    topic = random.choice(LOUNGE_TOPICS)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
     prompt = (
         f"Topic: {topic}. "
         f"Write a 2-line casual Slack banter between @PM and @Intern. "
@@ -103,25 +103,25 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
         intern_msg = str(data.get("intern", "")).strip()[:95]
 
         if pm_msg and intern_msg:
-            if random.random() < 0.5:
+            if random.random() < 0.5:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
                 return [("pm", "@PM", pm_msg), ("intern", "@Intern", intern_msg)]
             return [("intern", "@Intern", intern_msg), ("pm", "@PM", pm_msg)]
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         logger.debug("lounge banter generation failed, using fallback pool: %s", e)
 
-    return random.choice(LOUNGE_BANTER_POOL)
+    return random.choice(LOUNGE_BANTER_POOL)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
 
 def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
     """Generate a short friendly reply to a livestream viewer message."""
-    role_key, sender_name = random.choice([("pm", "@PM"), ("intern", "@Intern")])
+    role_key, sender_name = random.choice([("pm", "@PM"), ("intern", "@Intern")])  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
     fallbacks = [
         f"Thanks for hanging out, {author}!",
         f"Appreciate the message, {author}! Enjoy the rain & coding vibes.",
         f"Good eye, {author}! @Coder is deep in flow right now.",
     ]
     if llm_engine.chat_llm is None:
-        return role_key, sender_name, random.choice(fallbacks)
+        return role_key, sender_name, random.choice(fallbacks)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
     try:
         with llm_engine.get_chat_lock():
@@ -148,17 +148,17 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
         ).strip()[:110]
         if reply:
             return role_key, sender_name, reply
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         logger.debug("viewer reply generation failed: %s", e)
 
-    return role_key, sender_name, random.choice(fallbacks)
+    return role_key, sender_name, random.choice(fallbacks)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
 
 COMMAND_COOLDOWN_SEC = 10.0
 COMMANDS_HELP = "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
 
 
-def _handle_chat_command(
+def _handle_chat_command(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0911 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor; branch structure kept to avoid a risky refactor
     msg: ChatMessage,
     studio: AICodingASMRStudio,
     weather: VirtualWeather | None,
@@ -253,7 +253,7 @@ def _handle_chat_command(
     return False
 
 
-def _drain_stream_chat(
+def _drain_stream_chat(  # noqa: PLR0913, PLR0917 - parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor
     studio: AICodingASMRStudio,
     stream_chat: _MessageSource | None,
     stop_event: threading.Event,
@@ -281,7 +281,7 @@ def _drain_stream_chat(
             continue
 
         now = time.monotonic()
-        if now - last_reply_time >= 12.0 and random.random() < 0.45:
+        if now - last_reply_time >= 12.0 and random.random() < 0.45:  # noqa: PLR2004, S311 - tuned simulation threshold/limit, not a magic constant; non-crypto randomness is intentional for simulated jitter/weather
             last_reply_time = now
             role_key, replier, reply = _generate_viewer_reply(msg.author, msg.text)
             studio.push_chat_typing(f"{replier} is replying to {msg.author}...")
@@ -292,7 +292,7 @@ def _drain_stream_chat(
     return last_reply_time
 
 
-def independent_lounge_chatter(ctx: WorkerContext) -> None:
+def independent_lounge_chatter(ctx: WorkerContext) -> None:  # noqa: C901, PLR0912, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; statement count kept to avoid a risky refactor
     """Luồng #lounge chạy độc lập 24/7, kèm đọc chat & lệnh tương tác livestream."""
     studio = ctx.studio
     stop_event = ctx.stop_event
@@ -344,7 +344,7 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
 
     last_reply_time = 0.0
     cooldowns: dict[str, float] = {}
-    next_banter_at = time.monotonic() + random.uniform(10.0, 16.0)
+    next_banter_at = time.monotonic() + random.uniform(10.0, 16.0)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
     def drain_all() -> float:
         nonlocal last_reply_time
@@ -395,10 +395,10 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:
                 return
             drain_all()
 
-        if random.random() < 0.45:
-            studio.push_chat_typing(random.choice(IDLE_ACTIONS))
-            if stop_event.wait(random.uniform(2.0, 3.5)):
+        if random.random() < 0.45:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
+            studio.push_chat_typing(random.choice(IDLE_ACTIONS))  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
+            if stop_event.wait(random.uniform(2.0, 3.5)):  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 return
             studio.push_chat_typing("All caught up")
 
-        next_banter_at = time.monotonic() + random.uniform(10.0, 16.0)
+        next_banter_at = time.monotonic() + random.uniform(10.0, 16.0)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather

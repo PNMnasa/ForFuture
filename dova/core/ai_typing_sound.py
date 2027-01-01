@@ -1,3 +1,5 @@
+"""Mechanical-keyboard typing sounds with resampling and playback jitter."""
+
 import importlib
 import json
 import logging
@@ -97,6 +99,7 @@ class AITypingSound:
         wav_path: str | None = None,
         volume: float = 0.8,
     ) -> None:
+        """Initialize the AI typing sound."""
         self.volume = volume
         self.cmd_queue: queue.SimpleQueue[tuple[object, int]] = queue.SimpleQueue()
         self.voices: list[object | None] = [None] * 16
@@ -189,7 +192,7 @@ class AITypingSound:
                 len(self.key_slices),
                 self.sample_rate,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning(
                 "[typing_sound] keyboard ASMR disabled (%s: %s)",
                 type(exc).__name__,
@@ -249,21 +252,21 @@ class AITypingSound:
                 self.positions[i] = new_pos
 
         # np is guaranteed available when callback runs (guarded by _load_audio)
-        assert np is not None
+        assert np is not None  # noqa: S101 - runtime invariant check, not a test assertion
         np.clip(outdata, -1.0, 1.0, out=outdata)  # type: ignore[attr-defined]  # np validated at runtime
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
 
     def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
-        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:
+        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             return
 
         needs_shift = ch.isupper() or ch in self.SHIFT_CHARS
         if needs_shift:
             shift_clips = self.key_slices.get("ShiftLeft")
             if shift_clips:
-                self.cmd_queue.put_nowait((random.choice(shift_clips), 0))
+                self.cmd_queue.put_nowait((random.choice(shift_clips), 0))  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
         code = CHAR_MAP.get(ch.lower())
         clips = (
@@ -271,17 +274,18 @@ class AITypingSound:
             if code is not None
             else self.fallback_list
         )
-        clip = clips[0] if len(clips) == 1 else random.choice(clips)
+        clip = clips[0] if len(clips) == 1 else random.choice(clips)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
         # Delay main key slightly after ShiftLeft so both sounds do not stack.
         delay = int(0.025 * self.sample_rate) if needs_shift else 0
         self.cmd_queue.put_nowait((clip, delay))
 
     def close(self) -> None:
+        """Close."""
         stream = self.stream
         self.stream = None
         if stream is not None:
             try:
                 stream.stop()
                 stream.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[typing_sound] close failed: %s", exc)

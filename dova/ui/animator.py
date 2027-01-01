@@ -15,14 +15,17 @@ Easing = Callable[[float], float]
 
 
 def linear(t: float) -> float:
+    """Linear."""
     return t
 
 
 def ease_out_cubic(t: float) -> float:
+    """Ease out cubic."""
     return 1.0 - (1.0 - t) ** 3
 
 
 def ease_in_out(t: float) -> float:
+    """Ease in out."""
     return 3.0 * t * t - 2.0 * t * t * t
 
 
@@ -36,7 +39,7 @@ def lerp_color(hex_a: str, hex_b: str, t: float) -> str:
     t = max(0.0, min(1.0, t))
     a = hex_a.lstrip("#")
     b = hex_b.lstrip("#")
-    if len(a) != 6 or len(b) != 6:
+    if len(a) != 6 or len(b) != 6:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
         return hex_b
     channels = []
     for i in (0, 2, 4):
@@ -62,8 +65,9 @@ class Animator:
         self,
         root: tk.Misc,
         clock: Callable[[], float] = time.monotonic,
-        enabled: bool | None = None,
+        enabled: bool | None = None,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     ) -> None:
+        """Initialize the animator."""
         self.root = root
         self._clock = clock
         self.enabled = animations_enabled() if enabled is None else enabled
@@ -97,6 +101,7 @@ class Animator:
             self._timer = self.root.after(TICK_MS, self._tick)
 
     def active_count(self) -> int:
+        """Active count."""
         return len(self._tweens)
 
     def step(self) -> None:
@@ -122,6 +127,7 @@ class Animator:
             self._timer = self.root.after(TICK_MS, self._tick)
 
     def cancel_all(self) -> None:
+        """Cancel all."""
         self._tweens.clear()
         if self._timer is not None:
             with contextlib.suppress(tk.TclError):

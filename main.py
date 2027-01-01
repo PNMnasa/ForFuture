@@ -76,6 +76,7 @@ if __name__ == "__main__":
     set_runtime(runtime)
 
     def shutdown_app() -> None:
+        """Shutdown app."""
         logger.info("Shutting down AI Vtuber Coding ASMR Studio")
         runtime.shutdown()
         memory.close()

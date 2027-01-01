@@ -1,3 +1,5 @@
+"""QWERTY-aware typing delays for human-like streaming cadence."""
+
 import math
 import random
 
@@ -90,7 +92,7 @@ SHIFT_TO_BASE = {
 def calc_typing_delay(prev_ch: str, curr_ch: str) -> float:
     """Tính thời gian nghỉ dựa trên khoảng cách vật lý giữa 2 phím."""
     if curr_ch in ("\n", "\r"):
-        return random.uniform(0.14, 0.25)  # Xuống dòng luôn khựng lại lâu hơn chút
+        return random.uniform(0.14, 0.25)  # Xuống dòng luôn khựng lại lâu hơn chút  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
     c1 = SHIFT_TO_BASE.get(prev_ch, prev_ch.lower()) if prev_ch else "f"
     c2 = SHIFT_TO_BASE.get(curr_ch, curr_ch.lower())
@@ -102,7 +104,7 @@ def calc_typing_delay(prev_ch: str, curr_ch: str) -> float:
     dist = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
 
     # Cơ bản 35ms + cộng thêm 6ms cho mỗi đơn vị khoảng cách + chút dao động tự nhiên
-    delay = 0.035 + (dist * 0.006) + random.uniform(-0.008, 0.012)
+    delay = 0.035 + (dist * 0.006) + random.uniform(-0.008, 0.012)  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
 
     # Nếu phím hiện tại phải dùng thêm Shift -> cộng thêm 25ms thao tác ngón út
     if curr_ch.isupper() or curr_ch in SHIFT_TO_BASE:

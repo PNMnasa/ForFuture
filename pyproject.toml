@@ -49,6 +49,28 @@ select = ["ALL"]
 # D203/D213 conflict with D211/D212 (Ruff keeps D211/D212 automatically).
 ignore = ["CPY001", "COM812", "D203", "D213"]
 
+[tool.ruff.lint.per-file-ignores]
+# Tests deliberately differ from library code: asserts are the test idiom,
+# docstrings are optional, and tests probe private members and literal values.
+"tests/**" = [
+    "S101",    # assert is the standard testing idiom
+    "D100",    # module docstrings not required in tests
+    "D101",    # class docstrings not required in tests
+    "D102",    # method docstrings not required in tests
+    "D103",    # function docstrings not required in tests
+    "D104",    # package docstrings not required in tests
+    "D105",    # magic-method docstrings not required in tests
+    "D106",    # inner-class method docstrings not required in tests
+    "D107",    # __init__ docstrings not required in tests
+    "SLF001",  # tests intentionally exercise private members
+    "PLR2004", # literal values are expected in test assertions
+    "FBT001",  # boolean positional params kept for test readability
+    "FBT002",  # boolean positional defaults kept for test readability
+    "FBT003",  # boolean positional call args kept for test readability
+    "PLC0415", # local imports are fine in tests
+    "S105",    # hardcoded strings are fake test credentials by design
+]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

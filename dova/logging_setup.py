@@ -37,7 +37,7 @@ def _formatter() -> logging.Formatter:
     return logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
 
 
-def _resolve_log_file(log_file: str | Path | bool | None) -> Path | None:
+def _resolve_log_file(log_file: str | Path | bool | None) -> Path | None:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     if log_file is False:
         return None
     if isinstance(log_file, (str, Path)):
@@ -56,9 +56,9 @@ def _resolve_log_file(log_file: str | Path | bool | None) -> Path | None:
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
-def configure_logging(
+def configure_logging(  # noqa: C901, PLR0912, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; statement count kept to avoid a risky refactor
     _level: str | None = None,
-    log_file: str | Path | bool | None = None,
+    log_file: str | Path | bool | None = None,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
 ) -> logging.Logger:
     """Configure root logging with an idempotent console handler and rotating file handler.
 

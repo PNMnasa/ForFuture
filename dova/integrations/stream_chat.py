@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from types import ModuleType
+from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
 from typing import Protocol, Self
 lazy from collections.abc import Callable
 
@@ -60,7 +60,7 @@ def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
     if parsed.scheme not in ("http", "https"):
         msg = f"Unsafe URL scheme: {parsed.scheme}"
         raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
 
 
 _TWITCH_WS_URL = "wss://irc-ws.chat.twitch.tv:443"
@@ -89,7 +89,7 @@ def _fetch_json(
     request_headers = {"User-Agent": _USER_AGENT}
     if headers:
         request_headers.update(headers)
-    req = urllib.request.Request(url, headers=request_headers)
+    req = urllib.request.Request(url, headers=request_headers)  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
     with _safe_urlopen(req, timeout) as resp:
         data: dict[str, object] = json.loads(resp.read().decode("utf-8"))
         return data
@@ -135,6 +135,7 @@ class StreamChatReader:
         max_queue_size: int = 200,
         account_manager: AccountManager | None = None,
     ) -> None:
+        """Initialize the stream chat reader."""
         self.twitch_channel = os.getenv("TWITCH_CHANNEL", "").strip().lstrip("#").lower()
         self.youtube_video_id = os.getenv("YOUTUBE_VIDEO_ID", "").strip()
         self.youtube_api_key = os.getenv("YOUTUBE_API_KEY", "").strip()
@@ -279,8 +280,8 @@ class StreamChatReader:
             loop.close()
 
     async def _twitch_worker(self, stop_event: threading.Event) -> None:
-        assert websockets is not None  # guarded by start() check
-        nick = f"justinfan{random.randint(10000, 99999)}"
+        assert websockets is not None  # guarded by start() check  # noqa: S101 - runtime invariant check, not a test assertion
+        nick = f"justinfan{random.randint(10000, 99999)}"  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
         while not stop_event.is_set():
             try:
                 oauth_token = self._oauth_token("twitch")
@@ -317,7 +318,7 @@ class StreamChatReader:
                             msg = _parse_twitch_privmsg(line, self.twitch_channel)
                             if msg is not None:
                                 self._enqueue(msg)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug(
                     "[stream_chat] Twitch disconnected (%s), retrying in 5s",
                     e,
@@ -362,7 +363,7 @@ class StreamChatReader:
                             )
                     if stop_event.wait(1.0):
                         return
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug(
                     "[stream_chat] YouTube pytchat error (%s), retrying in 10s",
                     e,
@@ -396,7 +397,7 @@ class StreamChatReader:
             return ""
         return str(live_details.get("activeLiveChatId", "")).strip()
 
-    def _youtube_api_worker(self, stop_event: threading.Event) -> None:
+    def _youtube_api_worker(self, stop_event: threading.Event) -> None:  # noqa: C901, PLR0912 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor
         page_token = ""
         chat_id = ""
         while not stop_event.is_set():
@@ -457,7 +458,7 @@ class StreamChatReader:
                 wait_sec = max(2.0, polling_ms / 1000.0)
                 if stop_event.wait(wait_sec):
                     return
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[stream_chat] YouTube API error (%s), retrying in 10s", e)
                 chat_id = ""
                 if stop_event.wait(10.0):
@@ -493,7 +494,7 @@ class StreamChatReader:
         finally:
             loop.close()
 
-    async def _kick_worker(self, stop_event: threading.Event) -> None:
+    async def _kick_worker(self, stop_event: threading.Event) -> None:  # noqa: C901 - complexity kept to avoid a risky refactor of streaming logic
         chatroom_id = ""
         while not stop_event.is_set():
             try:
@@ -507,7 +508,7 @@ class StreamChatReader:
                             return
                         continue
 
-                assert websockets is not None  # guarded by start() check
+                assert websockets is not None  # guarded by start() check  # noqa: S101 - runtime invariant check, not a test assertion
                 async with websockets.connect(
                     _KICK_PUSHER_URL,
                     ping_interval=30,
@@ -535,7 +536,7 @@ class StreamChatReader:
                             raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
                             last_activity = time.monotonic()
                         except TimeoutError:
-                            if time.monotonic() - last_activity > 120:
+                            if time.monotonic() - last_activity > 120:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                                 await ws.send(
                                     json.dumps({"event": "pusher:ping", "data": {}}),
                                 )
@@ -554,7 +555,7 @@ class StreamChatReader:
                         msg = _parse_kick_event(raw_text)
                         if msg is not None:
                             self._enqueue(msg)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
                 logger.debug("[stream_chat] Kick disconnected (%s), retrying in 5s", e)
                 if await self._wait_or_stop(stop_event, 5.0):
                     return

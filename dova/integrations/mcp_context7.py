@@ -1,3 +1,5 @@
+"""Context7 documentation lookup over MCP stdio."""
+
 import asyncio
 import logging
 
@@ -5,9 +7,9 @@ logger = logging.getLogger(__name__)
 
 
 async def _query_context7_async(library_name: str, topic: str) -> str:
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
-    from mcp.types import TextContent
+    from mcp import ClientSession, StdioServerParameters  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
+    from mcp.client.stdio import stdio_client  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
+    from mcp.types import TextContent  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
     server_params = StdioServerParameters(
         command="npx",
@@ -29,7 +31,7 @@ async def _query_context7_async(library_name: str, topic: str) -> str:
         # Lấy ID đầu tiên có dạng /org/repo
         lib_id = ""
         for token in raw_text.split():
-            if token.startswith("/") and token.count("/") >= 2:
+            if token.startswith("/") and token.count("/") >= 2:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                 lib_id = token.strip(".,`\"'()")
                 break
 
@@ -55,6 +57,6 @@ def fetch_context7_docs(library_name: str, topic: str) -> str:
         return asyncio.run(
             asyncio.wait_for(_query_context7_async(library_name, topic), timeout=12.0),
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         logger.warning("[mcp:context7] fetch failed (%s): %s", type(e).__name__, e)
         return ""

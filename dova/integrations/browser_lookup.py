@@ -43,7 +43,7 @@ def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
     if parsed.scheme not in ("http", "https"):
         msg = f"Unsafe URL scheme: {parsed.scheme}"
         raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
 
 
 _SEARCH_BASE_URL = "https://html.duckduckgo.com/html/"
@@ -86,12 +86,12 @@ def launch_firefox_url(url: str) -> bool:
         logger.debug("[browser_lookup] Firefox executable not found on this machine.")
         return False
     try:
-        subprocess.Popen(
+        subprocess.Popen(  # noqa: S603 - subprocess args are validated and constructed in-repo
             [firefox_bin, "--new-tab", url],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        return True
+        return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
     except OSError as e:
         logger.debug("[browser_lookup] failed to launch Firefox: %s", e)
         return False
@@ -109,7 +109,7 @@ def build_site_search_url(site: str, query: str) -> str:
     return f"{base_url}{encoded}"
 
 
-def _env_flag(name: str, default: bool = False) -> bool:
+def _env_flag(name: str, default: bool = False) -> bool:  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
     raw = os.getenv(name)
     if raw is None:
         return default
@@ -295,6 +295,7 @@ class BrowserLookup:
     """Performs optional web searches and page fetches for @Coder."""
 
     def __init__(self) -> None:
+        """Initialize the browser lookup."""
         self.enabled = _env_flag("BROWSER_LOOKUP_ENABLED", default=True)
         self.open_in_browser = _env_flag("BROWSER_LOOKUP_OPEN", default=True)
 
@@ -312,10 +313,11 @@ class BrowserLookup:
 
     @property
     def is_enabled(self) -> bool:
+        """Is enabled."""
         return self.enabled
 
     def _fetch_html(self, url: str) -> str:
-        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
         with _safe_urlopen(req, self.timeout_sec) as resp:
             raw = resp.read()
         return str(raw.decode("utf-8", errors="replace"))

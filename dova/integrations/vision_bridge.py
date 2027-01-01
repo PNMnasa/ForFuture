@@ -46,6 +46,7 @@ class VisionBridge:
     """Captures screenshots and runs strictly local vision inference."""
 
     def __init__(self, max_queue_size: int = 20) -> None:
+        """Initialize the vision bridge."""
         self.enabled = os.getenv("VISION_ENABLED", "").strip().lower() in _TRUTHY
         env_model = os.getenv("VISION_MODEL_PATH", "").strip()
         self.model_path = Path(env_model).expanduser() if env_model else LOCAL_VISION_MODEL_PATH
@@ -62,14 +63,17 @@ class VisionBridge:
 
     @property
     def can_capture(self) -> bool:
+        """Can capture."""
         return mss is not None or ImageGrab is not None
 
     @property
     def can_describe(self) -> bool:
+        """Can describe."""
         return self.model_path.is_file()
 
     @property
     def is_active(self) -> bool:
+        """Is active."""
         return bool(self.enabled and self.can_capture and self.can_describe)
 
     def _require_local_runtime(self) -> None:
@@ -138,7 +142,7 @@ class VisionBridge:
                     return bytes(mss.tools.to_png(raw.rgb, raw.size))
             if ImageGrab is None:
                 msg = "Pillow ImageGrab is unavailable."
-                raise RuntimeError(msg)
+                raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
             img = ImageGrab.grab()
             buf = io.BytesIO()
             img.save(buf, format="PNG")
@@ -165,7 +169,7 @@ class VisionBridge:
                 msg,
             )
         try:
-            from llama_cpp import Llama
+            from llama_cpp import Llama  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
         except ImportError as e:
             msg = (
                 "Local vision inference requires 'llama_cpp' installed locally. "

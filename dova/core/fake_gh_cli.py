@@ -26,6 +26,8 @@ from .fake_gh_parsing import (
 
 
 class FakeRepo(TypedDict):
+    """Fake repo."""
+
     name: str
     full_name: str
     description: str
@@ -35,6 +37,8 @@ class FakeRepo(TypedDict):
 
 
 class FakeIssue(TypedDict):
+    """Fake issue."""
+
     number: int
     repo: str
     title: str
@@ -46,6 +50,8 @@ class FakeIssue(TypedDict):
 
 
 class FakeGHState(TypedDict):
+    """Fake gh state."""
+
     owner: str
     active_repo: str
     repos: list[FakeRepo]
@@ -77,6 +83,7 @@ class FakeGHCLI:
         state_path: Path | str | None = FAKE_GH_STATE_PATH,
         owner: str = "ai-coder",
     ) -> None:
+        """Initialize the fake gh CLI."""
         self.owner = owner
         self.state_path: Path | None = Path(state_path) if state_path is not None else None
         self._state: FakeGHState = _default_state(owner)
@@ -179,7 +186,7 @@ class FakeGHCLI:
                 return self._handle_repo(rest)
             if group == "issue":
                 return self._handle_issue(rest)
-            return 1, f'unknown command "{group}" for "gh"\n\n{ROOT_HELP}'
+            return 1, f'unknown command "{group}" for "gh"\n\n{ROOT_HELP}'  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except ValueError as e:
             return 1, f"error: {e}\n"
 

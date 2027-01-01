@@ -1,3 +1,5 @@
+"""Simulated repository, git history, and issue state for the demo environment."""
+
 import hashlib
 import logging
 import random
@@ -11,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 class WeatherDict(TypedDict):
+    """Weather dict."""
+
     icon: str
     name: str
     temp: str
@@ -19,6 +23,8 @@ class WeatherDict(TypedDict):
 
 
 class GitCommitDict(TypedDict):
+    """Git commit dict."""
+
     hash: str
     file: str
     message: str
@@ -29,6 +35,8 @@ class GitCommitDict(TypedDict):
 
 @dataclass(frozen=True)
 class WeatherState:
+    """Weather state."""
+
     icon: str
     name: str
     temp: str
@@ -45,35 +53,35 @@ class VirtualWeather:
             "Light Rain",
             "19°C",
             "soft rain tapping against the studio window",
-            True,
+            True,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         ),
         WeatherState(
             "🌫️",
             "Midnight Mist",
             "17°C",
             "quiet foggy street outside, the rain has stopped",
-            False,
+            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         ),
         WeatherState(
             "🌦️",
             "Drizzle & Breeze",
             "18°C",
             "gentle midnight drizzle and cool wind",
-            True,
+            True,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         ),
         WeatherState(
             "☁️",
             "Overcast Night",
             "20°C",
             "calm cloudy night with distant city hum",
-            False,
+            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         ),
         WeatherState(
             "🌅",
             "Cool Dawn",
             "21°C",
             "soft early morning light peeking through",
-            False,
+            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         ),
     ]
 
@@ -83,6 +91,7 @@ class VirtualWeather:
         volume_percent: int = 20,
         change_interval_sec: float = 600.0,
     ) -> None:
+        """Initialize the virtual weather."""
         self.index = 0
         self.last_change = time.monotonic()
         self.change_interval_sec = change_interval_sec
@@ -94,6 +103,7 @@ class VirtualWeather:
 
     @property
     def state(self) -> WeatherState:
+        """State."""
         return self.WEATHER_STATES[self.index]
 
     def sync_rain_audio(self) -> None:
@@ -108,6 +118,7 @@ class VirtualWeather:
             self.player.stop()
 
     def stop_audio(self) -> None:
+        """Stop audio."""
         logger.info("[weather] stopping ambient audio")
         self.player.close()
 
@@ -123,7 +134,7 @@ class VirtualWeather:
         self.sync_rain_audio()
         return self.current()
 
-    def set_rain_enabled(self, enabled: bool) -> None:
+    def set_rain_enabled(self, enabled: bool) -> None:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
         """Manually start or pause the ambient rain loop."""
         logger.info("[weather] manual rain %s", "enabled" if enabled else "disabled")
         if enabled:
@@ -139,6 +150,7 @@ class VirtualWeather:
         return clamped
 
     def current(self) -> WeatherDict:
+        """Return the current weather state, auto-cycling when due."""
         if time.monotonic() - self.last_change > self.change_interval_sec:
             self.index = (self.index + 1) % len(self.WEATHER_STATES)
             self.last_change = time.monotonic()
@@ -159,6 +171,7 @@ class VirtualWeather:
         }
 
     def badge_text(self) -> str:
+        """Badge text."""
         w = self.current()
         return f"{w['icon']} {w['temp']} · {w['name']}"
 
@@ -207,18 +220,21 @@ class FakeGitRepo:
     """Kho lưu trữ Git giả lập trong RAM hỗ trợ branch, diff, merge và git log --graph."""
 
     def __init__(self) -> None:
+        """Initialize the fake git repo."""
         self.commits: list[GitCommitDict] = []
         self.branch = "main"
 
     def reset(self) -> None:
+        """Reset."""
         self.commits.clear()
         self.branch = "main"
 
     def _make_hash(self, seed: str) -> str:
-        raw = f"{seed}-{time.time()}-{random.random()}".encode()
+        raw = f"{seed}-{time.time()}-{random.random()}".encode()  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
         return hashlib.sha256(raw).hexdigest()[:7]
 
     def checkout_branch(self, branch_name: str) -> None:
+        """Checkout branch."""
         self.branch = branch_name
 
     def commit(
@@ -226,8 +242,9 @@ class FakeGitRepo:
         filepath: str,
         message: str,
         fake_time: str,
-        is_merge: bool = False,
+        is_merge: bool = False,  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
     ) -> GitCommitDict:
+        """Commit."""
         entry: GitCommitDict = {
             "hash": self._make_hash(f"{filepath}-{message}"),
             "file": filepath,
@@ -240,4 +257,5 @@ class FakeGitRepo:
         return entry
 
     def recent_logs(self, limit: int = 5) -> list[GitCommitDict]:
+        """Recent logs."""
         return list(reversed(self.commits[-limit:]))

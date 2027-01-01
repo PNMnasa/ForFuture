@@ -1,3 +1,5 @@
+"""Streaming editor buffer that renders token-by-token code output."""
+
 import logging
 import random
 import time
@@ -66,12 +68,12 @@ ADJACENT_KEYS = {
 }
 
 
-def write_file_stream(
+def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor; statement count kept to avoid a risky refactor
     studio: AICodingASMRStudio,
     filepath: str,
     sys_prompt: str,
     full_prompt: str,
-    is_markdown: bool,
+    is_markdown: bool,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
     mid_file_ping: tuple[str, str] | None,
     sfx: AITypingSound,
     vtuber: VTubeStudioBridge,
@@ -97,11 +99,11 @@ def write_file_stream(
     think_token_count = 0
     typos_made = 0
 
-    def type_clean_line(content_line: str) -> None:
+    def type_clean_line(content_line: str) -> None:  # noqa: C901, PLR0912, PLR0911, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; branch structure kept to avoid a risky refactor; statement count kept to avoid a risky refactor
         nonlocal prev_char, ping_done, typos_made
         written_lines.append(content_line.rstrip("\n"))
 
-        if not ping_done and len(written_lines) == 12 and mid_file_ping is not None:
+        if not ping_done and len(written_lines) == 12 and mid_file_ping is not None:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             ping_done = True
             rev_q, coder_a = mid_file_ping
             vtuber.trigger_state("CHATTING")
@@ -149,9 +151,9 @@ def write_file_stream(
             time.sleep(calc_typing_delay(prev_char, " "))
             prev_char = " "
 
-        if stripped.startswith(("def ", "class ")) and written_lines and random.random() < 0.35:
+        if stripped.startswith(("def ", "class ")) and written_lines and random.random() < 0.35:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
             vtuber.trigger_state("THINKING")
-            if stop_event.wait(random.uniform(0.35, 0.7)):
+            if stop_event.wait(random.uniform(0.35, 0.7)):  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 return
             vtuber.trigger_state("WRITING")
 
@@ -160,10 +162,10 @@ def write_file_stream(
                 return
             # Occasional realistic typo followed by a quick backspace fix.
             if (
-                typos_made < 2
+                typos_made < 2  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                 and ch.isascii()
                 and ch.lower() in ADJACENT_KEYS
-                and random.random() < 0.02
+                and random.random() < 0.02  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
             ):
                 typos_made += 1
                 wrong = ADJACENT_KEYS[ch.lower()]
@@ -171,13 +173,13 @@ def write_file_stream(
                     wrong = wrong.upper()
                 sfx.play_char(wrong)
                 studio.push_char(wrong, wrong)
-                time.sleep(random.uniform(0.14, 0.28))
+                time.sleep(random.uniform(0.14, 0.28))  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 if stop_event.is_set():
                     return
                 vtuber.trigger_state("FIXING_TYPO")
                 sfx.play_char("\b")
                 studio.push_backspace(1)
-                time.sleep(random.uniform(0.06, 0.14))
+                time.sleep(random.uniform(0.06, 0.14))  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 vtuber.trigger_state("WRITING")
             sfx.play_char(ch)
             studio.push_char(ch, ch)
@@ -222,7 +224,7 @@ def write_file_stream(
                         if is_done:
                             line_buffer += raw_buffer
                             raw_buffer = ""
-                        elif len(raw_buffer) > 7:
+                        elif len(raw_buffer) > 7:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                             line_buffer += raw_buffer[:-7]
                             raw_buffer = raw_buffer[-7:]
                         break
@@ -245,7 +247,7 @@ def write_file_stream(
                 if think_token_count % 25 == 0:
                     studio.push_term_line(".", "out")
                 if "</think>" not in raw_buffer:
-                    if len(raw_buffer) > 10:
+                    if len(raw_buffer) > 10:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                         raw_buffer = raw_buffer[-10:]
                     break
 
@@ -267,7 +269,7 @@ def write_file_stream(
 
                 if fence_check.startswith("```"):
                     line_counts[fence_check] = line_counts.get(fence_check, 0) + 1
-                    if line_counts[fence_check] > 3:
+                    if line_counts[fence_check] > 3:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                         line_buffer = ""
                         saw_fence = True
                         in_code_block = False

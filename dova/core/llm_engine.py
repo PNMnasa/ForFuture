@@ -29,13 +29,13 @@ abort_generation_flag = False
 
 def reset_abort_flag() -> None:
     """Đặt lại cờ ngắt trước khi bắt đầu một phiên sinh stream mới."""
-    global abort_generation_flag
+    global abort_generation_flag  # noqa: PLW0603 - intentional module-level state in llm_engine/runtime
     abort_generation_flag = False
 
 
 def close_active_stream() -> None:
     """Ngắt luồng sinh token đang chạy khi đóng ứng dụng."""
-    global abort_generation_flag
+    global abort_generation_flag  # noqa: PLW0603 - intentional module-level state in llm_engine/runtime
     abort_generation_flag = True
 
 
@@ -84,9 +84,9 @@ def load_llama_auto(model_path: str, n_ctx: int) -> Llama:
     raise RuntimeError(msg)
 
 
-def init_models_auto(studio: AICodingASMRStudio | None = None) -> None:
+def init_models_auto(studio: AICodingASMRStudio | None = None) -> None:  # noqa: C901 - complexity kept to avoid a risky refactor of streaming logic
     """Tải sẵn 2 model từ đường dẫn cố định vào bộ nhớ một lần duy nhất lúc khởi động."""
-    global code_llm, chat_llm
+    global code_llm, chat_llm  # noqa: PLW0603 - intentional module-level state in llm_engine/runtime
 
     code_path = Path(CODE_MODEL_PATH).expanduser().resolve()
     chat_path = Path(CHAT_MODEL_PATH).expanduser().resolve()
@@ -158,12 +158,12 @@ def extract_json_safe(raw_text: str) -> dict[str, object]:
 
 def _cleanup_llama_null_files() -> None:
     """Close llama_cpp._utils devnull handles on exit to avoid ResourceWarning."""
-    global code_llm, chat_llm
+    global code_llm, chat_llm  # noqa: PLW0603 - intentional module-level state in llm_engine/runtime
     code_llm = None
     chat_llm = None
     try:
-        from llama_cpp import _utils as llama_utils
-    except Exception:
+        from llama_cpp import _utils as llama_utils  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
+    except Exception:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
         return
     for attr in ("outnull_file", "errnull_file"):
         stream = getattr(llama_utils, attr, None)

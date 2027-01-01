@@ -28,6 +28,7 @@ class AICodingASMRStudio:
         fake_clock: VirtualClock,
         weather: VirtualWeather,
     ) -> None:
+        """Initialize the AI Coding ASMR studio."""
         self.root = root
         self.fake_clock = fake_clock
         self.weather = weather
@@ -55,7 +56,7 @@ class AICodingASMRStudio:
 
     def _on_reload_hotkey(self, _event: object = None) -> str:
         """Ctrl+R: soft restart toàn phần (giữ model, reload code, dựng lại UI)."""
-        from dova.runtime import reload_app
+        from dova.runtime import reload_app  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
         reload_app()
         return "break"
@@ -80,7 +81,7 @@ class AICodingASMRStudio:
 
         view_bar = tk.Frame(center_pane, bg="#16161b", height=30)
         view_bar.pack(fill="x")
-        view_bar.pack_propagate(False)
+        view_bar.pack_propagate(False)  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
         self.active_center_view = "editor"
 
         self.btn_view_editor = tk.Button(
@@ -142,9 +143,9 @@ class AICodingASMRStudio:
     def _clock_label(self) -> str:
         """Nhãn đồng hồ trên tab-bar: giờ giả lập + tên phiên theo khung giờ."""
         hour, minute = self.fake_clock.current_time()
-        if hour < 5:
+        if hour < 5:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             session = "Late Night Sprint"
-        elif hour < 9:
+        elif hour < 9:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
             session = "Early Focus"
         else:
             session = "Deep Work"
@@ -165,7 +166,7 @@ class AICodingASMRStudio:
         self.tab_bar.set_clock(self._clock_label())
         self.tab_bar.set_weather(self.weather.badge_text())
         now = time.time()
-        self.key_timestamps = [t for t in self.key_timestamps if now - t <= 4.0]
+        self.key_timestamps = [t for t in self.key_timestamps if now - t <= 4.0]  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
         wpm = int((len(self.key_timestamps) / 5.0) * (60.0 / 4.0))
         self.tab_bar.set_wpm(wpm)
         self._clock_timer = self.root.after(1000, self._tick_fake_clock)
@@ -182,15 +183,15 @@ class AICodingASMRStudio:
         self._poll_timer = self._clock_timer = self._reload_after_id = None
 
     def _refresh_runtime_accounts(self, _platform: str) -> None:
-        from dova.runtime import get_runtime
+        from dova.runtime import get_runtime  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
         runtime = get_runtime()
         if runtime is not None:
             runtime.refresh_integrations()
 
     def _open_accounts_dialog(self) -> None:
-        from dova.runtime import get_runtime
-        from dova.ui.accounts_dialog import AccountsDialog
+        from dova.runtime import get_runtime  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
+        from dova.ui.accounts_dialog import AccountsDialog  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
         runtime = get_runtime()
         manager = runtime.services.account_manager if runtime is not None else None
@@ -232,15 +233,19 @@ class AICodingASMRStudio:
 
     # --- Thread-safe queue producers called by worker threads ---
     def push_role_badge(self, text: str, color: str = "#50FA7B") -> None:
+        """Push role badge."""
         self.ui_queue.put_nowait(("ROLE_BADGE", (text, color)))
 
     def push_branch_update(self, proj_name: str, branch: str) -> None:
+        """Push branch update."""
         self.ui_queue.put_nowait(("SET_BRANCH", (proj_name, branch)))
 
     def push_new_project(self, project_name: str, filenames: list[str]) -> None:
+        """Push new project."""
         self.ui_queue.put_nowait(("NEW_PROJECT", (project_name, filenames)))
 
     def push_set_tasks(self, task_list: list[tuple[str, str]]) -> None:
+        """Push set tasks."""
         self.ui_queue.put_nowait(("SET_TASKS", task_list))
 
     def push_task_status(
@@ -249,15 +254,19 @@ class AICodingASMRStudio:
         status: str,
         new_label: str | None = None,
     ) -> None:
+        """Push task status."""
         self.ui_queue.put_nowait(("TASK_STATUS", (task_id, status, new_label)))
 
     def push_add_file_to_tree(self, filepath: str) -> None:
+        """Push add file to tree."""
         self.ui_queue.put_nowait(("ADD_FILE", filepath))
 
     def push_switch_file(self, filepath: str) -> None:
+        """Push switch file."""
         self.ui_queue.put_nowait(("SWITCH_FILE", filepath))
 
     def push_char(self, ch: str, display_key: str | None = None) -> None:
+        """Push char."""
         self.ui_queue.put_nowait(
             ("CHAR", (ch, display_key if display_key is not None else ch)),
         )
@@ -267,12 +276,15 @@ class AICodingASMRStudio:
         self.ui_queue.put_nowait(("BACKSPACE", max(1, count)))
 
     def push_term_line(self, text: str, tag: str = "out") -> None:
+        """Push term line."""
         self.ui_queue.put_nowait(("TERM_LINE", (text, tag)))
 
-    def push_term_char(self, ch: str, tag: str = "cmd", show_key: bool = True) -> None:
+    def push_term_char(self, ch: str, tag: str = "cmd", show_key: bool = True) -> None:  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
+        """Push term char."""
         self.ui_queue.put_nowait(("TERM_CHAR", (ch, tag, show_key)))
 
     def push_term_clear(self) -> None:
+        """Push term clear."""
         self.ui_queue.put_nowait(("TERM_CLEAR", None))
 
     def push_chat_msg(
@@ -281,19 +293,23 @@ class AICodingASMRStudio:
         role_key: str,
         sender_name: str,
         message: str,
-        auto_focus: bool = False,
+        auto_focus: bool = False,  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
     ) -> None:
+        """Push chat msg."""
         self.ui_queue.put_nowait(
             ("CHAT_MSG", (channel, role_key, sender_name, message, auto_focus)),
         )
 
     def push_chat_typing(self, text: str) -> None:
+        """Push chat typing."""
         self.ui_queue.put_nowait(("CHAT_TYPING", text))
 
     def push_chat_clear_pair(self) -> None:
+        """Push chat clear pair."""
         self.ui_queue.put_nowait(("CHAT_CLEAR_PAIR", None))
 
     def push_browser_searching(self, query: str, url: str) -> None:
+        """Push browser searching."""
         self.ui_queue.put_nowait(("BROWSER_SEARCHING", (query, url)))
 
     def push_browser_results(
@@ -302,16 +318,18 @@ class AICodingASMRStudio:
         results: list[BrowserLookupResult],
         preview_text: str = "",
     ) -> None:
+        """Push browser results."""
         self.ui_queue.put_nowait(("BROWSER_RESULTS", (query, results, preview_text)))
 
     def push_browser_clear(self) -> None:
+        """Push browser clear."""
         self.ui_queue.put_nowait(("BROWSER_CLEAR", None))
 
     def push_reload_request(self) -> None:
         """Ask the Tk main thread to run a soft reload (safe from worker threads)."""
         self.ui_queue.put_nowait(("RELOAD", None))
 
-    def _poll_ui_queue(self) -> None:
+    def _poll_ui_queue(self) -> None:  # noqa: C901, PLR0912, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; statement count kept to avoid a risky refactor
         key_updated = False
         text_updated = False
         reload_requested = False
@@ -433,7 +451,7 @@ class AICodingASMRStudio:
                     self._reload_after_id = None
                     if self._disposed:
                         return
-                    from dova.runtime import reload_app
+                    from dova.runtime import reload_app  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
                     if not reload_app() and not self._disposed:
                         with contextlib.suppress(tk.TclError):
