@@ -1,11 +1,8 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 import os
 import unittest
 from unittest.mock import patch
 
-from source.integrations.browser_lookup import (
+from dova.integrations.browser_lookup import (
     BrowserLookup,
     BrowserLookupResult,
     build_search_url,
@@ -14,26 +11,29 @@ from source.integrations.browser_lookup import (
     parse_search_results,
 )
 
-_SAMPLE_DDG_HTML = """
-<html>
-  <body>
-    <div class="result">
-      <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.python.org%2F3%2Flibrary%2Fasyncio.html">
-        asyncio - Asynchronous I/O
-      </a>
-      <a class="result__snippet">
-        asyncio is a library to write <b>concurrent</b> code using async/await.
-      </a>
-    </div>
-    <div class="result">
-      <a class="result__a" href="https://fastapi.tiangolo.com/tutorial/">
-        FastAPI Tutorial
-      </a>
-      <div class="result__snippet">Build APIs with Python type hints.</div>
-    </div>
-  </body>
-</html>
-"""
+_SAMPLE_DDG_HTML = (
+    "\n"
+    "<html>\n"
+    "  <body>\n"
+    '    <div class="result">\n'
+    '      <a class="result__a" '
+    'href="//duckduckgo.com/l/?uddg='
+    'https%3A%2F%2Fdocs.python.org%2F3%2Flibrary%2Fasyncio.html">\n'
+    "        asyncio - Asynchronous I/O\n"
+    "      </a>\n"
+    '      <a class="result__snippet">\n'
+    "        asyncio is a library to write <b>concurrent</b> code using async/await.\n"
+    "      </a>\n"
+    "    </div>\n"
+    '    <div class="result">\n'
+    '      <a class="result__a" href="https://fastapi.tiangolo.com/tutorial/">\n'
+    "        FastAPI Tutorial\n"
+    "      </a>\n"
+    '      <div class="result__snippet">Build APIs with Python type hints.</div>\n'
+    "    </div>\n"
+    "  </body>\n"
+    "</html>\n"
+)
 
 
 class TestBrowserLookup(unittest.TestCase):
@@ -102,7 +102,7 @@ class TestBrowserLookup(unittest.TestCase):
                 "open_in_firefox",
                 return_value=True,
             ) as mock_ff,
-            patch("source.integrations.browser_lookup.launch_firefox_url") as mock_conv,
+            patch("dova.integrations.browser_lookup.launch_firefox_url") as mock_conv,
         ):
             lookup = BrowserLookup()
             text = lookup.lookup("python asyncio")
@@ -128,22 +128,22 @@ class TestBrowserLookup(unittest.TestCase):
     def test_open_url_rejects_non_http_schemes(self) -> None:
         lookup = BrowserLookup()
         with patch(
-            "source.integrations.browser_lookup.launch_firefox_url",
+            "dova.integrations.browser_lookup.launch_firefox_url",
         ) as mock_launch:
             assert not lookup.open_url("file:///etc/passwd")
             assert not lookup.open_url("javascript:alert(1)")
             mock_launch.assert_not_called()
 
     def test_firefox_not_found_returns_false_without_fallback_browser(self) -> None:
-        from source.integrations.browser_lookup import launch_firefox_url
+        from dova.integrations.browser_lookup import launch_firefox_url
 
         with (
             patch(
-                "source.integrations.browser_lookup.find_firefox_binary",
+                "dova.integrations.browser_lookup.find_firefox_binary",
                 return_value=None,
             ),
             patch(
-                "source.integrations.browser_lookup.webbrowser",
+                "dova.integrations.browser_lookup.webbrowser",
                 create=True,
             ) as mock_wb,
         ):

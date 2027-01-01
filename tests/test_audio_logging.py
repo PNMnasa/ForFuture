@@ -1,6 +1,3 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 import logging
 import tempfile
 import unittest
@@ -8,9 +5,10 @@ from pathlib import Path
 from typing import override
 from unittest.mock import patch
 
-from source.logging_setup import configure_logging
-from source.settings import get_settings
-from source.shared.audio_player import (
+from dova.config import PROJECT_ROOT
+from dova.logging_setup import _resolve_log_file, configure_logging
+from dova.settings import Settings, get_settings
+from dova.shared.audio_player import (
     SoundDevicePlayer,
     WindowsMCIPlayer,
     create_audio_player,
@@ -19,13 +17,13 @@ from source.shared.audio_player import (
 
 class TestAudioPlayerSelection(unittest.TestCase):
     def test_windows_selects_mci_player(self) -> None:
-        with patch("source.shared.audio_player.IS_WINDOWS", new=True):
+        with patch("dova.shared.audio_player.IS_WINDOWS", new=True):
             player = create_audio_player("rain.wav", volume_percent=20)
         assert isinstance(player, WindowsMCIPlayer)
         player.close()
 
     def test_non_windows_selects_portable_player(self) -> None:
-        with patch("source.shared.audio_player.IS_WINDOWS", new=False):
+        with patch("dova.shared.audio_player.IS_WINDOWS", new=False):
             player = create_audio_player("rain.wav", volume_percent=20)
         assert isinstance(player, SoundDevicePlayer)
         player.close()
@@ -36,7 +34,7 @@ class TestPortableAudioPlayer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             missing = str(Path(tmp) / "missing.wav")
             player = SoundDevicePlayer(missing, volume_percent=120)
-            with self.assertLogs("source.shared.audio_player", level="WARNING") as logs:
+            with self.assertLogs("dova.shared.audio_player", level="WARNING") as logs:
                 assert not player.play_loop()
             assert any("file not found" in line for line in logs.output)
             assert not player.is_playing
@@ -47,10 +45,10 @@ class TestPortableAudioPlayer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rain.wav"
             path.write_bytes(b"RIFF")
-            with patch("source.shared.audio_player.np", None):
+            with patch("dova.shared.audio_player.np", None):
                 player = SoundDevicePlayer(str(path), volume_percent=50)
                 with self.assertLogs(
-                    "source.shared.audio_player",
+                    "dova.shared.audio_player",
                     level="WARNING",
                 ) as logs:
                     assert not player.play_loop()
@@ -94,6 +92,16 @@ class TestLoggingSetup(unittest.TestCase):
             assert get_settings().log_level_int == logging.ERROR
         with patch.dict("os.environ", {"LOG_LEVEL": "not-a-level"}, clear=True):
             assert get_settings().log_level_int == logging.INFO
+
+    def test_settings_log_file_defaults_resolve_and_disable(self) -> None:
+        assert Settings(log_file="").resolve_log_file("/fallback.log") == "/fallback.log"
+        assert Settings(log_file="off").resolve_log_file("/fallback.log") is None
+        with patch(
+            "dova.logging_setup.get_settings",
+            return_value=Settings(log_file=".keysound/custom.log"),
+        ):
+            resolved = _resolve_log_file(None)
+        assert resolved == PROJECT_ROOT / ".keysound" / "custom.log"
 
     def test_configure_logging_is_idempotent_and_writes_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

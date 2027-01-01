@@ -1,15 +1,12 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 # pyright: reportPrivateUsage=false
 import os
 import unittest
 from unittest.mock import patch
 
-from source.integrations.discord_bridge import DiscordBridge, _parse_messages
-from source.integrations.github_bridge import GitHubBridge
-from source.integrations.stream_chat import StreamChatReader
-from source.integrations.x_bridge import XBridge
+from dova.integrations.discord_bridge import DiscordBridge, _parse_messages
+from dova.integrations.github_bridge import GitHubBridge
+from dova.integrations.stream_chat import StreamChatReader
+from dova.integrations.x_bridge import XBridge
 
 
 class TestIntegrations(unittest.TestCase):
@@ -23,7 +20,7 @@ class TestIntegrations(unittest.TestCase):
         env = {"TWITCH_CHANNEL": "#MyChannel", "KICK_CHANNEL": "KickUser"}
         with (
             patch.dict(os.environ, env, clear=True),
-            patch("source.integrations.stream_chat.websockets", new=object()),
+            patch("dova.integrations.stream_chat.websockets", new=object()),
         ):
             reader = StreamChatReader()
             assert reader.twitch_channel == "mychannel"
@@ -41,7 +38,7 @@ class TestIntegrations(unittest.TestCase):
         }
         with (
             patch.dict(os.environ, env, clear=True),
-            patch("source.integrations.stream_chat.websockets", new=None),
+            patch("dova.integrations.stream_chat.websockets", new=None),
         ):
             reader = StreamChatReader()
             assert reader.active_platforms() == ["youtube"]

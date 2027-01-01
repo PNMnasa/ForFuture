@@ -2,13 +2,14 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "viettelai/DeepSeek-V4-Flash",
   "instructions": [
-    "AGENTS.md"
+    "docs/AGENTS.md"
   ],
   "watcher": {
     "ignore": [
       "models/*.gguf",
       "vts_token.txt",
       ".git",
+      ".keysound",
       "__pycache__",
       "*.pyc",
       ".env"

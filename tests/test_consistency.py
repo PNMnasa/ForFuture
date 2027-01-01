@@ -1,6 +1,3 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 # pyright: reportPrivateUsage=false
 import os
 import sys
@@ -14,27 +11,27 @@ from typing import cast
 from unittest.mock import patch
 lazy import tkinter as tk
 
-from source.context import Bridges, Services
-from source.integrations.account_manager import (
+from dova.context import Bridges, Services
+from dova.integrations.account_manager import (
     AccountManager,
     AccountSession,
     SessionStore,
     resolve_access_token,
 )
-from source.integrations.github_bridge import GitHubBridge
-from source.integrations.stream_chat import StreamChatReader
-from source.integrations.vtuber_bridge import VTubeStudioBridge
-from source.integrations.x_bridge import XBridge
-from source.runtime import (
+from dova.integrations.github_bridge import GitHubBridge
+from dova.integrations.stream_chat import StreamChatReader
+from dova.integrations.vtuber_bridge import VTubeStudioBridge
+from dova.integrations.x_bridge import XBridge
+from dova.runtime import (
     MODULE_ORDER,
     AppRuntime,
     discover_module_order,
     module_dependencies,
 )
-lazy from source.core.ai_typing_sound import AITypingSound
-lazy from source.environment.fake_env import VirtualWeather
-lazy from source.shared.virtual_clock import VirtualClock
-lazy from source.ui.studio_ui import AICodingASMRStudio
+lazy from dova.core.ai_typing_sound import AITypingSound
+lazy from dova.environment.fake_env import VirtualWeather
+lazy from dova.shared.virtual_clock import VirtualClock
+lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 
 def _session(platform: str, token: str) -> AccountSession:
@@ -97,7 +94,7 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         token: str,
     ) -> AccountManager:
         with patch(
-            "source.integrations.account_manager._try_import_keyring",
+            "dova.integrations.account_manager._try_import_keyring",
             return_value=None,
         ):
             store = SessionStore(fallback_path=Path(tmp) / "manager_sessions.json")
@@ -171,7 +168,7 @@ class TestOAuthBridgeFallback(unittest.TestCase):
 
 class TestOptionalDependencies(unittest.TestCase):
     def test_vtuber_bridge_disables_itself_without_websockets(self) -> None:
-        with patch("source.integrations.vtuber_bridge.websockets", None):
+        with patch("dova.integrations.vtuber_bridge.websockets", None):
             bridge = VTubeStudioBridge()
             assert not bridge.enabled
             bridge.start()
@@ -180,28 +177,28 @@ class TestOptionalDependencies(unittest.TestCase):
             assert bridge._thread is None
 
     def test_mcp_context7_imports_mcp_lazily_and_degrades(self) -> None:
-        from source.integrations import mcp_context7
+        from dova.integrations import mcp_context7
 
-        source = Path("source/integrations/mcp_context7.py").read_text(encoding="utf-8")
-        assert "\nfrom mcp" not in source
+        module_text = Path("dova/integrations/mcp_context7.py").read_text(encoding="utf-8")
+        assert "\nfrom mcp" not in module_text
         with patch.dict(sys.modules, {"mcp": None}):
             assert mcp_context7.fetch_context7_docs("fastapi", "routing") == ""
 
 
 class TestRuntimeReloadAndRefresh(unittest.TestCase):
-    def test_module_order_covers_every_source_module_except_runtime(self) -> None:
+    def test_module_order_covers_every_package_module_except_runtime(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent
         expected: set[str] = set()
-        for path in (repo_root / "source").rglob("*.py"):
+        for path in (repo_root / "dova").rglob("*.py"):
             if path.name == "__init__.py":
                 continue
             relative = path.relative_to(repo_root).with_suffix("")
             name = ".".join(relative.parts)
-            if name != "source.runtime":
+            if name != "dova.runtime":
                 expected.add(name)
         assert set(MODULE_ORDER) - expected == set()
         assert expected - set(MODULE_ORDER) == set()
-        assert "source.runtime" not in MODULE_ORDER
+        assert "dova.runtime" not in MODULE_ORDER
 
     def test_module_order_places_dependencies_first(self) -> None:
         position = {name: index for index, name in enumerate(MODULE_ORDER)}
@@ -211,11 +208,11 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
 
     def test_module_order_is_derived_not_hardcoded(self) -> None:
         assert discover_module_order() == MODULE_ORDER
-        assert MODULE_ORDER.index("source.core.editor_stream") < MODULE_ORDER.index(
-            "source.core.ai_engine",
+        assert MODULE_ORDER.index("dova.core.editor_stream") < MODULE_ORDER.index(
+            "dova.core.ai_engine",
         )
-        assert MODULE_ORDER.index("source.context") < MODULE_ORDER.index(
-            "source.core.lounge_worker",
+        assert MODULE_ORDER.index("dova.context") < MODULE_ORDER.index(
+            "dova.core.lounge_worker",
         )
 
     def test_non_main_thread_reload_is_marshalled_to_ui_queue(self) -> None:
@@ -237,13 +234,13 @@ class TestRuntimeReloadAndRefresh(unittest.TestCase):
         runtime = _make_runtime(studio)
         sentinel_code = object()
         sentinel_chat = object()
-        fake_llm = types.ModuleType("source.core.llm_engine")
+        fake_llm = types.ModuleType("dova.core.llm_engine")
         fake_llm.code_llm = sentinel_code  # type: ignore[attr-defined]
         fake_llm.chat_llm = sentinel_chat  # type: ignore[attr-defined]
         with (
-            patch.dict(sys.modules, {"source.core.llm_engine": fake_llm}),
+            patch.dict(sys.modules, {"dova.core.llm_engine": fake_llm}),
             patch(
-                "source.runtime.importlib.reload",
+                "dova.runtime.importlib.reload",
                 side_effect=RuntimeError("syntax error"),
             ),
         ):

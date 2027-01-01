@@ -1,10 +1,8 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
-from typing import Callable, cast
+from typing import cast
 lazy import tkinter as tk
+lazy from collections.abc import Callable
 
-from source.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
+from dova.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
 
 
 class FakeRoot:

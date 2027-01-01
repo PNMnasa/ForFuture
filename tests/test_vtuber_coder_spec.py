@@ -1,6 +1,3 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 import json
 import os
 import tempfile
@@ -11,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from source.core.fake_gh_cli import FakeGHCLI
-from source.integrations.account_manager import (
+from dova.core.fake_gh_cli import FakeGHCLI
+from dova.integrations.account_manager import (
     SUPPORTED_PLATFORMS,
     AccountManager,
     AccountSession,
@@ -20,13 +17,13 @@ from source.integrations.account_manager import (
     generate_pkce_pair,
     load_oauth_app_config,
 )
-from source.integrations.browser_lookup import (
+from dova.integrations.browser_lookup import (
     BrowserLookup,
     BrowserLookupResult,
     build_site_search_url,
 )
-from source.integrations.vision_bridge import VisionBridge
-from source.integrations.voice_bridge import VoiceBridge
+from dova.integrations.vision_bridge import VisionBridge
+from dova.integrations.voice_bridge import VoiceBridge
 
 
 class TestFakeGHCLI(unittest.TestCase):
@@ -87,10 +84,10 @@ class TestFirefoxReadOnlySearch(unittest.TestCase):
         lookup = BrowserLookup()
         with (
             patch(
-                "source.integrations.browser_lookup.find_firefox_binary",
+                "dova.integrations.browser_lookup.find_firefox_binary",
                 return_value="/usr/bin/firefox",
             ),
-            patch("source.integrations.browser_lookup.subprocess.Popen") as mock_popen,
+            patch("dova.integrations.browser_lookup.subprocess.Popen") as mock_popen,
         ):
             assert lookup.open_in_firefox(
                 "https://docs.python.org/3/search.html?q=dict",
@@ -145,20 +142,20 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
                 {"STT_ENABLED": "1", "STT_BACKEND": "faster_whisper"},
                 clear=True,
             ),
-            patch("source.integrations.voice_bridge.WhisperModel", new=None),
+            patch("dova.integrations.voice_bridge.WhisperModel", new=None),
         ):
             vb2 = VoiceBridge()
             with pytest.raises(RuntimeError):
                 vb2.start()
 
     def test_voice_has_no_external_http_imports(self) -> None:
-        text = Path("source/integrations/voice_bridge.py").read_text(encoding="utf-8")
+        text = Path("dova/integrations/voice_bridge.py").read_text(encoding="utf-8")
         assert "urllib" not in text
         assert "OPENAI_API_KEY" not in text
         assert "recognize_google" not in text
 
     def test_vision_fails_loudly_without_local_model_and_has_no_cloud_api(self) -> None:
-        text = Path("source/integrations/vision_bridge.py").read_text(encoding="utf-8")
+        text = Path("dova/integrations/vision_bridge.py").read_text(encoding="utf-8")
         assert "urllib" not in text
         assert "VISION_API_KEY" not in text
         assert "OPENAI_API_KEY" not in text
@@ -177,7 +174,7 @@ class TestStrictlyLocalVoiceAndVision(unittest.TestCase):
 
 class TestSpecMarkdownPlainLanguage(unittest.TestCase):
     def test_spec_md_has_no_code_blocks(self) -> None:
-        spec_path = Path("spec.md")
+        spec_path = Path("docs/spec.md")
         assert spec_path.is_file()
         content = spec_path.read_text(encoding="utf-8")
         assert "```" not in content
@@ -210,7 +207,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store_path = Path(tmp) / "manager_sessions.json"
             with patch(
-                "source.integrations.account_manager._try_import_keyring",
+                "dova.integrations.account_manager._try_import_keyring",
                 return_value=None,
             ):
                 store = SessionStore(fallback_path=store_path)
@@ -246,8 +243,8 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                 assert manager.status("twitch") == "disconnected"
 
     def test_account_manager_never_imports_fake_gh_cli(self) -> None:
-        text = Path("source/integrations/account_manager.py").read_text(
+        text = Path("dova/integrations/account_manager.py").read_text(
             encoding="utf-8",
         )
-        assert "from source.core.fake_gh_cli" not in text
+        assert "from dova.core.fake_gh_cli" not in text
         assert "import fake_gh_cli" not in text

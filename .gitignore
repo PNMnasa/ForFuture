@@ -8,7 +8,6 @@ models/**
 
 # VTube Studio auth token
 vts_token.txt
-source/integrations/vts_token.txt
 
 # Git submodule — assets/ForFuture-assets managed externally
 assets/
@@ -21,6 +20,7 @@ __pycache__
 .ruff_cache
 .mypy_cache
 .pytest_cache
+.coverage
 
 # ML model artifacts (PyTorch, etc.)
 *.pt
@@ -32,13 +32,8 @@ __pycache__
 *.token
 *.secret
 
-# Runtime state files
-fake_gh_state.json
-manager_oauth_apps.json
-manager_sessions.json
-memory.db
-keysound.log
-keysound.log.*
+# Runtime state (logs, SQLite memory, OAuth fallback, simulated gh state)
+.keysound/
 
 # IDE / editor
 .vscode/
@@ -51,9 +46,6 @@ Thumbs.db
 
 # Compiled binaries
 *.exe
-
-# Hugging Face submodules (different hash algorithm, managed via hf CLI)
-experiments/hug/
 
 # Build / dist
 dist/

@@ -4,21 +4,21 @@
 # Local LLM inference (llama_cpp) - GGUF models in ./models
 llama-cpp-python
 
-# Keystroke sound playback / resampling (source/core/ai_typing_sound.py)
+# Keystroke sound playback / resampling (dova/core/ai_typing_sound.py)
 numpy
 sounddevice
 soundfile
 
-# Local SQLite memory via the SQLAlchemy 2.0 ORM (source/core/memory.py)
+# Local SQLite memory via the SQLAlchemy 2.0 ORM (dova/core/memory.py)
 SQLAlchemy>=2.0,<3.0
 
 # Typed environment/settings management
 pydantic-settings
 
-# Context7 documentation lookup via MCP stdio (source/integrations/mcp_context7.py)
+# Context7 documentation lookup via MCP stdio (dova/integrations/mcp_context7.py)
 mcp
 
-# Optional: VTube Studio websocket bridge (source/integrations/vtuber_bridge.py).
+# Optional: VTube Studio websocket bridge (dova/integrations/vtuber_bridge.py).
 # The app disables this feature automatically if websockets is missing.
 websockets
 

@@ -1,30 +1,28 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
 """Entry point for the AI Coding ASMR Studio."""
 
 import logging
 import sys
 import tkinter as tk
 
-from source.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
-from source.context import Bridges, Services
-from source.core.ai_typing_sound import AITypingSound
-from source.core.memory import StudioMemory
-from source.environment.fake_env import VirtualWeather
-from source.integrations.account_manager import AccountManager
-from source.integrations.browser_lookup import BrowserLookup
-from source.integrations.discord_bridge import DiscordBridge
-from source.integrations.github_bridge import GitHubBridge
-from source.integrations.obs_bridge import OBSBridge
-from source.integrations.stream_chat import StreamChatReader
-from source.integrations.vision_bridge import VisionBridge
-from source.integrations.voice_bridge import VoiceBridge
-from source.integrations.vtuber_bridge import VTubeStudioBridge
-from source.integrations.x_bridge import XBridge
-from source.logging_setup import configure_logging
-from source.runtime import AppRuntime, set_runtime
-from source.shared.virtual_clock import VirtualClock
-from source.ui.studio_ui import AICodingASMRStudio
+from dova.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
+from dova.context import Bridges, Services
+from dova.core.ai_typing_sound import AITypingSound
+from dova.core.memory import StudioMemory
+from dova.environment.fake_env import VirtualWeather
+from dova.integrations.account_manager import AccountManager
+from dova.integrations.browser_lookup import BrowserLookup
+from dova.integrations.discord_bridge import DiscordBridge
+from dova.integrations.github_bridge import GitHubBridge
+from dova.integrations.obs_bridge import OBSBridge
+from dova.integrations.stream_chat import StreamChatReader
+from dova.integrations.vision_bridge import VisionBridge
+from dova.integrations.voice_bridge import VoiceBridge
+from dova.integrations.vtuber_bridge import VTubeStudioBridge
+from dova.integrations.x_bridge import XBridge
+from dova.logging_setup import configure_logging
+from dova.runtime import AppRuntime, set_runtime
+from dova.shared.virtual_clock import VirtualClock
+from dova.ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger("keysound.main")
 

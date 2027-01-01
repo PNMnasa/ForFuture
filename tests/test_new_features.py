@@ -1,16 +1,13 @@
-# Copyright (c) 2026 Mai Ngọc Phong <maingocphong216@gmail.com>
-
-
 import base64
 import hashlib
 import os
 import unittest
 from unittest.mock import patch
 
-from source.core.memory import StudioMemory
-from source.integrations.obs_bridge import OBSBridge, compute_obs_auth
-from source.integrations.vision_bridge import VisionBridge
-from source.integrations.voice_bridge import VoiceBridge
+from dova.core.memory import StudioMemory
+from dova.integrations.obs_bridge import OBSBridge, compute_obs_auth
+from dova.integrations.vision_bridge import VisionBridge
+from dova.integrations.voice_bridge import VoiceBridge
 
 
 class TestStudioMemory(unittest.TestCase):
@@ -81,7 +78,7 @@ class TestVoiceVisionOBS(unittest.TestCase):
         }
         with (
             patch.dict(os.environ, env, clear=True),
-            patch("source.integrations.obs_bridge.websockets", new=None),
+            patch("dova.integrations.obs_bridge.websockets", new=None),
         ):
             bridge = OBSBridge()
             assert not bridge.is_configured
@@ -90,7 +87,7 @@ class TestVoiceVisionOBS(unittest.TestCase):
 
         with (
             patch.dict(os.environ, env, clear=True),
-            patch("source.integrations.obs_bridge.websockets", new=object()),
+            patch("dova.integrations.obs_bridge.websockets", new=object()),
         ):
             bridge = OBSBridge()
             assert bridge.is_configured
