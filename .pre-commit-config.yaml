@@ -1,0 +1,154 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+repos:
+  # ruff - fast Python linter and formatter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix, --show-fixes]
+      - id: ruff-format
+
+  # mypy - static type checker (uses the dev environment, matching CI)
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy --strict --config-file=pyproject.toml
+        language: system
+        types_or: [python, pyi]
+        files: ^(main\.py|dova/|scripts/|tests/)
+        require_serial: true
+
+  # compileall - verify Python syntax
+  - repo: local
+    hooks:
+      - id: python-compile
+        name: Python compile check
+        entry: python -m compileall -q
+        args: [main.py, dova/, scripts/]
+        language: system
+        types: [python]
+        pass_filenames: false
+
+  # pytest - run tests
+  - repo: local
+    hooks:
+      - id: pytest
+        name: Run pytest
+        entry: pytest -q
+        language: system
+        types: [python]
+        pass_filenames: false
+        always_run: true
+
+  # bandit - security linter
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit
+        args:
+          - -r
+          - -x
+          - "tests,.git"
+          - -c
+          - pyproject.toml
+          - -ll
+
+  # vulture - dead code detection
+  - repo: https://github.com/jendrikseipp/vulture
+    rev: v2.17
+    hooks:
+      - id: vulture
+        args:
+          - main.py
+          - dova/
+          - scripts/
+          - --min-confidence=80
+          - --ignore-names=service,encoding,errors,cls
+        verbose: true
+
+  # radon - complexity check
+  - repo: local
+    hooks:
+      - id: radon-cc
+        name: Radon cyclomatic complexity
+        entry: radon cc
+        args: [main.py, dova/, scripts/, --min=B, --show-complexity]
+        language: system
+        types: [python]
+        pass_filenames: false
+        verbose: true
+      - id: radon-mi
+        name: Radon maintainability index
+        entry: radon mi
+        args: [main.py, dova/, scripts/, --min=B]
+        language: system
+        types: [python]
+        pass_filenames: false
+        verbose: true
+
+  # Check for large files
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+
+  # Check for merge conflicts
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+
+  # Check YAML syntax
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+
+  # Check TOML syntax
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-toml
+
+  # Ensure no debug statements
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: debug-statements
+
+  # End of file fixer
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+
+  # Trailing whitespace
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+
+  # Mixed line endings
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  # Detect private keys
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+
+ci:
+  autofix_commit_msg: "chore: pre-commit auto-fixes"
+  autofix_prs: true
+  autoupdate_branch: ""
+  autoupdate_commit_msg: "chore: pre-commit autoupdate"
+  autoupdate_schedule: weekly
+  skip: []
+  submodules: false
