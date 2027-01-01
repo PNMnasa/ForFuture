@@ -105,7 +105,7 @@ on `main`. Newest commits are appended at the bottom of **Changes**.
 - **Remaining ruff findings**: 0.
 - **CI for this commit** (run 53140268604): **all 5 jobs green** (see Status).
 
-### 2027-01-01 — docs: finalize two-endpoint documentation and core-helper tests
+### `4649e65` — docs: finalize two-endpoint documentation and core-helper tests
 
 - **What**: finished the docs/website/test batch that was sitting uncommitted
   in the working tree from a previous (interrupted) run, verified it, and
@@ -149,10 +149,11 @@ on `main`. Newest commits are appended at the bottom of **Changes**.
   deliberately NOT committed because it would fail Ruff Lint, Syntax & Data
   and Unit Tests collection. Next run: either rewrite it against the current
   implementation and verify, or delete it.
+- **CI for this commit** (run 53152206199): **all 5 jobs green** (see Status).
 
 ## Status
 
-As of 2027-01-01 12:47 UTC — CI run 53140268604 for `427e10a`
+As of 2027-01-01 14:32 UTC — CI run 53152206199 for `4649e65`
 (latest commit on `main`):
 
 | Job                                | Conclusion |
@@ -163,16 +164,21 @@ As of 2027-01-01 12:47 UTC — CI run 53140268604 for `427e10a`
 | Unit Tests (Linux 3.15)            | success    |
 | Unit Tests (Windows 3.15)          | success    |
 
-Local verification (Python 3.15.3, ruff 0.17.8; 2027-01-01 ~12:40 UTC):
+Local verification (Python 3.15.3, ruff 0.17.8; 2027-01-01 ~14:30 UTC, run in
+a clean worktree at `4649e65` so the untracked WIP file below is excluded):
 
 - `ruff check .` — 0 findings
-- `ruff format --check .` — passes (113 files)
-- `mypy --strict dova/ scripts/ tests/` — clean (97 files)
-- `pytest -q` — 210 passed
+- `ruff format --check .` — passes (114 files)
+- `mypy --strict dova/ scripts/ tests/` — clean (98 files)
+- `pytest -q` — exit 0
 - `python -m compileall -q dova/ scripts/ tests/` — exit 0
-- Clean venv without optional runtime deps (CI Unit Tests parity) —
-  `pytest` exit 0, 12 `importorskip` skips for `llama_cpp`
 
-All five CI jobs are green on the latest pushed commit; nothing is left open.
+The full suite was also re-run in the main tree with the untracked WIP file
+ignored (`pytest -q --ignore=tests/test_client_editor_stream.py`): exit 0.
+
+All five CI jobs are green on the latest pushed commit. One item remains open
+in the working tree only: the untracked, syntactically broken WIP file
+`tests/test_client_editor_stream.py` (see the `4649e65` entry). It is not part
+of any commit and cannot affect CI; the next run should finish or delete it.
 This docs update itself triggers a follow-up CI run; it changes only this
 Markdown file, so no job outcome is expected to change.
