@@ -3,9 +3,9 @@
 import time
 lazy import threading
 
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 lazy from dova.environment.fake_env import FakeGitRepo
 lazy from dova.shared.virtual_clock import VirtualClock
-lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 from .delay import calc_typing_delay
 lazy from .ai_typing_sound import AITypingSound

@@ -1,7 +1,10 @@
-# PyInstaller spec (onedir). Build from the repo root:
+# PyInstaller spec (onedir, two executables). Build from the repo root:
 #   pyinstaller packaging/keysound.spec --noconfirm
+# Produces dist/keysound/ containing both endpoints:
+#   keysound.exe          - the Studio client (dova/client/main.py)
+#   keysound-manager.exe  - Dova-Manager account tool (dova/manager/main.py)
 # assets/ and models/ are NOT bundled; the release workflow copies assets next
-# to the executable and users supply their own .gguf files in models/.
+# to the executables and users supply their own .gguf files in models/.
 import sys
 from pathlib import Path
 
@@ -19,13 +22,13 @@ for optional in ("websockets", "mcp", "sounddevice", "soundfile"):
         pass
 
 a = Analysis(
-    [str(ROOT / "main.py")],
+    [str(ROOT / "dova" / "client" / "main.py"), str(ROOT / "dova" / "manager" / "main.py")],
     pathex=[str(ROOT)],
     hiddenimports=hiddenimports,
     excludes=["torch", "diffusers", "transformers"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(
+client_exe = EXE(
     pyz,
     a.scripts,
     [],
@@ -33,4 +36,12 @@ exe = EXE(
     name="keysound",
     console=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="keysound")
+manager_exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="keysound-manager",
+    console=False,
+)
+coll = COLLECT(client_exe, manager_exe, a.binaries, a.datas, name="keysound")

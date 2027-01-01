@@ -1,15 +1,20 @@
-"""Entry point for the AI Coding ASMR Studio."""
+"""Entry point for the AI Coding ASMR Studio client.
+
+Builds the audio/weather/bridge stack, the Tkinter studio UI and the
+:class:`dova.runtime.AppRuntime`, then runs the Tk mainloop. Optional bridges
+and services degrade to logged warnings instead of crashing startup.
+"""
 
 import logging
 import sys
-import tkinter as tk
+lazy import tkinter as tk
 
+from dova.client.ui.studio_ui import AICodingASMRStudio
 from dova.config import KEYBOARD_CONFIG_PATH, KEYBOARD_WAV_PATH, RAIN_WAV_PATH
 from dova.context import Bridges, Services
 from dova.core.ai_typing_sound import AITypingSound
 from dova.core.memory import StudioMemory
 from dova.environment.fake_env import VirtualWeather
-from dova.integrations.account_manager import AccountManager
 from dova.integrations.browser_lookup import BrowserLookup
 from dova.integrations.discord_bridge import DiscordBridge
 from dova.integrations.github_bridge import GitHubBridge
@@ -20,13 +25,15 @@ from dova.integrations.voice_bridge import VoiceBridge
 from dova.integrations.vtuber_bridge import VTubeStudioBridge
 from dova.integrations.x_bridge import XBridge
 from dova.logging_setup import configure_logging
+from dova.manager import AccountManager
 from dova.runtime import AppRuntime, set_runtime
 from dova.shared.virtual_clock import VirtualClock
-from dova.ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger("keysound.main")
 
-if __name__ == "__main__":
+
+def main() -> None:
+    """Create every service, open the studio UI and run the Tk mainloop."""
     configure_logging()
     logger.info("Starting AI Vtuber Coding ASMR Studio on %s", sys.platform)
 
@@ -95,3 +102,7 @@ if __name__ == "__main__":
         logger.warning("Keyboard interrupt received; shutting down")
         shutdown_app()
     logger.info("Studio stopped")
+
+
+if __name__ == "__main__":
+    main()

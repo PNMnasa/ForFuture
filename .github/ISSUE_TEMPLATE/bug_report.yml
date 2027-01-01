@@ -27,7 +27,7 @@ body:
       label: Steps to reproduce
       description: How can we reproduce this behavior?
       placeholder: |
-        1. Run `python main.py`
+        1. Run `python -m dova.client.main`
         2. Wait for ...
         3. See ...
     validations:

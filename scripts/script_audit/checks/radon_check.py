@@ -12,8 +12,8 @@ def check_radon(repo: Path, max_cc_grade: str = "C") -> CheckResult:
     name = f"Radon CC (fail >= {max_cc_grade}) & MI"
     if not radon:
         return CheckResult(name, "SKIP", "radon not installed", ())
-    _, cc_out = run_cmd([radon, "cc", "-s", "-n", "C", "main.py", "dova/", "scripts/"], repo)
-    _, mi_out = run_cmd([radon, "mi", "-s", "-n", "B", "main.py", "dova/", "scripts/"], repo)
+    _, cc_out = run_cmd([radon, "cc", "-s", "-n", "C", "dova/", "scripts/"], repo)
+    _, mi_out = run_cmd([radon, "mi", "-s", "-n", "B", "dova/", "scripts/"], repo)
     cc_lines = [ln for ln in cc_out.splitlines() if ln.strip()]
     mi_lines = [ln for ln in mi_out.splitlines() if ln.strip()]
     details = tuple(cc_lines[:10] + [f"MI < A: {ln}" for ln in mi_lines[:5]])

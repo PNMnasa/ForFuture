@@ -23,7 +23,9 @@ import urllib.parse
 import urllib.request
 from typing import Protocol, Self
 
-from .account_manager import AccountManager, resolve_access_token
+from dova.manager import AccountManager, resolve_access_token
+from dova.shared.json_utils import as_dict, as_list, as_str, loads_object
+
 from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
@@ -55,27 +57,22 @@ _MAX_TWEET_LEN = 280
 
 def _parse_tweets_response(data: dict[str, object]) -> tuple[list[ChatMessage], str]:
     """Extract normalized ChatMessage items and the newest tweet ID from an X v2 response."""
-    tweets_obj = data.get("data")
-    tweets = tweets_obj if isinstance(tweets_obj, list) else []
-    includes_obj = data.get("includes")
-    users_list = (includes_obj if isinstance(includes_obj, dict) else {}).get("users")
+    tweets = as_list(data.get("data"))
+    includes = as_dict(data.get("includes"))
     users_by_id = {
-        str(u.get("id", "")): str(u.get("username", "")).strip()
-        for u in (users_list if isinstance(users_list, list) else [])
-        if isinstance(u, dict)
+        as_str(as_dict(user).get("id", "")): as_str(as_dict(user).get("username", "")).strip()
+        for user in as_list(includes.get("users"))
     }
     messages: list[ChatMessage] = []
-    for tweet in reversed(tweets):
-        if not isinstance(tweet, dict):
-            continue
-        author_id = str(tweet.get("author_id", ""))
+    for tweet_obj in reversed(tweets):
+        tweet = as_dict(tweet_obj)
+        author_id = as_str(tweet.get("author_id", ""))
         username = users_by_id.get(author_id) or author_id or "x_user"
-        text = str(tweet.get("text", "")).strip()[:240]
+        text = as_str(tweet.get("text", "")).strip()[:240]
         if text:
             messages.append(ChatMessage(platform="x", author=f"@{username}", text=text))
 
-    meta_obj = data.get("meta")
-    newest_id = str((meta_obj if isinstance(meta_obj, dict) else {}).get("newest_id", "")).strip()
+    newest_id = as_str(as_dict(data.get("meta")).get("newest_id", "")).strip()
     return messages, newest_id
 
 
@@ -171,8 +168,8 @@ class XBridge:
         )
         try:
             with _safe_urlopen(req, 10.0) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            return str((data.get("data") or {}).get("id", "")) or None
+                data = loads_object(resp.read().decode("utf-8"))
+            return as_str(as_dict(data.get("data")).get("id", "")) or None
         except (
             urllib.error.URLError,
             TimeoutError,
@@ -232,7 +229,7 @@ class XBridge:
                     },
                 )
                 with _safe_urlopen(req, 10.0) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
+                    data = loads_object(resp.read().decode("utf-8"))
                 messages, newest_id = _parse_tweets_response(data)
                 if newest_id:
                     self._since_id = newest_id

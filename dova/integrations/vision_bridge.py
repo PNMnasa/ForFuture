@@ -19,10 +19,15 @@ import os
 import queue
 import threading
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 from dova.config import LOCAL_VISION_MODEL_PATH
+from dova.shared.json_utils import as_dict, as_list
 
 from .stream_chat import ChatMessage
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 try:
     import mss
@@ -30,9 +35,12 @@ except ImportError:
     mss = None
 
 try:
-    from PIL import ImageGrab
+    import PIL.ImageGrab as _ImageGrabModule
 except ImportError:
-    ImageGrab = None
+    _ImageGrabModule = None
+
+mss_module = cast("ModuleType | None", mss)
+image_grab = cast("ModuleType | None", _ImageGrabModule)
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +72,7 @@ class VisionBridge:
     @property
     def can_capture(self) -> bool:
         """Can capture."""
-        return mss is not None or ImageGrab is not None
+        return mss_module is not None or image_grab is not None
 
     @property
     def can_describe(self) -> bool:
@@ -135,15 +143,15 @@ class VisionBridge:
                 msg,
             )
         try:
-            if mss is not None:
-                with mss.mss() as sct:
+            if mss_module is not None:
+                with mss_module.mss() as sct:
                     monitor = sct.monitors[1] if len(sct.monitors) > 1 else sct.monitors[0]
                     raw = sct.grab(monitor)
-                    return bytes(mss.tools.to_png(raw.rgb, raw.size))
-            if ImageGrab is None:
+                    return bytes(mss_module.tools.to_png(raw.rgb, raw.size))
+            if image_grab is None:
                 msg = "Pillow ImageGrab is unavailable."
                 raise RuntimeError(msg)  # noqa: TRY301 - raise inside try is intentional (wrap/re-raise path)
-            img = ImageGrab.grab()
+            img = image_grab.grab()
             buf = io.BytesIO()
             img.save(buf, format="PNG")
             return buf.getvalue()
@@ -206,16 +214,12 @@ class VisionBridge:
         if not isinstance(raw, dict):
             msg = "Local vision model returned an unexpected response format."
             raise TypeError(msg)
-        choices = raw.get("choices")
-        if not isinstance(choices, list) or not choices:
+        choices = as_list(raw.get("choices"))
+        if not choices:
             return ""
-        first = choices[0]
-        if isinstance(first, dict):
-            message = first.get("message")
-            if isinstance(message, dict):
-                content = message.get("content")
-                return str(content if isinstance(content, str) else "").strip()[:240]
-        return ""  # type: ignore[unreachable]  # false positive: first/message may not be dict
+        message = as_dict(as_dict(choices[0]).get("message"))
+        content = message.get("content")
+        return (content if isinstance(content, str) else "").strip()[:240]
 
     def _enqueue(self, text: str) -> None:
         msg = ChatMessage(platform="vision", author="eye", text=text[:240])

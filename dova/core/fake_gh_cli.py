@@ -186,9 +186,10 @@ class FakeGHCLI:
                 return self._handle_repo(rest)
             if group == "issue":
                 return self._handle_issue(rest)
-            return 1, f'unknown command "{group}" for "gh"\n\n{ROOT_HELP}'  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except ValueError as e:
             return 1, f"error: {e}\n"
+        else:
+            return 1, f'unknown command "{group}" for "gh"\n\n{ROOT_HELP}'
 
     def _handle_help(self, args: list[str]) -> tuple[int, str]:
         """Return help text for the root or a command group."""

@@ -22,6 +22,8 @@ import uuid
 from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
 from typing import Protocol
 
+from dova.shared.json_utils import as_dict, as_str, loads_object
+
 _websockets_module = (
     importlib.import_module("websockets") if importlib.util.find_spec("websockets") else None
 )
@@ -50,10 +52,8 @@ def _parse_scene_map(raw: str) -> dict[str, str]:
     if not raw.strip():
         return {}
     try:
-        data = json.loads(raw)
+        data = loads_object(raw)
     except json.JSONDecodeError:
-        return {}
-    if not isinstance(data, dict):
         return {}
     return {str(k).upper(): str(v) for k, v in data.items() if str(k).strip() and str(v).strip()}
 
@@ -169,12 +169,12 @@ class OBSBridge:
 
     async def _identify(self, ws: _WebSocketLike) -> bool:
         raw = await asyncio.wait_for(ws.recv(), timeout=5.0)
-        hello = json.loads(raw)
+        hello = loads_object(raw)
         if hello.get("op") != 0:
             return False
 
         payload: dict[str, object] = {"rpcVersion": 1}
-        auth_info = (hello.get("d") or {}).get("authentication")
+        auth_info = as_dict(hello.get("d")).get("authentication")
         if auth_info:
             if not self.password:
                 logger.warning(
@@ -183,12 +183,12 @@ class OBSBridge:
                 return False
             payload["authentication"] = compute_obs_auth(
                 self.password,
-                str(auth_info.get("salt", "")),
-                str(auth_info.get("challenge", "")),
+                as_str(as_dict(auth_info).get("salt")),
+                as_str(as_dict(auth_info).get("challenge")),
             )
 
         await ws.send(json.dumps({"op": 1, "d": payload}))
-        reply = json.loads(await asyncio.wait_for(ws.recv(), timeout=5.0))
+        reply = loads_object(await asyncio.wait_for(ws.recv(), timeout=5.0))
         return bool(reply.get("op") == 2)  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
 
     async def _worker(self, stop_event: threading.Event) -> None:

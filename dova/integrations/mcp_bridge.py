@@ -9,6 +9,8 @@ import subprocess
 import threading
 import time
 
+from dova.shared.json_utils import as_dict, as_list, as_str, loads_object
+
 logger = logging.getLogger(__name__)
 
 
@@ -49,10 +51,10 @@ class MCPClientBridge:
                 except queue.Empty:
                     return None
                 try:
-                    msg = json.loads(line)
+                    msg = loads_object(line)
                 except json.JSONDecodeError, TypeError:
                     continue  # bỏ qua dòng banner/log không phải JSON
-                if isinstance(msg, dict) and msg.get("id") == msg_id:
+                if msg.get("id") == msg_id:
                     return msg
 
         # Resolve executable without shell=True (avoids B602)
@@ -124,9 +126,11 @@ class MCPClientBridge:
             result = read_response(2, deadline)
             if result is None or "result" not in result:
                 return ""
-            result_obj = result["result"]
-            contents = result_obj.get("content", [])  # type: ignore[attr-defined]
-            return "\n".join(c.get("text", "") for c in contents if c.get("type") == "text")
+            result_obj = as_dict(result.get("result"))
+            contents = as_list(result_obj.get("content"))
+            return "\n".join(
+                as_str(as_dict(c).get("text")) for c in contents if as_dict(c).get("type") == "text"
+            )
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
             logger.warning(
                 "[mcp_bridge] call_tool failed (%s): %s",

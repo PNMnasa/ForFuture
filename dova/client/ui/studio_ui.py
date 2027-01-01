@@ -6,14 +6,14 @@ import time
 import tkinter as tk
 from typing import cast
 
-from dova.ui.animator import Animator, lerp_color
-from dova.ui.browser_pane import BrowserPane
-from dova.ui.editor_pane import EditorPane
-from dova.ui.keycap_bar import KeycapBar
-from dova.ui.messenger_pane import MessengerPane
-from dova.ui.sidebar import SidebarPanel
-from dova.ui.tab_bar import TopTabBar
-from dova.ui.terminal_pane import TerminalPane
+from dova.client.ui.animator import Animator, lerp_color
+from dova.client.ui.browser_pane import BrowserPane
+from dova.client.ui.editor_pane import EditorPane
+from dova.client.ui.keycap_bar import KeycapBar
+from dova.client.ui.messenger_pane import MessengerPane
+from dova.client.ui.sidebar import SidebarPanel
+from dova.client.ui.tab_bar import TopTabBar
+from dova.client.ui.terminal_pane import TerminalPane
 lazy from dova.environment.fake_env import VirtualWeather
 lazy from dova.integrations.browser_lookup import BrowserLookupResult
 lazy from dova.shared.virtual_clock import VirtualClock
@@ -190,8 +190,8 @@ class AICodingASMRStudio:
             runtime.refresh_integrations()
 
     def _open_accounts_dialog(self) -> None:
+        from dova.manager.ui.dialog import AccountsDialog  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
         from dova.runtime import get_runtime  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
-        from dova.ui.accounts_dialog import AccountsDialog  # noqa: PLC0415 - intentional lazy/local import so optional bridges stay loadable
 
         runtime = get_runtime()
         manager = runtime.services.account_manager if runtime is not None else None

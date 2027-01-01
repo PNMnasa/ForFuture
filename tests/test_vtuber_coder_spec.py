@@ -9,14 +9,6 @@ from unittest.mock import patch
 import pytest
 
 from dova.core.fake_gh_cli import FakeGHCLI
-from dova.integrations.account_manager import (
-    SUPPORTED_PLATFORMS,
-    AccountManager,
-    AccountSession,
-    SessionStore,
-    generate_pkce_pair,
-    load_oauth_app_config,
-)
 from dova.integrations.browser_lookup import (
     BrowserLookup,
     BrowserLookupResult,
@@ -24,6 +16,14 @@ from dova.integrations.browser_lookup import (
 )
 from dova.integrations.vision_bridge import VisionBridge
 from dova.integrations.voice_bridge import VoiceBridge
+from dova.manager import (
+    SUPPORTED_PLATFORMS,
+    AccountManager,
+    AccountSession,
+    SessionStore,
+    generate_pkce_pair,
+    load_oauth_app_config,
+)
 
 
 class TestFakeGHCLI(unittest.TestCase):
@@ -207,7 +207,7 @@ class TestManagerOAuthIsolation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store_path = Path(tmp) / "manager_sessions.json"
             with patch(
-                "dova.integrations.account_manager._try_import_keyring",
+                "dova.manager.keys._try_import_keyring",
                 return_value=None,
             ):
                 store = SessionStore(fallback_path=store_path)
@@ -243,8 +243,9 @@ class TestManagerOAuthIsolation(unittest.TestCase):
                 assert manager.status("twitch") == "disconnected"
 
     def test_account_manager_never_imports_fake_gh_cli(self) -> None:
-        text = Path("dova/integrations/account_manager.py").read_text(
-            encoding="utf-8",
-        )
-        assert "from dova.core.fake_gh_cli" not in text
-        assert "import fake_gh_cli" not in text
+        for name in ("keys.py", "clients.py", "login.py"):
+            text = (Path("dova/manager") / name).read_text(
+                encoding="utf-8",
+            )
+            assert "from dova.core.fake_gh_cli" not in text
+            assert "import fake_gh_cli" not in text

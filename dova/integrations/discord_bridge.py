@@ -22,6 +22,8 @@ import urllib.parse
 import urllib.request
 from typing import Protocol, Self
 
+from dova.shared.json_utils import as_dict, as_str, loads_list
+
 from .stream_chat import ChatMessage
 
 logger = logging.getLogger(__name__)
@@ -64,8 +66,7 @@ def _parse_messages(
     newest_id = ""
 
     for item in reversed(messages):
-        msg_id_obj = item.get("id", "")
-        msg_id = str(msg_id_obj).strip()
+        msg_id = as_str(item.get("id", "")).strip()
         if not msg_id:
             continue
         if msg_id.isdigit() and (not newest_id or int(msg_id) > int(newest_id)):
@@ -75,22 +76,15 @@ def _parse_messages(
         seen_ids.add(msg_id)
 
         author_obj = item.get("author")
+        author_map = as_dict(author_obj)
         if not isinstance(author_obj, dict):
             continue
-        if author_obj.get("bot"):
+        if author_map.get("bot"):
             continue
-        global_name = author_obj.get("global_name")
-        username = author_obj.get("username")
-        author = (
-            str(
-                (global_name if isinstance(global_name, str) else "")
-                or (username if isinstance(username, str) else "")
-                or "",
-            ).strip()
-            or "discord"
-        )
-        content_obj = item.get("content", "")
-        content = str(content_obj).strip()[:240]
+        global_name = as_str(author_map.get("global_name"))
+        username = as_str(author_map.get("username"))
+        author = (global_name or username or "").strip() or "discord"
+        content = as_str(item.get("content", "")).strip()[:240]
         if not content:
             continue
         parsed.append(ChatMessage(platform="discord", author=author, text=content))
@@ -233,10 +227,10 @@ class DiscordBridge:
                     headers=self._bot_headers(),
                 )
                 with _safe_urlopen(req, 10.0) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
+                    data = loads_list(resp.read().decode("utf-8"))
 
                 messages, newest_id = _parse_messages(
-                    data if isinstance(data, list) else [],
+                    [as_dict(item) for item in data],
                     self._seen_ids,
                 )
                 if newest_id:

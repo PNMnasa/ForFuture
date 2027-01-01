@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from dova.ui.theme import file_icon
+from dova.client.ui.theme import file_icon
 
 
 class SidebarPanel:
@@ -76,7 +76,7 @@ class SidebarPanel:
         for widget in self.files_list_frame.winfo_children():
             widget.destroy()
 
-        rendered_dirs = set()
+        rendered_dirs: set[str] = set()
         for filepath in sorted(project_files, key=lambda p: ("/" not in p, p)):
             parts = filepath.split("/")
             for depth in range(len(parts) - 1):

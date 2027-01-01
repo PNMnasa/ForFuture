@@ -23,8 +23,12 @@ import queue
 import subprocess
 import threading
 from pathlib import Path
+from typing import TYPE_CHECKING, Protocol, cast
 
 from .stream_chat import ChatMessage
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 try:
     import pyttsx3
@@ -32,9 +36,46 @@ except ImportError:
     pyttsx3 = None
 
 try:
-    from faster_whisper import WhisperModel
+    import faster_whisper
 except ImportError:
-    WhisperModel = None
+    faster_whisper = None
+
+pyttsx3_module = cast("ModuleType | None", pyttsx3)
+_faster_whisper = cast("ModuleType | None", faster_whisper)
+
+
+class _WhisperSegment(Protocol):
+    """Minimal structural view of a faster-whisper segment."""
+
+    text: str
+
+
+class _WhisperModelInstance(Protocol):
+    """Minimal structural view of a loaded faster-whisper model."""
+
+    def transcribe(self, audio_path: str, *, language: str) -> tuple[list[_WhisperSegment], object]:
+        """Transcribe an audio file path and return ``(segments, info)``."""
+        ...
+
+
+class _WhisperModelFactory(Protocol):
+    """Minimal structural view of the faster-whisper ``WhisperModel`` class."""
+
+    def __call__(
+        self,
+        model_size_or_path: str,
+        *,
+        device: str,
+        compute_type: str,
+    ) -> _WhisperModelInstance:
+        """Build a local Whisper model instance."""
+        ...
+
+
+WhisperModel = cast(
+    "_WhisperModelFactory | None",
+    _faster_whisper.WhisperModel if _faster_whisper is not None else None,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +117,7 @@ class VoiceBridge:
                     msg,
                 )
             return self.tts_backend
-        if pyttsx3 is not None:
+        if pyttsx3_module is not None:
             return "pyttsx3"
         if os.name == "nt":
             return "sapi"
@@ -90,10 +131,10 @@ class VoiceBridge:
         if self.tts_backend and self.tts_backend not in _LOCAL_TTS_BACKENDS:
             return False
         backend = self.tts_backend or (
-            "pyttsx3" if pyttsx3 is not None else ("sapi" if os.name == "nt" else "")
+            "pyttsx3" if pyttsx3_module is not None else ("sapi" if os.name == "nt" else "")
         )
         if backend == "pyttsx3":
-            return pyttsx3 is not None
+            return pyttsx3_module is not None
         if backend == "sapi":
             return os.name == "nt"
         return False
@@ -108,7 +149,7 @@ class VoiceBridge:
     def _require_local_tts(self) -> str:
         backend = self._resolved_tts_backend()
         if backend == "pyttsx3":
-            if pyttsx3 is None:
+            if pyttsx3_module is None:
                 msg = (
                     "Local TTS backend 'pyttsx3' is not installed. "
                     "Install pyttsx3 locally; cloud fallbacks are disabled."
@@ -206,8 +247,8 @@ class VoiceBridge:
             return False
         backend = self._require_local_tts()
         try:
-            if backend == "pyttsx3" and pyttsx3 is not None:
-                engine = pyttsx3.init()
+            if backend == "pyttsx3" and pyttsx3_module is not None:
+                engine = pyttsx3_module.init()
                 if self.tts_voice:
                     engine.setProperty("voice", self.tts_voice)
                 engine.say(clean)

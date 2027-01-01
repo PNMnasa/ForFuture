@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Self
 
-from sqlalchemy import Float, Index, Integer, Text, create_engine, desc, select
+from sqlalchemy import Float, Index, Integer, Text, create_engine, desc, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
@@ -44,7 +44,15 @@ class Message(Base):
     """A stored chat or sprint event message."""
 
     __tablename__ = "messages"
-    __table_args__ = (Index("idx_messages_channel_id", "channel", desc("id")),)
+    __table_args__ = (
+        Index(
+            "idx_messages_channel_id",
+            "channel",
+            # mypy's Index stubs reject UnaryExpression while basedpyright rejects
+            # the str form of desc(); desc(text()) keeps the DDL and basedpyright clean.
+            desc(text("id")),  # type: ignore[arg-type]
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     channel: Mapped[str] = mapped_column(Text, nullable=False)
@@ -100,7 +108,6 @@ class StudioMemory:
                 )
             Base.metadata.create_all(self._engine)
             self._session = Session(self._engine)
-            return self._session  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except (OSError, SQLAlchemyError) as e:
             if self._engine is not None:
                 with contextlib.suppress(SQLAlchemyError):
@@ -109,6 +116,8 @@ class StudioMemory:
             self._session = None
             logger.debug("[memory] failed to open %s: %s", self.db_path, e)
             return None
+        else:
+            return self._session
 
     def remember_fact(self, key: str, value: str, category: str = "general") -> bool:
         """Insert or update a named fact; returns True on success."""
@@ -136,12 +145,13 @@ class StudioMemory:
                     fact.category = clean_category
                     fact.updated_at = time.time()
                 session.commit()
-                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
                 logger.debug("[memory] remember_fact failed: %s", e)
                 return False
+            else:
+                return True
 
     def recall_facts(
         self,
@@ -179,12 +189,13 @@ class StudioMemory:
                     return False
                 session.delete(fact)
                 session.commit()
-                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
                 logger.debug("[memory] delete_fact failed: %s", e)
                 return False
+            else:
+                return True
 
     def log_message(self, channel: str, author: str, text: str) -> bool:
         """Append a chat or sprint event message to history."""
@@ -205,12 +216,13 @@ class StudioMemory:
                     ),
                 )
                 session.commit()
-                return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
             except SQLAlchemyError as e:
                 with contextlib.suppress(SQLAlchemyError):
                     session.rollback()
                 logger.debug("[memory] log_message failed: %s", e)
                 return False
+            else:
+                return True
 
     def recent_messages(
         self,

@@ -9,11 +9,25 @@ any other platform supported by PortAudio. Both expose the same small interface:
 
 import contextlib
 import ctypes
+import importlib
 import logging
 import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Self, override
+lazy from types import ModuleType
+
+logger = logging.getLogger(__name__)
+
+
+def _optional_module(name: str) -> ModuleType | None:
+    """Import an optional dependency, returning None when unavailable."""
+    try:
+        return importlib.import_module(name)
+    except (ImportError, OSError) as exc:
+        logger.warning("[audio] optional dependency %s unavailable: %s", name, exc)
+        return None
+
 
 if TYPE_CHECKING:
     import numpy as np
@@ -24,13 +38,11 @@ if TYPE_CHECKING:
     type _NumpyArray = NDArray[np.float32]
     type _SoundDeviceStream = _sd.OutputStream
 else:
-    np = None  # type: ignore[assignment]
-    _sd = None  # type: ignore[assignment]
-    _sf = None  # type: ignore[assignment]
+    np = _optional_module("numpy")
+    _sd = _optional_module("sounddevice")
+    _sf = _optional_module("soundfile")
     type _NumpyArray = object
     type _SoundDeviceStream = object
-
-logger = logging.getLogger(__name__)
 
 IS_WINDOWS = os.name == "nt"
 
@@ -50,19 +62,29 @@ class AudioPlayer(ABC):
         return self._playing
 
     @abstractmethod
-    def play_loop(self) -> bool: ...  # noqa: D102 - one-line abstract stub
+    def play_loop(self) -> bool:
+        """Start looping playback; return True on success."""
+        ...
 
     @abstractmethod
-    def play_once(self) -> bool: ...  # noqa: D102 - one-line abstract stub
+    def play_once(self) -> bool:
+        """Play the file once from the start; return True on success."""
+        ...
 
     @abstractmethod
-    def set_volume(self, volume_percent: int) -> None: ...  # noqa: D102 - one-line abstract stub
+    def set_volume(self, volume_percent: int) -> None:
+        """Update playback volume as a 0-100 percentage."""
+        ...
 
     @abstractmethod
-    def stop(self) -> None: ...  # noqa: D102 - one-line abstract stub
+    def stop(self) -> None:
+        """Pause playback while keeping loaded resources ready."""
+        ...
 
     @abstractmethod
-    def close(self) -> None: ...  # noqa: D102 - one-line abstract stub
+    def close(self) -> None:
+        """Stop playback and release all backend resources."""
+        ...
 
     def __enter__(self) -> Self:
         """Enter the runtime context."""
@@ -245,7 +267,6 @@ class SoundDevicePlayer(AudioPlayer):
                 len(self._data) / float(self._samplerate),
                 self._samplerate,
             )
-            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning(
                 "[audio] failed to load %s for portable playback: %s",
@@ -255,6 +276,8 @@ class SoundDevicePlayer(AudioPlayer):
             self._data = None
             self._load_failed = True
             return False
+        else:
+            return True
 
     def _ensure_stream(self) -> bool:
         if self._stream is not None:
@@ -272,11 +295,12 @@ class SoundDevicePlayer(AudioPlayer):
                 dtype="float32",
                 callback=self._callback,
             )
-            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning("[audio] cannot open portable audio output: %s", exc)
             self._stream = None
             return False
+        else:
+            return True
 
     def _start_stream(self) -> bool:
         stream = self._stream
@@ -285,10 +309,11 @@ class SoundDevicePlayer(AudioPlayer):
         try:
             if not stream.active:
                 stream.start()
-            return True  # noqa: TRY300 - return inside try is intentional; else-clause split would reduce clarity
         except Exception as exc:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
             logger.warning("[audio] failed to start portable audio output: %s", exc)
             return False
+        else:
+            return True
 
     def _callback(
         self,

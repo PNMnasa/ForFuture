@@ -14,13 +14,47 @@ import sys
 import threading
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
-lazy import tkinter as tk
+from typing import Protocol, cast
+lazy from collections.abc import Sequence
 
 from .context import Bridges, Integration, Services, WorkerContext
+lazy from .client.ui.studio_ui import AICodingASMRStudio
+lazy from .environment.fake_env import VirtualWeather
 lazy from .shared.virtual_clock import VirtualClock
-lazy from .ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
+
+
+class UiWidget(Protocol):
+    """Anything the runtime may tear down while rebuilding the UI."""
+
+    def destroy(self) -> None: ...  # noqa: D102 - one-line protocol stub
+
+
+class UiRoot(Protocol):
+    """Minimal surface of the Tk root that the runtime touches.
+
+    The tkinter seam: the runtime stays tkinter-free so the UI layer (the only
+    place tkinter may be imported, enforced by the script_audit invariants
+    check) can be replaced later without touching worker/reload logic.
+    """
+
+    def winfo_children(self) -> Sequence[UiWidget]: ...  # noqa: D102 - one-line protocol stub
+
+
+class _StudioFactory(Protocol):
+    """Constructor view of the studio UI class, typed against the UiRoot seam.
+
+    The real ``AICodingASMRStudio.__init__`` requires the Tk root; this protocol
+    lets the runtime rebuild the UI without importing tkinter.
+    """
+
+    def __call__(
+        self,
+        root: UiRoot,
+        clock: VirtualClock,
+        weather: VirtualWeather,
+    ) -> AICodingASMRStudio: ...
 
 
 def stream_ai_coding(ctx: WorkerContext) -> None:
@@ -137,13 +171,13 @@ _runtime_registry_lock = threading.Lock()
 
 
 class AppRuntime:
-    """Owns both workers, the Tk root, and the application shutdown signal."""
+    """Owns both workers, the UI root, and the application shutdown signal."""
 
     def __init__(
         self,
         studio: AICodingASMRStudio,
         fake_clock: VirtualClock,
-        root: tk.Tk,
+        root: UiRoot,
         services: Services,
         bridges: Bridges | None = None,
     ) -> None:
@@ -333,7 +367,7 @@ class AppRuntime:
 
     def _rebuild_ui(self) -> bool:
         """Recreate the whole IDE from the freshly reloaded class."""
-        ui_module = sys.modules.get("dova.ui.studio_ui")
+        ui_module = sys.modules.get("dova.client.ui.studio_ui")
         if ui_module is None:
             return False
 
@@ -344,12 +378,21 @@ class AppRuntime:
             widget.destroy()
 
         clock_module = sys.modules.get("dova.shared.virtual_clock")
-        clock_cls = clock_module.VirtualClock if clock_module is not None else type(self.fake_clock)
+        clock_cls = (
+            cast("type[VirtualClock]", clock_module.VirtualClock)
+            if clock_module is not None
+            else type(self.fake_clock)
+        )
         self.fake_clock = clock_cls(start_hour=1, start_minute=15)
-        new_studio_cls = ui_module.AICodingASMRStudio
+        # The studio UI requires the real Tk root; the runtime only guarantees
+        # the minimal UiRoot seam, so both classes are invoked through a factory
+        # view instead of importing tkinter here.
+        new_studio_cls = cast("type[AICodingASMRStudio]", ui_module.AICodingASMRStudio)
         previous_studio_cls = type(old_studio)
+        studio_factory = cast("_StudioFactory", new_studio_cls)
+        previous_factory = cast("_StudioFactory", previous_studio_cls)
         try:
-            self.studio = new_studio_cls(
+            self.studio = studio_factory(
                 self.root,
                 self.fake_clock,
                 self.services.weather,
@@ -360,7 +403,7 @@ class AppRuntime:
                 "[runtime] failed to rebuild the studio UI after reload; trying previous UI class",
             )
         try:
-            self.studio = previous_studio_cls(
+            self.studio = previous_factory(
                 self.root,
                 self.fake_clock,
                 self.services.weather,

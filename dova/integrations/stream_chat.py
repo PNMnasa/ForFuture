@@ -26,10 +26,11 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
-from typing import Protocol, Self
+from typing import Protocol, Self, cast
 lazy from collections.abc import Callable
 
-from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
+from dova.manager import AccountManager, load_oauth_app_config, resolve_access_token
+from dova.shared.json_utils import as_dict, as_list, as_str, loads_object
 
 _websockets_module = (
     importlib.import_module("websockets") if importlib.util.find_spec("websockets") else None
@@ -37,9 +38,10 @@ _websockets_module = (
 websockets: ModuleType | None = _websockets_module
 
 try:
-    import pytchat
+    import pytchat as _pytchat_module
 except ImportError:
-    pytchat = None
+    _pytchat_module = None
+pytchat: ModuleType | None = _pytchat_module
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,42 @@ class _HTTPResponse(Protocol):
     def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
     def __enter__(self) -> Self: ...
     def __exit__(self, *args: object) -> None: ...
+
+
+class _PytchatItem(Protocol):
+    """Structural view of a pytchat chat item (the library ships no type stubs)."""
+
+    @property
+    def author(self) -> object: ...
+    @property
+    def message(self) -> object: ...
+
+
+class _PytchatItems(Protocol):
+    """Structural view of pytchat's paginated live-chat item collection."""
+
+    def sync_items(self) -> list[_PytchatItem]: ...
+
+
+class _PytchatChat(Protocol):
+    """Structural view of a pytchat live chat reader."""
+
+    def is_alive(self) -> bool: ...
+    def get(self) -> _PytchatItems: ...
+
+
+def _pytchat_create(module: ModuleType, video_id: str) -> _PytchatChat:
+    """Create a pytchat live chat reader for ``video_id``.
+
+    ``pytchat`` ships no type stubs, so its factory is resolved via ``getattr``
+    and structurally typed; a missing ``create`` attribute raises the same
+    ``AttributeError`` a direct attribute access would.
+    """
+    create = getattr(module, "create", None)
+    if create is None:
+        msg = "pytchat.create is unavailable"
+        raise AttributeError(msg)
+    return cast("_PytchatChat", create(video_id=video_id))
 
 
 def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
@@ -91,8 +129,7 @@ def _fetch_json(
         request_headers.update(headers)
     req = urllib.request.Request(url, headers=request_headers)  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
     with _safe_urlopen(req, timeout) as resp:
-        data: dict[str, object] = json.loads(resp.read().decode("utf-8"))
-        return data
+        return loads_object(resp.read().decode("utf-8"))
 
 
 def _parse_twitch_privmsg(line: str, _channel: str) -> ChatMessage | None:
@@ -110,18 +147,18 @@ def _parse_twitch_privmsg(line: str, _channel: str) -> ChatMessage | None:
 def _parse_kick_event(raw: str) -> ChatMessage | None:
     """Parse a Kick Pusher ChatMessageEvent payload into a ChatMessage."""
     try:
-        envelope = json.loads(raw)
+        envelope = loads_object(raw)
     except json.JSONDecodeError:
         return None
     if envelope.get("event") != "App\\Events\\ChatMessageEvent":
         return None
     try:
-        payload = json.loads(envelope.get("data", "{}"))
+        payload = loads_object(as_str(envelope.get("data", "{}")))
     except json.JSONDecodeError, TypeError:
         return None
-    sender = payload.get("sender") or {}
-    author = str(sender.get("username", "")).strip()
-    text = str(payload.get("content", "")).strip()[:240]
+    sender = as_dict(payload.get("sender"))
+    author = as_str(sender.get("username", "")).strip()
+    text = as_str(payload.get("content", "")).strip()[:240]
     if not author or not text:
         return None
     return ChatMessage(platform="kick", author=author, text=text)
@@ -256,11 +293,10 @@ class StreamChatReader:
             )
         except urllib.error.URLError, TimeoutError, OSError, ValueError:
             return ""
-        raw_users = data.get("data")
-        users: list[object] = raw_users if isinstance(raw_users, list) else []
-        if not users or not isinstance(users[0], dict):
+        users = as_list(data.get("data"))
+        if not users:
             return ""
-        return str(users[0].get("login", "")).strip()
+        return as_str(as_dict(users[0]).get("login", "")).strip()
 
     @staticmethod
     async def _wait_or_stop(stop_event: threading.Event, seconds: float) -> bool:
@@ -344,7 +380,7 @@ class StreamChatReader:
             return
         while not stop_event.is_set():
             try:
-                chat = pytchat.create(video_id=self.youtube_video_id)
+                chat = _pytchat_create(pytchat, self.youtube_video_id)
                 logger.info(
                     "[stream_chat] Connected to YouTube (%s) via pytchat",
                     self.youtube_video_id,
@@ -385,17 +421,12 @@ class StreamChatReader:
             f"https://www.googleapis.com/youtube/v3/videos?{params}",
             headers=self._youtube_headers(),
         )
-        raw_items = data.get("items")
-        items: list[object] = raw_items if isinstance(raw_items, list) else []
+        items = as_list(data.get("items"))
         if not items:
             return ""
-        first_item = items[0]
-        if not isinstance(first_item, dict):
-            return ""
-        live_details = first_item.get("liveStreamingDetails")
-        if not isinstance(live_details, dict):
-            return ""
-        return str(live_details.get("activeLiveChatId", "")).strip()
+        first_item = as_dict(items[0])
+        live_details = as_dict(first_item.get("liveStreamingDetails"))
+        return as_str(live_details.get("activeLiveChatId", "")).strip()
 
     def _youtube_api_worker(self, stop_event: threading.Event) -> None:  # noqa: C901, PLR0912 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor
         page_token = ""
@@ -428,20 +459,13 @@ class StreamChatReader:
                 raw_next_page = data.get("nextPageToken")
                 page_token = str(raw_next_page) if raw_next_page else ""
 
-                raw_items = data.get("items")
-                items_list: list[object] = raw_items if isinstance(raw_items, list) else []
-                for item in items_list:
-                    if not isinstance(item, dict):
-                        continue
-                    author_details = item.get("authorDetails")
-                    if not isinstance(author_details, dict):
-                        continue
-                    author = str(author_details.get("displayName", "")).strip()
+                for item in as_list(data.get("items")):
+                    item_map = as_dict(item)
+                    author_details = as_dict(item_map.get("authorDetails"))
+                    author = as_str(author_details.get("displayName", "")).strip()
 
-                    snippet = item.get("snippet")
-                    if not isinstance(snippet, dict):
-                        continue
-                    text = str(snippet.get("displayMessage", "")).strip()[:240]
+                    snippet = as_dict(item_map.get("snippet"))
+                    text = as_str(snippet.get("displayMessage", "")).strip()[:240]
 
                     if author and text:
                         self._enqueue(
@@ -473,17 +497,19 @@ class StreamChatReader:
         if token:
             try:
                 data = _fetch_json(url, headers={"Authorization": f"Bearer {token}"})
-                chatroom = data.get("chatroom")
-                if isinstance(chatroom, dict):
-                    return str(chatroom.get("id", "")).strip()
+                chatroom_raw = data.get("chatroom")
+                chatroom = as_dict(chatroom_raw)
+                if isinstance(chatroom_raw, dict):
+                    return as_str(chatroom.get("id", "")).strip()
             except urllib.error.HTTPError:
                 logger.debug(
                     "[stream_chat] Kick OAuth request rejected; retrying without auth",
                 )
         data = _fetch_json(url)
-        chatroom = data.get("chatroom")
-        if isinstance(chatroom, dict):
-            return str(chatroom.get("id", "")).strip()
+        chatroom_raw = data.get("chatroom")
+        chatroom = as_dict(chatroom_raw)
+        if isinstance(chatroom_raw, dict):
+            return as_str(chatroom.get("id", "")).strip()
         return ""
 
     def _run_kick(self, stop_event: threading.Event) -> None:

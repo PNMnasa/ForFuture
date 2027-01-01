@@ -6,7 +6,7 @@ from typing import override
 from unittest.mock import patch
 
 from dova.config import PROJECT_ROOT
-from dova.logging_setup import _resolve_log_file, configure_logging
+from dova.logging_setup import configure_logging, resolve_log_file
 from dova.settings import Settings, get_settings
 from dova.shared.audio_player import (
     SoundDevicePlayer,
@@ -100,7 +100,7 @@ class TestLoggingSetup(unittest.TestCase):
             "dova.logging_setup.get_settings",
             return_value=Settings(log_file=".keysound/custom.log"),
         ):
-            resolved = _resolve_log_file(None)
+            resolved = resolve_log_file(log_file=None)
         assert resolved == PROJECT_ROOT / ".keysound" / "custom.log"
 
     def test_configure_logging_is_idempotent_and_writes_file(self) -> None:

@@ -4,6 +4,7 @@ import logging
 import random
 from typing import TypedDict
 
+from dova.shared.json_utils import as_dict, as_list
 lazy from dova.environment.fake_env import FakeGitRepo
 
 from . import llm_engine
@@ -34,6 +35,8 @@ class _CreateChatCompletionResponse(TypedDict):
 
 
 logger = logging.getLogger(__name__)
+
+MIN_BLUEPRINT_FILES = 2  # below this the blueprint falls back to the template sprint
 
 PROJECT_IDEAS = [
     "an async HTTP rate limiter and retry client",
@@ -108,7 +111,8 @@ def generate_project_blueprint() -> ProjectBlueprint:
         proj_name = str(blueprint.get("project_name", proj_name)).strip()[:24]
 
         files = blueprint.get("files", [])
-        for item in (files if isinstance(files, list) else [])[:3]:
+        for item_obj in as_list(files)[:3]:
+            item = as_dict(item_obj)
             fpath = str(item.get("filepath", "")).strip().lstrip("/")
             ttitle = str(
                 item.get("task_title", f"Implement {fpath.split('/')[-1]}"),
@@ -122,7 +126,7 @@ def generate_project_blueprint() -> ProjectBlueprint:
             e,
         )
 
-    if len(code_files) < 2:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+    if len(code_files) < MIN_BLUEPRINT_FILES:
         proj_name = "event-stream-worker"
         code_files = [
             (
@@ -170,7 +174,8 @@ def review_code_with_reviewer_role(
     filepath: str,
     code_text: str,
     git_repo: FakeGitRepo,
-    allow_revision: bool,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
+    *,
+    allow_revision: bool,
 ) -> ReviewResult:
     """Đóng vai @Reviewer kiểm tra chất lượng code và phản hồi cho @Coder."""
     recent = git_repo.recent_logs(2)

@@ -7,11 +7,11 @@ from typing import Protocol, TypedDict
 lazy import threading
 
 from dova.environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 lazy from dova.context import WorkerContext
 lazy from dova.integrations.stream_chat import ChatMessage
 lazy from dova.integrations.vtuber_bridge import VTubeStudioBridge
 lazy from dova.shared.virtual_clock import VirtualClock
-lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 from . import llm_engine
 from .llm_engine import extract_json_safe
@@ -103,7 +103,7 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
         intern_msg = str(data.get("intern", "")).strip()[:95]
 
         if pm_msg and intern_msg:
-            if random.random() < 0.5:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
+            if random.random() < PM_FIRST_CHANCE:  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 return [("pm", "@PM", pm_msg), ("intern", "@Intern", intern_msg)]
             return [("intern", "@Intern", intern_msg), ("pm", "@PM", pm_msg)]
     except Exception as e:  # noqa: BLE001 - bridges must not crash; broad catch keeps the app degraded but alive
@@ -155,6 +155,11 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
 
 
 COMMAND_COOLDOWN_SEC = 10.0
+# Tuned simulation thresholds for spontaneous viewer replies (not magic constants).
+VIEWER_REPLY_MIN_GAP_SEC = 12.0  # minimum seconds between spontaneous replies
+VIEWER_REPLY_CHANCE = 0.45  # probability a reply fires once the gap has elapsed
+PM_FIRST_CHANCE = 0.5  # probability the PM speaks before the Intern in banter
+IDLE_ACTION_CHANCE = 0.45  # probability an idle typing action plays per cycle
 COMMANDS_HELP = "Commands: !help · !status · !weather · !rain on|off|0-100 · !coffee · !stretch"
 
 
@@ -214,10 +219,10 @@ def _handle_chat_command(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0911 - co
 
     if cmd == "!rain" and weather is not None:
         if arg == "on":
-            weather.set_rain_enabled(True)
+            weather.set_rain_enabled(enabled=True)
             reply = f"{msg.author} turned ambient rain ON 🌧️"
         elif arg == "off":
-            weather.set_rain_enabled(False)
+            weather.set_rain_enabled(enabled=False)
             reply = f"{msg.author} paused ambient rain 🔇"
         elif arg.isdigit():
             applied = weather.set_rain_volume(int(arg))
@@ -281,7 +286,10 @@ def _drain_stream_chat(  # noqa: PLR0913, PLR0917 - parameter list kept to avoid
             continue
 
         now = time.monotonic()
-        if now - last_reply_time >= 12.0 and random.random() < 0.45:  # noqa: PLR2004, S311 - tuned simulation threshold/limit, not a magic constant; non-crypto randomness is intentional for simulated jitter/weather
+        if (
+            now - last_reply_time >= VIEWER_REPLY_MIN_GAP_SEC
+            and random.random() < VIEWER_REPLY_CHANCE  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
+        ):
             last_reply_time = now
             role_key, replier, reply = _generate_viewer_reply(msg.author, msg.text)
             studio.push_chat_typing(f"{replier} is replying to {msg.author}...")
@@ -395,7 +403,7 @@ def independent_lounge_chatter(ctx: WorkerContext) -> None:  # noqa: C901, PLR09
                 return
             drain_all()
 
-        if random.random() < 0.45:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
+        if random.random() < IDLE_ACTION_CHANCE:  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
             studio.push_chat_typing(random.choice(IDLE_ACTIONS))  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
             if stop_event.wait(random.uniform(2.0, 3.5)):  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
                 return

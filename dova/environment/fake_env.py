@@ -53,35 +53,35 @@ class VirtualWeather:
             "Light Rain",
             "19°C",
             "soft rain tapping against the studio window",
-            True,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
+            is_raining=True,
         ),
         WeatherState(
             "🌫️",
             "Midnight Mist",
             "17°C",
             "quiet foggy street outside, the rain has stopped",
-            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
+            is_raining=False,
         ),
         WeatherState(
             "🌦️",
             "Drizzle & Breeze",
             "18°C",
             "gentle midnight drizzle and cool wind",
-            True,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
+            is_raining=True,
         ),
         WeatherState(
             "☁️",
             "Overcast Night",
             "20°C",
             "calm cloudy night with distant city hum",
-            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
+            is_raining=False,
         ),
         WeatherState(
             "🌅",
             "Cool Dawn",
             "21°C",
             "soft early morning light peeking through",
-            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
+            is_raining=False,
         ),
     ]
 
@@ -134,7 +134,7 @@ class VirtualWeather:
         self.sync_rain_audio()
         return self.current()
 
-    def set_rain_enabled(self, enabled: bool) -> None:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
+    def set_rain_enabled(self, *, enabled: bool) -> None:
         """Manually start or pause the ambient rain loop."""
         logger.info("[weather] manual rain %s", "enabled" if enabled else "disabled")
         if enabled:
@@ -242,7 +242,8 @@ class FakeGitRepo:
         filepath: str,
         message: str,
         fake_time: str,
-        is_merge: bool = False,  # noqa: FBT001, FBT002 - boolean positional parameter kept for call-site compatibility; boolean positional parameter kept for call-site compatibility
+        *,
+        is_merge: bool = False,
     ) -> GitCommitDict:
         """Commit."""
         entry: GitCommitDict = {

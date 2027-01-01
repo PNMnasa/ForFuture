@@ -5,7 +5,7 @@ lazy from pathlib import Path
 
 def iter_py_files(
     repo: Path,
-    roots: tuple[str, ...] = ("main.py", "dova", "scripts", "tests"),
+    roots: tuple[str, ...] = ("dova", "scripts", "tests"),
 ) -> list[Path]:
     """Collect Python files from the given roots."""
     files: list[Path] = []

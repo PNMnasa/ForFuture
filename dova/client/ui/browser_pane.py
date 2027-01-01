@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from dova.client.ui.tk_utils import yview_command
 from dova.integrations.browser_lookup import BrowserLookupResult, launch_firefox_url
 
 
@@ -78,7 +79,7 @@ class BrowserPane:
             spacing3=2,
             cursor="arrow",
         )
-        sb = tk.Scrollbar(body, orient="vertical", command=self.content.yview)
+        sb = tk.Scrollbar(body, orient="vertical", command=yview_command(self.content))
         self.content.configure(yscrollcommand=sb.set)
         self.content.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")

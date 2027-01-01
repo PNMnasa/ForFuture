@@ -13,7 +13,7 @@ def check_bandit(repo: Path) -> CheckResult:
     name = "Bandit (Medium/High)"
     if not bandit:
         return CheckResult(name, "SKIP", "bandit not installed", ())
-    cmd = [bandit, "-r", "main.py", "dova/", "scripts/", "-ll", "-f", "json", "-q"]
+    cmd = [bandit, "-r", "dova/", "scripts/", "-ll", "-f", "json", "-q"]
     _, out = run_cmd(cmd, repo)
     try:
         data = json.loads(out)

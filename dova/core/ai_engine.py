@@ -13,10 +13,10 @@ from dova.integrations.browser_lookup import (
     format_lookup_results,
 )
 from dova.integrations.mcp_context7 import fetch_context7_docs
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 lazy from dova.context import WorkerContext
 lazy from dova.integrations.vtuber_bridge import VTubeStudioBridge
 lazy from dova.shared.virtual_clock import VirtualClock
-lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 from . import llm_engine
 from .editor_stream import write_file_stream
@@ -31,6 +31,13 @@ from .terminal_simulator import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Tuned simulation thresholds for the micro-break actor (not magic constants).
+MICRO_BREAK_CHANCE = 0.6  # probability any micro-break fires at all
+MICRO_BREAK_DAWN_HOUR = 5  # "late night" boundary for the sleepy yawn variant
+MICRO_BREAK_YAWN_CHANCE = 0.4  # probability of the yawn variant at dawn hours
+REVIEW_MIN_FILE_INDEX = 2  # first sprint file index eligible for revision
+REVIEW_MAX_REVISIONS = 1  # revisions allowed per file before forcing approval
 
 MICRO_BREAKS = [
     (
@@ -57,10 +64,10 @@ def _maybe_take_micro_break(
     stop_event: threading.Event,
 ) -> None:
     """Occasionally pause between sprints for a realistic human micro-break."""
-    if random.random() > 0.6:  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
+    if random.random() > MICRO_BREAK_CHANCE:  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
         return
     hour, _ = fake_clock.current_time()
-    if hour < 5 and random.random() < 0.4:  # noqa: PLR2004, S311 - tuned simulation threshold/limit, not a magic constant; non-crypto randomness is intentional for simulated jitter/weather
+    if hour < MICRO_BREAK_DAWN_HOUR and random.random() < MICRO_BREAK_YAWN_CHANCE:  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
         state, badge, color, msg, duration = (
             "SLEEPY",
             "● @Coder: QUICK YAWN",
@@ -334,11 +341,11 @@ def stream_ai_coding(ctx: WorkerContext) -> None:  # noqa: C901, PLR0912, PLR091
                     filepath,
                     sys_prompt,
                     full_prompt,
-                    is_markdown,
-                    ping_pair,
-                    sfx,
-                    vtuber,
-                    stop_event,
+                    is_markdown=is_markdown,
+                    mid_file_ping=ping_pair,
+                    sfx=sfx,
+                    vtuber=vtuber,
+                    stop_event=stop_event,
                 )
                 if stop_event.is_set():
                     return
@@ -377,12 +384,14 @@ def stream_ai_coding(ctx: WorkerContext) -> None:  # noqa: C901, PLR0912, PLR091
                         stop_event,
                     )
 
-                    allow_rev = revisions_used < 1 and idx >= 2  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+                    allow_rev = (
+                        revisions_used < REVIEW_MAX_REVISIONS and idx >= REVIEW_MIN_FILE_INDEX
+                    )
                     review = review_code_with_reviewer_role(
                         filepath,
                         "\n".join(written_lines),
                         git_repo,
-                        allow_rev,
+                        allow_revision=allow_rev,
                     )
 
                     if not review["approved"]:
@@ -438,11 +447,11 @@ def stream_ai_coding(ctx: WorkerContext) -> None:  # noqa: C901, PLR0912, PLR091
                             filepath,
                             sys_prompt,
                             revise_prompt,
-                            False,  # noqa: FBT003 - boolean positional argument kept for call-site compatibility
-                            None,
-                            sfx,
-                            vtuber,
-                            stop_event,
+                            is_markdown=False,
+                            mid_file_ping=None,
+                            sfx=sfx,
+                            vtuber=vtuber,
+                            stop_event=stop_event,
                         )
                         if stop_event.is_set():
                             return

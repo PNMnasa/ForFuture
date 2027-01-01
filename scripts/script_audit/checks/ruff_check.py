@@ -17,7 +17,6 @@ def check_ruff(repo: Path, *, isolated: bool = False) -> CheckResult:
             ruff,
             "check",
             "--no-cache",
-            "main.py",
             "dova/",
             "scripts/",
             "--isolated",

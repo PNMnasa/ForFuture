@@ -12,6 +12,7 @@ from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime
 lazy from pathlib import Path
 
 from dova.config import VTUBER_TOKEN_PATH
+from dova.shared.json_utils import as_bool, as_dict, as_str
 
 _websockets_module = (
     importlib.import_module("websockets") if importlib.util.find_spec("websockets") else None
@@ -135,7 +136,7 @@ class VTubeStudioBridge:
             await asyncio.sleep(0.1)
         return stop_event.is_set()
 
-    async def _ws_worker(self, stop_event: threading.Event) -> None:  # noqa: C901, PLR0912 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor
+    async def _ws_worker(self, stop_event: threading.Event) -> None:  # noqa: C901 - complexity kept to avoid a risky refactor of streaming logic
         assert websockets is not None  # guarded by self.enabled check  # noqa: S101 - runtime invariant check, not a test assertion
         while not stop_event.is_set():
             try:
@@ -163,11 +164,7 @@ class VTubeStudioBridge:
                             ),
                         )
                         res = await self._recv_response(ws, "auth_req")
-                        data_obj = res.get("data")
-                        if isinstance(data_obj, dict):
-                            token = data_obj.get("authenticationToken", "")
-                        else:
-                            token = ""
+                        token = as_str(as_dict(res.get("data")).get("authenticationToken"))
                         if token:
                             self._save_token(token)
 
@@ -192,11 +189,7 @@ class VTubeStudioBridge:
                         ),
                     )
                     auth_res = await self._recv_response(ws, "login_req")
-                    data_obj = auth_res.get("data")
-                    if isinstance(data_obj, dict):
-                        self.connected = data_obj.get("authenticated", False)
-                    else:
-                        self.connected = False
+                    self.connected = as_bool(as_dict(auth_res.get("data")).get("authenticated"))
 
                     if not self.connected:
                         if await self._wait_or_stop(stop_event, 5.0):

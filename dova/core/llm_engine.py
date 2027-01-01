@@ -8,13 +8,13 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import llama_cpp
 from llama_cpp import Llama
 
 from dova.config import CHAT_MODEL_PATH, CODE_MODEL_PATH
-lazy from dova.ui.studio_ui import AICodingASMRStudio
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ def extract_json_safe(raw_text: str) -> dict[str, object]:
     if not isinstance(parsed, dict):
         msg = "LLM output JSON is not an object"
         raise TypeError(msg)
-    return parsed
+    return cast("dict[str, object]", parsed)
 
 
 def _cleanup_llama_null_files() -> None:

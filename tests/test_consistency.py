@@ -12,26 +12,26 @@ from unittest.mock import patch
 lazy import tkinter as tk
 
 from dova.context import Bridges, Services
-from dova.integrations.account_manager import (
+from dova.integrations.github_bridge import GitHubBridge
+from dova.integrations.stream_chat import StreamChatReader
+from dova.integrations.vtuber_bridge import VTubeStudioBridge
+from dova.integrations.x_bridge import XBridge
+from dova.manager import (
     AccountManager,
     AccountSession,
     SessionStore,
     resolve_access_token,
 )
-from dova.integrations.github_bridge import GitHubBridge
-from dova.integrations.stream_chat import StreamChatReader
-from dova.integrations.vtuber_bridge import VTubeStudioBridge
-from dova.integrations.x_bridge import XBridge
 from dova.runtime import (
     MODULE_ORDER,
     AppRuntime,
     discover_module_order,
     module_dependencies,
 )
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 lazy from dova.core.ai_typing_sound import AITypingSound
 lazy from dova.environment.fake_env import VirtualWeather
 lazy from dova.shared.virtual_clock import VirtualClock
-lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 
 def _session(platform: str, token: str) -> AccountSession:
@@ -94,7 +94,7 @@ class TestOAuthBridgeFallback(unittest.TestCase):
         token: str,
     ) -> AccountManager:
         with patch(
-            "dova.integrations.account_manager._try_import_keyring",
+            "dova.manager.keys._try_import_keyring",
             return_value=None,
         ):
             store = SessionStore(fallback_path=Path(tmp) / "manager_sessions.json")

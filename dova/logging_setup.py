@@ -37,7 +37,8 @@ def _formatter() -> logging.Formatter:
     return logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
 
 
-def _resolve_log_file(log_file: str | Path | bool | None) -> Path | None:  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
+def resolve_log_file(*, log_file: str | Path | bool | None) -> Path | None:
+    """Resolve the log-file setting to a path, or None when logging to file is off."""
     if log_file is False:
         return None
     if isinstance(log_file, (str, Path)):
@@ -87,7 +88,7 @@ def configure_logging(  # noqa: C901, PLR0912, PLR0915 - complexity kept to avoi
     console.setFormatter(_formatter())
 
     # Optional rotating file handler.
-    target = _resolve_log_file(log_file)
+    target = resolve_log_file(log_file=log_file)
     file_handlers = [h for h in root.handlers if _handler_kind(h) == "file"]
     if target is None:
         for handler in file_handlers:

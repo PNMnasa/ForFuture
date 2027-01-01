@@ -20,7 +20,7 @@ def check_mypy(repo: Path, *, ultra_strict: bool = False) -> CheckResult:
             "--warn-unreachable",
             "--warn-unused-ignores",
         ]
-    cmd += ["main.py", "dova/", "scripts/", "tests/"]
+    cmd += ["dova/", "scripts/", "tests/"]
     code, out = run_cmd(cmd, repo)
     lines = [ln for ln in out.splitlines() if ln.strip()]
     if code == 0:

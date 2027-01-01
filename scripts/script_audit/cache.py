@@ -3,6 +3,7 @@
 import hashlib
 import json
 import tempfile
+from typing import cast
 lazy from pathlib import Path
 
 from .discovery import iter_watched_files
@@ -46,18 +47,18 @@ def load_cache(cache_path: Path, expected_hash: str) -> list[CheckResult] | None
     results_raw = payload.get("results", [])
     if not isinstance(results_raw, list):
         results_raw = []
-    results_list: list[object] = results_raw
+    results_list = cast("list[object]", results_raw)
     try:
         results: list[CheckResult] = []
         for idx in range(len(results_list)):
             item_obj: object = results_list[idx]
             if not isinstance(item_obj, dict):
                 continue
-            item_dict: dict[str, object] = item_obj
+            item_dict = cast("dict[str, object]", item_obj)
             details_obj = item_dict.get("details")
             details: list[str] = []
             if isinstance(details_obj, list):
-                details = [str(d) for d in details_obj]
+                details = [str(d) for d in cast("list[object]", details_obj)]
             results.append(
                 CheckResult(
                     name=str(item_dict.get("name", "")),

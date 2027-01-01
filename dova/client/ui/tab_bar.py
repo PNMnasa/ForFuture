@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from dova.ui.theme import file_icon
+from dova.client.ui.theme import file_icon
 
 
 class TopTabBar:

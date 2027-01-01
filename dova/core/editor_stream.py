@@ -6,14 +6,22 @@ import time
 from typing import TypedDict
 lazy import threading
 
+lazy from dova.client.ui.studio_ui import AICodingASMRStudio
 lazy from dova.integrations.vtuber_bridge import VTubeStudioBridge
-lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 from . import llm_engine
 from .delay import calc_typing_delay
 lazy from .ai_typing_sound import AITypingSound
 
 logger = logging.getLogger(__name__)
+
+# Tuned simulation thresholds for the streaming editor (not magic constants).
+THINK_OPEN_TOKEN = "thought"  # noqa: S105 - LLM output token marker, not a credential
+THINK_CLOSE_TOKEN = "response"  # noqa: S105 - LLM output token marker, not a credential
+MID_FILE_PING_LINE = 12  # written-line count that triggers the mid-file chat ping
+MAX_TYPOS_PER_FILE = 2  # realistic typos typed per streamed file
+TYPO_CHANCE = 0.02  # per-character probability of a typo + backspace fix
+MAX_SAME_FENCE_LINES = 3  # repeated identical fence lines before the block is cut
 
 
 class _ChatCompletionStreamResponseDelta(TypedDict):
@@ -68,12 +76,13 @@ ADJACENT_KEYS = {
 }
 
 
-def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; parameter list kept to avoid a risky refactor; positional parameter list kept to avoid a risky refactor; statement count kept to avoid a risky refactor
+def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kept to avoid a risky refactor of streaming logic; branch structure kept to avoid a risky refactor; parameter list kept to avoid a risky refactor; statement count kept to avoid a risky refactor
     studio: AICodingASMRStudio,
     filepath: str,
     sys_prompt: str,
     full_prompt: str,
-    is_markdown: bool,  # noqa: FBT001 - boolean positional parameter kept for call-site compatibility
+    *,
+    is_markdown: bool,
     mid_file_ping: tuple[str, str] | None,
     sfx: AITypingSound,
     vtuber: VTubeStudioBridge,
@@ -103,7 +112,7 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - compl
         nonlocal prev_char, ping_done, typos_made
         written_lines.append(content_line.rstrip("\n"))
 
-        if not ping_done and len(written_lines) == 12 and mid_file_ping is not None:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+        if not ping_done and len(written_lines) == MID_FILE_PING_LINE and mid_file_ping is not None:
             ping_done = True
             rev_q, coder_a = mid_file_ping
             vtuber.trigger_state("CHATTING")
@@ -162,10 +171,10 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - compl
                 return
             # Occasional realistic typo followed by a quick backspace fix.
             if (
-                typos_made < 2  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+                typos_made < MAX_TYPOS_PER_FILE
                 and ch.isascii()
                 and ch.lower() in ADJACENT_KEYS
-                and random.random() < 0.02  # noqa: S311, PLR2004 - non-crypto randomness is intentional for simulated jitter/weather; tuned simulation threshold/limit, not a magic constant
+                and random.random() < TYPO_CHANCE  # noqa: S311 - non-crypto randomness is intentional for simulated jitter/weather
             ):
                 typos_made += 1
                 wrong = ADJACENT_KEYS[ch.lower()]
@@ -224,9 +233,9 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - compl
                         if is_done:
                             line_buffer += raw_buffer
                             raw_buffer = ""
-                        elif len(raw_buffer) > 7:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
-                            line_buffer += raw_buffer[:-7]
-                            raw_buffer = raw_buffer[-7:]
+                        elif len(raw_buffer) > len(THINK_OPEN_TOKEN):
+                            line_buffer += raw_buffer[: -len(THINK_OPEN_TOKEN)]
+                            raw_buffer = raw_buffer[-len(THINK_OPEN_TOKEN) :]
                         break
 
                     before, after = raw_buffer.split("<think>", 1)
@@ -247,8 +256,8 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - compl
                 if think_token_count % 25 == 0:
                     studio.push_term_line(".", "out")
                 if "</think>" not in raw_buffer:
-                    if len(raw_buffer) > 10:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
-                        raw_buffer = raw_buffer[-10:]
+                    if len(raw_buffer) > len(THINK_CLOSE_TOKEN):
+                        raw_buffer = raw_buffer[-len(THINK_CLOSE_TOKEN) :]
                     break
 
                 _, after = raw_buffer.split("</think>", 1)
@@ -269,7 +278,7 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0917, PLR0915 - compl
 
                 if fence_check.startswith("```"):
                     line_counts[fence_check] = line_counts.get(fence_check, 0) + 1
-                    if line_counts[fence_check] > 3:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+                    if line_counts[fence_check] > MAX_SAME_FENCE_LINES:
                         line_buffer = ""
                         saw_fence = True
                         in_code_block = False

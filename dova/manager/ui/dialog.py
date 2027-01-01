@@ -8,11 +8,8 @@ import threading
 import tkinter as tk
 lazy from collections.abc import Callable
 
-from dova.integrations.account_manager import (
-    PLATFORM_SPECS,
-    SUPPORTED_PLATFORMS,
-    AccountManager,
-)
+from dova.manager import AccountManager
+from dova.manager.clients import PLATFORM_SPECS, SUPPORTED_PLATFORMS
 
 logger = logging.getLogger(__name__)
 

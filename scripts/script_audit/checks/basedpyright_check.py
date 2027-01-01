@@ -13,7 +13,7 @@ def check_basedpyright(repo: Path) -> CheckResult:
     name = "Basedpyright"
     if not bp:
         return CheckResult(name, "SKIP", "basedpyright not installed", ())
-    cmd = [bp, "--pythonpath", sys.executable, "main.py", "dova/", "scripts/", "tests/"]
+    cmd = [bp, "--pythonpath", sys.executable, "dova/", "scripts/", "tests/"]
     code, out = run_cmd(cmd, repo)
     lines = [ln for ln in out.splitlines() if ln.strip()]
     summary = lines[-1] if lines else f"exit={code}"

@@ -41,7 +41,7 @@ def lerp_color(hex_a: str, hex_b: str, t: float) -> str:
     b = hex_b.lstrip("#")
     if len(a) != 6 or len(b) != 6:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
         return hex_b
-    channels = []
+    channels: list[int] = []
     for i in (0, 2, 4):
         ca = int(a[i : i + 2], 16)
         cb = int(b[i : i + 2], 16)

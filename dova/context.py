@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from typing import Protocol
 lazy import threading
 
+lazy from .client.ui.studio_ui import AICodingASMRStudio
 lazy from .core.ai_typing_sound import AITypingSound
 lazy from .core.memory import StudioMemory
 lazy from .environment.fake_env import VirtualWeather
-lazy from .integrations.account_manager import AccountManager
 lazy from .integrations.browser_lookup import BrowserLookup
 lazy from .integrations.discord_bridge import DiscordBridge
 lazy from .integrations.github_bridge import GitHubBridge
@@ -24,8 +24,8 @@ lazy from .integrations.vision_bridge import VisionBridge
 lazy from .integrations.voice_bridge import VoiceBridge
 lazy from .integrations.vtuber_bridge import VTubeStudioBridge
 lazy from .integrations.x_bridge import XBridge
+lazy from .manager import AccountManager
 lazy from .shared.virtual_clock import VirtualClock
-lazy from .ui.studio_ui import AICodingASMRStudio
 
 
 class Integration(Protocol):

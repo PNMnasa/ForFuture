@@ -2,7 +2,7 @@ from typing import cast
 lazy import tkinter as tk
 lazy from collections.abc import Callable
 
-from dova.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
+from dova.client.ui.animator import Animator, ease_in_out, ease_out_cubic, lerp_color
 
 
 class FakeRoot:

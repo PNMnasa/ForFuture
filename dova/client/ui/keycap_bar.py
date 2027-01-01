@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from dova.ui.theme import SHIFT_CHARS
+from dova.client.ui.theme import SHIFT_CHARS
 
 
 def format_key_display(ch: str) -> tuple[str, bool]:

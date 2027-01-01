@@ -16,6 +16,10 @@ dependencies = [
     "websockets",
 ]
 
+[project.scripts]
+keysound = "dova.client.main:main"
+keysound-manager = "dova.manager.main:main"
+
 [project.optional-dependencies]
 dev = [
     "ruff",
@@ -30,11 +34,16 @@ dev = [
 [tool.coverage.run]
 branch = true
 data_file = ".keysound/.coverage"
+# The Tkinter UI layers and the two thin entry modules only run inside a live
+# GUI session (they construct widgets, load GGUF models and open audio devices),
+# so they are exercised manually and excluded from the automated metric. All
+# non-GUI logic (runtime, core, integrations, manager, shared) stays measured.
+omit = ["dova/*/ui/*", "dova/*/main.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q --cov=dova --cov=main --cov-branch --cov-report=term"
+addopts = "-q --cov=dova --cov-branch --cov-report=term"
 
 [tool.ruff]
 target-version = "py315"
@@ -50,6 +59,13 @@ select = ["ALL"]
 ignore = ["CPY001", "COM812", "D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
+# Local type stubs mirror real third-party signatures: `Any` appears where the
+# upstream API is untyped and parameter names shadow builtins by necessity.
+"typings/**" = [
+    "A002",   # upstream parameter names (e.g. soundfile's `format`) shadow builtins
+    "ANN401", # stubs legitimately use Any for untyped upstream APIs
+]
+
 # Tests deliberately differ from library code: asserts are the test idiom,
 # docstrings are optional, and tests probe private members and literal values.
 "tests/**" = [
@@ -87,7 +103,7 @@ python_version = "3.15"
 strict = true
 disallow_any_explicit = true
 warn_unreachable = true
-files = ["main.py", "dova", "tests"]
+files = ["dova", "tests"]
 
 [[tool.mypy.overrides]]
 module = [
@@ -110,3 +126,4 @@ ignore_missing_imports = true
 [tool.basedpyright]
 pythonVersion = "3.15"
 typeCheckingMode = "strict"
+stubPath = "typings"

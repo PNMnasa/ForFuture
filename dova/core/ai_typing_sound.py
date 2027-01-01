@@ -12,17 +12,8 @@ lazy from types import ModuleType
 logger = logging.getLogger(__name__)
 
 
-if TYPE_CHECKING:
-    import numpy as _np  # noqa: ICN001 - optional dependency alias
-    import sounddevice as _sd
-    import soundfile as _sf
-else:
-    _np = None  # type: ignore[assignment]
-    _sd = None  # type: ignore[assignment]
-    _sf = None  # type: ignore[assignment]
-
-
 def _optional_module(name: str) -> ModuleType | None:
+    """Import an optional dependency, returning None when unavailable."""
     try:
         return importlib.import_module(name)
     except (ImportError, OSError) as exc:
@@ -34,9 +25,20 @@ def _optional_module(name: str) -> ModuleType | None:
         return None
 
 
-np: object | None = _optional_module("numpy")
-sd: object | None = _optional_module("sounddevice")
-sf: object | None = _optional_module("soundfile")
+if TYPE_CHECKING:
+    import numpy as np
+    import sounddevice as _sd
+    import soundfile as _sf
+    from numpy.typing import NDArray
+
+    type _Clip = NDArray[np.float32]
+    type _SoundDeviceStream = _sd.OutputStream
+else:
+    np = _optional_module("numpy")
+    _sd = _optional_module("sounddevice")
+    _sf = _optional_module("soundfile")
+    type _Clip = object
+    type _SoundDeviceStream = object
 
 CHAR_MAP = {
     " ": "Space",
@@ -101,19 +103,19 @@ class AITypingSound:
     ) -> None:
         """Initialize the AI typing sound."""
         self.volume = volume
-        self.cmd_queue: queue.SimpleQueue[tuple[object, int]] = queue.SimpleQueue()
-        self.voices: list[object | None] = [None] * 16
+        self.cmd_queue: queue.SimpleQueue[tuple[_Clip, int]] = queue.SimpleQueue()
+        self.voices: list[_Clip | None] = [None] * 16
         self.positions = [0] * 16
         self.next_slot = 0
-        self.key_slices: dict[str, tuple[object, ...]] = {}
-        self.fallback_list: tuple[object, ...] = ()
-        self.stream: _sd.OutputStream | None = None
+        self.key_slices: dict[str, tuple[_Clip, ...]] = {}
+        self.fallback_list: tuple[_Clip, ...] = ()
+        self.stream: _SoundDeviceStream | None = None
         self.sample_rate = 44100
 
         self._load(json_path, wav_path)
 
     def _load(self, json_path: str, wav_path: str | None = None) -> None:
-        if _np is None or _sd is None or _sf is None:
+        if np is None or _sd is None or _sf is None:
             logger.warning(
                 "[typing_sound] keyboard ASMR disabled: missing audio dependency "
                 "(install numpy, sounddevice and soundfile)",
@@ -150,11 +152,11 @@ class AITypingSound:
                 # Nội suy tuyến tính bằng numpy thuần (không cần scipy)
                 old_len = len(data)
                 new_len = max(1, int(old_len * target_sr / sr))
-                old_idx = _np.linspace(0, old_len - 1, old_len)
-                new_idx = _np.linspace(0, old_len - 1, new_len)
-                data = _np.column_stack(
-                    [_np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
-                ).astype(_np.float32)
+                old_idx = np.linspace(0, old_len - 1, old_len)
+                new_idx = np.linspace(0, old_len - 1, new_len)
+                data = np.column_stack(
+                    [np.interp(new_idx, old_idx, data[:, c]) for c in range(channels)],
+                ).astype(np.float32)
                 sr = target_sr
                 logger.info(
                     "[typing_sound] resampled key sounds to %d Hz (%d channel(s))",
@@ -162,13 +164,13 @@ class AITypingSound:
                     channels,
                 )
 
-            all_clips: list[object] = []
+            all_clips: list[_Clip] = []
             for key_name, item in config.get("definitions", {}).items():
-                clips: list[object] = []
+                clips: list[_Clip] = []
                 for start_ms, end_ms in item.get("timing", []):
                     s = int((start_ms / 1000.0) * sr)
                     e = int((end_ms / 1000.0) * sr)
-                    clip = _np.ascontiguousarray(data[s:e])
+                    clip = np.ascontiguousarray(data[s:e])
                     if len(clip) > 0:
                         clips.append(clip)
                         all_clips.append(clip)
@@ -185,8 +187,7 @@ class AITypingSound:
                 dtype="float32",
                 callback=self._callback,
             )
-            if self.stream is not None:
-                self.stream.start()
+            self.stream.start()
             logger.info(
                 "[typing_sound] loaded %d key slices at %d Hz",
                 len(self.key_slices),
@@ -204,12 +205,12 @@ class AITypingSound:
 
     def _callback(
         self,
-        outdata: object,
+        outdata: _Clip,
         frames: int,
         _time_info: object,
         _status: object,
     ) -> None:
-        outdata.fill(0)  # type: ignore[attr-defined]
+        outdata.fill(0)
         while not self.cmd_queue.empty():
             try:
                 clip, delay = self.cmd_queue.get_nowait()
@@ -222,10 +223,9 @@ class AITypingSound:
 
         vol = self.volume
         for i in range(16):
-            clip = self.voices[i]
-            if clip is None:
+            clip_arr = self.voices[i]
+            if clip_arr is None:
                 continue
-            clip_arr = clip
             pos = self.positions[i]
             if pos < 0:
                 if -pos >= frames:
@@ -237,29 +237,33 @@ class AITypingSound:
                 skip = 0
                 src_start = pos
 
-            available = len(clip_arr) - src_start  # type: ignore[arg-type]
+            available = len(clip_arr) - src_start
             if available <= 0:
                 self.voices[i] = None
                 continue
             n = min(frames - skip, available)
-            outdata[skip : skip + n] += (  # type: ignore[index]
-                clip_arr[src_start : src_start + n] * vol  # type: ignore[index]
-            )
+            outdata[skip : skip + n] += clip_arr[src_start : src_start + n] * vol
             new_pos = pos + skip + n
-            if new_pos >= len(clip_arr):  # type: ignore[arg-type]
+            if new_pos >= len(clip_arr):
                 self.voices[i] = None
             else:
                 self.positions[i] = new_pos
 
-        # np is guaranteed available when callback runs (guarded by _load_audio)
-        assert np is not None  # noqa: S101 - runtime invariant check, not a test assertion
-        np.clip(outdata, -1.0, 1.0, out=outdata)  # type: ignore[attr-defined]  # np validated at runtime
+        # np is guaranteed available here: the callback is only registered
+        # after a successful load, which requires every dependency to exist.
+        np.clip(outdata, -1.0, 1.0, out=outdata)
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
+    MIN_AUDIBLE_VOLUME: ClassVar[float] = 0.01  # below this a key click is inaudible
 
     def play_char(self, ch: str) -> None:
         """Gọi hàm này mỗi khi AI in/stream ra 1 ký tự."""
-        if not ch or self.volume <= 0.01 or not self.fallback_list or self.stream is None:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+        if (
+            not ch
+            or self.volume <= self.MIN_AUDIBLE_VOLUME
+            or not self.fallback_list
+            or self.stream is None
+        ):
             return
 
         needs_shift = ch.isupper() or ch in self.SHIFT_CHARS

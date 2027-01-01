@@ -41,7 +41,7 @@ class TestVirtualWeather(unittest.TestCase):
             assert weather.set_rain_volume(-5) == 0
             assert weather.set_rain_volume(150) == 100
 
-            weather.set_rain_enabled(False)
+            weather.set_rain_enabled(enabled=False)
             mock_player.stop.assert_called()
 
             first_name = weather.state.name

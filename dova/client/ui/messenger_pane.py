@@ -3,7 +3,8 @@
 import tkinter as tk
 from typing import TypedDict
 
-from dova.ui.theme import BUBBLE_STYLES
+from dova.client.ui.theme import BUBBLE_STYLES
+from dova.client.ui.tk_utils import yview_command
 lazy from dova.shared.virtual_clock import VirtualClock
 
 
@@ -77,7 +78,7 @@ class MessengerPane:
         for ch_key in ("pair", "lounge"):
             wrap = tk.Frame(self.channels_stack, bg="#141418")
             canvas = tk.Canvas(wrap, bg="#141418", highlightthickness=0, bd=0)
-            sb = tk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
+            sb = tk.Scrollbar(wrap, orient="vertical", command=yview_command(canvas))
             inner = tk.Frame(canvas, bg="#141418")
 
             def _on_configure(_e: tk.Event[tk.Misc], c: tk.Canvas = canvas) -> None:
