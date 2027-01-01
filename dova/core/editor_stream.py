@@ -1,6 +1,7 @@
 import logging
 import random
 import time
+from typing import TypedDict
 lazy import threading
 
 lazy from dova.integrations.vtuber_bridge import VTubeStudioBridge
@@ -11,6 +12,29 @@ from .delay import calc_typing_delay
 lazy from .ai_typing_sound import AITypingSound
 
 logger = logging.getLogger(__name__)
+
+
+class _ChatCompletionStreamResponseDelta(TypedDict):
+    content: str | None
+    role: str | None
+    tool_calls: object | None
+    function_call: object | None
+
+
+class _ChatCompletionStreamResponseChoice(TypedDict):
+    index: int
+    delta: _ChatCompletionStreamResponseDelta
+    finish_reason: str | None
+    logprobs: object | None
+
+
+class _CreateChatCompletionStreamResponse(TypedDict):
+    id: str
+    object: str
+    created: int
+    model: str
+    choices: list[_ChatCompletionStreamResponseChoice]
+
 
 ADJACENT_KEYS = {
     "a": "s",
@@ -183,10 +207,10 @@ def write_file_stream(
             if stop_event.is_set() or llm_engine.abort_generation_flag:
                 break
 
-            chunk = raw_chunk
-            choice = chunk["choices"][0]  # type: ignore[index]
-            delta = choice.get("delta", {})  # type: ignore[union-attr]
-            is_done = choice.get("finish_reason") is not None  # type: ignore[union-attr]
+            chunk: _CreateChatCompletionStreamResponse = raw_chunk  # type: ignore[assignment]  # streaming path; iterator yields stream responses
+            choice = chunk["choices"][0]
+            delta = choice.get("delta", {})
+            is_done = choice.get("finish_reason") is not None
 
             resp_piece = str(delta.get("content", ""))
             raw_buffer += resp_piece

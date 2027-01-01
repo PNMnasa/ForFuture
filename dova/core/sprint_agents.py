@@ -9,6 +9,30 @@ lazy from dova.environment.fake_env import FakeGitRepo
 from . import llm_engine
 from .llm_engine import extract_json_safe
 
+
+class _ChatCompletionResponseMessage(TypedDict):
+    content: str | None
+    role: str
+    tool_calls: object | None
+    function_call: object | None
+
+
+class _ChatCompletionResponseChoice(TypedDict):
+    index: int
+    message: _ChatCompletionResponseMessage
+    logprobs: object | None
+    finish_reason: str | None
+
+
+class _CreateChatCompletionResponse(TypedDict):
+    id: str
+    object: str
+    created: int
+    model: str
+    choices: list[_ChatCompletionResponseChoice]
+    usage: object
+
+
 logger = logging.getLogger(__name__)
 
 PROJECT_IDEAS = [
@@ -74,8 +98,8 @@ def generate_project_blueprint() -> ProjectBlueprint:
                 temperature=0.65,
                 max_tokens=1500,
             )
-        raw_res = res
-        raw_content = str(raw_res["choices"][0]["message"]["content"])  # type: ignore[index]
+        raw_res: _CreateChatCompletionResponse = res  # type: ignore[assignment]  # non-streaming path; union narrowed at runtime
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         blueprint = extract_json_safe(raw_content)
         proj_name = str(blueprint.get("project_name", proj_name)).strip()[:24]
 
@@ -191,8 +215,8 @@ def review_code_with_reviewer_role(
                 temperature=0.6,
                 max_tokens=900,
             )
-        raw_res = res
-        raw_content = str(raw_res["choices"][0]["message"]["content"])  # type: ignore[index]
+        raw_res: _CreateChatCompletionResponse = res  # type: ignore[assignment]  # non-streaming path; union narrowed at runtime
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         data = extract_json_safe(raw_content)
         raw_approved = data.get("approved", False)
         if not allow_revision:

@@ -1,25 +1,20 @@
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
+import importlib
+import importlib.util
 import json
 import logging
 import threading
 import time
-from typing import TYPE_CHECKING
+from types import ModuleType
 lazy from pathlib import Path
 
 from dova.config import VTUBER_TOKEN_PATH
 
-if TYPE_CHECKING:
-    import websockets as _websockets_module
-else:
-    _websockets_module = None  # type: ignore[assignment]
-
-try:
-    import websockets as _websockets_module
-except ImportError:
-    _websockets_module = None  # type: ignore[assignment]
-
-websockets = _websockets_module
+_websockets_module = (
+    importlib.import_module("websockets") if importlib.util.find_spec("websockets") else None
+)
+websockets: ModuleType | None = _websockets_module
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +133,7 @@ class VTubeStudioBridge:
         return stop_event.is_set()
 
     async def _ws_worker(self, stop_event: threading.Event) -> None:
+        assert websockets is not None  # guarded by self.enabled check
         while not stop_event.is_set():
             try:
                 async with websockets.connect(

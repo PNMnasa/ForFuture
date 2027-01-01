@@ -3,7 +3,7 @@
 import logging
 import random
 import time
-from typing import Protocol
+from typing import Protocol, TypedDict
 lazy import threading
 
 from dova.environment.fake_env import LOUNGE_BANTER_POOL, VirtualWeather
@@ -15,6 +15,29 @@ lazy from dova.ui.studio_ui import AICodingASMRStudio
 
 from . import llm_engine
 from .llm_engine import extract_json_safe
+
+
+class _ChatCompletionResponseMessage(TypedDict):
+    content: str | None
+    role: str
+    tool_calls: object | None
+    function_call: object | None
+
+
+class _ChatCompletionResponseChoice(TypedDict):
+    index: int
+    message: _ChatCompletionResponseMessage
+    logprobs: object | None
+    finish_reason: str | None
+
+
+class _CreateChatCompletionResponse(TypedDict):
+    id: str
+    object: str
+    created: int
+    model: str
+    choices: list[_ChatCompletionResponseChoice]
+    usage: object
 
 
 class _MessageSource(Protocol):
@@ -72,8 +95,8 @@ def generate_lounge_banter_05b() -> list[tuple[str, str, str]]:
                 temperature=0.85,
                 repeat_penalty=1.2,
             )
-        raw_res = res
-        raw_content = str(raw_res["choices"][0]["message"]["content"])  # type: ignore[index]
+        raw_res: _CreateChatCompletionResponse = res  # type: ignore[assignment]  # non-streaming path; union narrowed at runtime
+        raw_content = str(raw_res["choices"][0]["message"]["content"])
         data = extract_json_safe(raw_content)
 
         pm_msg = str(data.get("pm", "")).strip()[:95]
@@ -119,9 +142,9 @@ def _generate_viewer_reply(author: str, text: str) -> tuple[str, str, str]:
                 temperature=0.8,
                 repeat_penalty=1.15,
             )
-        raw_reply_res = res
+        raw_reply_res: _CreateChatCompletionResponse = res  # type: ignore[assignment]  # non-streaming path; union narrowed at runtime
         reply = llm_engine.strip_think_tags(
-            str(raw_reply_res["choices"][0]["message"]["content"]),  # type: ignore[index]
+            str(raw_reply_res["choices"][0]["message"]["content"]),
         ).strip()[:110]
         if reply:
             return role_key, sender_name, reply

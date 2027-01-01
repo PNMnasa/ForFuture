@@ -211,7 +211,7 @@ class VisionBridge:
             if isinstance(message, dict):
                 content = message.get("content")
                 return str(content if isinstance(content, str) else "").strip()[:240]
-        return ""  # type: ignore[unreachable]
+        return ""  # type: ignore[unreachable]  # false positive: first/message may not be dict
 
     def _enqueue(self, text: str) -> None:
         msg = ChatMessage(platform="vision", author="eye", text=text[:240])

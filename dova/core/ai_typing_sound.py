@@ -248,7 +248,9 @@ class AITypingSound:
             else:
                 self.positions[i] = new_pos
 
-        _np.clip(outdata, -1.0, 1.0, out=outdata)  # type: ignore[call-overload]
+        # np is guaranteed available when callback runs (guarded by _load_audio)
+        assert np is not None
+        np.clip(outdata, -1.0, 1.0, out=outdata)  # type: ignore[attr-defined]  # np validated at runtime
 
     SHIFT_CHARS: ClassVar[set[str]] = set('~!@#$%^&*()_+{}|:"<>?')
 

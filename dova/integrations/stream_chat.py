@@ -11,6 +11,8 @@ and only connects when a channel or video is explicitly provided:
 
 import asyncio
 import contextlib
+import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -23,22 +25,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, Self
+from types import ModuleType
+from typing import Protocol, Self
 lazy from collections.abc import Callable
 
 from .account_manager import AccountManager, load_oauth_app_config, resolve_access_token
 
-if TYPE_CHECKING:
-    import websockets as _websockets_module
-else:
-    _websockets_module = None  # type: ignore[assignment]
-
-try:
-    import websockets as _websockets_module
-except ImportError:
-    _websockets_module = None  # type: ignore[assignment]
-
-websockets = _websockets_module
+_websockets_module = (
+    importlib.import_module("websockets") if importlib.util.find_spec("websockets") else None
+)
+websockets: ModuleType | None = _websockets_module
 
 try:
     import pytchat
@@ -184,7 +180,7 @@ class StreamChatReader:
 
         if self.twitch_channel:
             if websockets is None:
-                logger.warning("[stream_chat] Twitch requires 'websockets'; skipping.")  # type: ignore[unreachable]
+                logger.warning("[stream_chat] Twitch requires 'websockets'; skipping.")
             else:
                 self._spawn("chat-twitch", self._run_twitch, stop_event)
 
@@ -194,7 +190,7 @@ class StreamChatReader:
 
         if self.kick_channel or self.kick_chatroom_id:
             if websockets is None:
-                logger.warning("[stream_chat] Kick requires 'websockets'; skipping.")  # type: ignore[unreachable]
+                logger.warning("[stream_chat] Kick requires 'websockets'; skipping.")
             else:
                 self._spawn("chat-kick", self._run_kick, stop_event)
 
@@ -283,6 +279,7 @@ class StreamChatReader:
             loop.close()
 
     async def _twitch_worker(self, stop_event: threading.Event) -> None:
+        assert websockets is not None  # guarded by start() check
         nick = f"justinfan{random.randint(10000, 99999)}"
         while not stop_event.is_set():
             try:
@@ -510,6 +507,7 @@ class StreamChatReader:
                             return
                         continue
 
+                assert websockets is not None  # guarded by start() check
                 async with websockets.connect(
                     _KICK_PUSHER_URL,
                     ping_interval=30,

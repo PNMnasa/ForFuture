@@ -19,8 +19,9 @@ if TYPE_CHECKING:
     import numpy as np
     import sounddevice as _sd
     import soundfile as _sf
+    from numpy.typing import NDArray
 
-    type _NumpyArray = np.ndarray
+    type _NumpyArray = NDArray[np.float32]
     type _SoundDeviceStream = _sd.OutputStream
 else:
     np = None  # type: ignore[assignment]
@@ -174,7 +175,7 @@ class SoundDevicePlayer(AudioPlayer):
     def __init__(self, file_path: str, volume_percent: int = 50) -> None:
         super().__init__(file_path)
         self.volume = max(0.0, min(1.0, volume_percent / 100.0))
-        self._data: _NumpyArray | None = None  # type: ignore[explicit-any]
+        self._data: _NumpyArray | None = None
         self._samplerate = 0
         self._stream: _SoundDeviceStream | None = None
         self._cursor = 0
@@ -282,7 +283,7 @@ class SoundDevicePlayer(AudioPlayer):
             logger.warning("[audio] failed to start portable audio output: %s", exc)
             return False
 
-    def _callback(  # type: ignore[explicit-any]
+    def _callback(
         self,
         outdata: _NumpyArray,
         frames: int,
