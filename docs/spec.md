@@ -9,7 +9,7 @@ This document defines the plain-language rules for the AI-powered VTuber coder a
 - Reuse existing project conventions, paths, and standard library tools before adding new dependencies.
 - Never hardcode secrets, tokens, or account credentials in source files.
 - Keep all UI updates on the main window thread through the studio event queue.
-- Ensure every new module under the source folder is registered in the soft-reload order list.
+- Ensure every new application module under the `dova` package is registered in the soft-reload order list.
 - Document any reasonable assumptions clearly when external credentials or local models are unavailable.
 
 ## AI Rules

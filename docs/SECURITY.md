@@ -22,7 +22,8 @@ Instead, submit a private report using GitHub's Security Advisories:
 To help diagnose and fix the issue quickly, include:
 
 - A clear description of the vulnerability and its potential impact.
-- The affected file(s), integration, or component (e.g., within `main.py` or `source/`).
+- The affected file(s), integration, or component (e.g., within `main.py` or `dova/`).
+- Please do not attach real `.env`, `.keysound/`, or `models/` contents.
 - Steps to reproduce or a minimal proof of concept.
 - Your environment details (operating system and Python version).
 

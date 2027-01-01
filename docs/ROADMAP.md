@@ -2,14 +2,14 @@
 
 Where **AI Vtuber Coding ASMR** is today and what comes next. This roadmap tracks themes rather than dates - items move when they are ready and tested.
 
-- **Website version:** [website/roadmap.html](website/roadmap.html) · [published page](https://pnmnasa.github.io/ForFuture/roadmap.html)
+- **Website version:** [website/roadmap.html](../website/roadmap.html) · [published page](https://pnmnasa.github.io/ForFuture/roadmap.html)
 - **Status legend:** Shipped · Next · Decision needed · Exploring (ideas, not commitments)
 
 ## Shipped
 
 - **Local pair-programming loop** - @Coder generates a blueprint, scaffolds a repo, looks up docs, streams every file character by character, @Reviewer audits it with an optional revision pass, then the branch is merged and pushed. Static fallbacks cover unusable model output.
 - **Mechanical keyboard ASMR & ambience** - a 16-voice `sounddevice` mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and occasional corrected typos, alongside simulated weather, cross-platform ambient rain and a virtual clock.
-- **Cross-platform audio & structured logging** - ambient rain uses Windows `winmm` MCI on Windows and a portable `sounddevice`/`soundfile` loop player elsewhere, degrading with a logged warning when the file, device or libraries are missing; keyboard ASMR disables safely when its audio dependencies are absent. Root logging writes timestamped `DEBUG`/`INFO`/`WARNING`/`ERROR` lines to stderr and a rotating `keysound.log` (`LOG_LEVEL`/`LOG_FILE`), replacing the remaining `print()` call sites.
+- **Cross-platform audio & structured logging** - ambient rain uses Windows `winmm` MCI on Windows and a portable `sounddevice`/`soundfile` loop player elsewhere, degrading with a logged warning when the file, device or libraries are missing; keyboard ASMR disables safely when its audio dependencies are absent. Root logging writes timestamped `DEBUG`/`INFO`/`WARNING`/`ERROR` lines to stderr and a rotating `.keysound/keysound.log` (`LOG_LEVEL`/`LOG_FILE`), replacing the remaining `print()` call sites.
 - **Fake git, terminal & local `gh`** - branches, commits, merges, diff stats, `git log --graph` output and a stateful simulated `gh` CLI that persists repos and issues to a local gitignored JSON file and never runs the real binary or GitHub API.
 - **24/7 `#lounge` worker** - @PM and @Intern banter, live-feed draining and viewer commands (`!help`, `!status`, `!weather`, `!rain`, `!coffee`, `!stretch`).
 - **Optional streaming & desktop bridges** - Twitch/YouTube/Kick chat, X, GitHub, Discord, VTube Studio, OBS WebSocket v5, Context7 MCP, strictly local TTS/STT and vision, and read-only browser lookup with headed Firefox tabs. Missing credentials, URLs or libraries degrade cleanly.
@@ -23,7 +23,7 @@ Where **AI Vtuber Coding ASMR** is today and what comes next. This roadmap track
 
 These documented unresolved issues block follow-on work until an explicit decision is made and docs/tests are aligned:
 
-- **GitHub posting policy** - `spec.md` says the AI workflow never calls the real GitHub API, but `source/core/ai_engine.py` posts sprint summary issues through `GitHubBridge.create_issue_async()` when `GITHUB_REPO` and a token are configured. Decide whether to keep real posting and update the spec, or route sprint summaries through the local simulated workflow instead.
+- **GitHub posting policy** - [spec.md](spec.md) says the AI workflow never calls the real GitHub API, but `dova/core/ai_engine.py` posts sprint summary issues through `GitHubBridge.create_issue_async()` when `GITHUB_REPO` and a token are configured. Decide whether to keep real posting and update the spec, or route sprint summaries through the local simulated workflow instead.
 - **Memory recall wiring** - decide whether the studio should be a writes-only log or inject recalled facts into coding, review and lounge prompts. Do not build features that assume memory is already used as prompt context until the recall wiring above lands.
 
 ## Exploring (not committed)

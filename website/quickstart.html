@@ -61,7 +61,7 @@
         </nav>
         <p class="eyebrow">Quick start</p>
         <h1>Clone, download models, run</h1>
-        <p class="section-sub">The app works from any current directory — all paths resolve from <code>source/config.py</code>.</p>
+        <p class="section-sub">The app works from any current directory — all paths resolve from <code>dova/config.py</code>.</p>
       </div>
     </section>
 
@@ -105,7 +105,7 @@ python main.py</code></pre>
             <h3>Good to know</h3>
             <ul>
               <li><strong>Python 3.15</strong> is the target runtime.</li>
-              <li><strong>Models are gitignored</strong> — the two Qwen2.5 GGUF files above are configured in <code>source/config.py</code>.</li>
+              <li><strong>Models are gitignored</strong> — the two Qwen2.5 GGUF files above are configured in <code>dova/config.py</code>. Runtime state (logs, memory DB, tokens) lives in the gitignored <code>.keysound/</code> directory.</li>
               <li><strong>Cross-platform rain audio</strong> uses <code>winmm</code> MCI on Windows and <code>sounddevice</code>/<code>soundfile</code> elsewhere (install PortAudio on Linux).</li>
               <li><strong>Node.js + npx</strong> lets Context7 MCP fetch docs (optional — errors are ignored).</li>
               <li><strong>VTube Studio</strong> is optional and connects only when it is running; see the <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">setup guide</a>.</li>
@@ -162,8 +162,8 @@ python main.py</code></pre>
         <a href="architecture.html">Architecture</a>
         <a href="roadmap.html">Roadmap</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README</a>
-        <a href="https://github.com/PNMnasa/ForFuture/blob/main/ROADMAP.md" target="_blank" rel="noopener">Roadmap docs</a>
-        <a href="https://github.com/PNMnasa/ForFuture/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">VTube setup</a>
         <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">License</a>

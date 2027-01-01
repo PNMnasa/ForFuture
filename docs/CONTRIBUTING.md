@@ -1,8 +1,8 @@
-﻿# Contributing to AI Vtuber Coding ASMR
+# Contributing to AI Vtuber Coding ASMR
 
 Thanks for wanting to help! This project is a Tkinter desktop app where two local
 `llama_cpp` GGUF models pair-program in a simulated IDE while a background worker
-keeps `#lounge` alive. Contributions of all sizes are welcome â€” bug reports, docs,
+keeps `#lounge` alive. Contributions of all sizes are welcome — bug reports, docs,
 tests, and focused features.
 
 ## Quick setup
@@ -29,12 +29,12 @@ tests, and focused features.
    python -m pip install -r requirements-dev.txt
    ```
 
-   The GGUF models are gitignored and large â€” you only need them to actually run the
+   The GGUF models are gitignored and large — you only need them to actually run the
    app, not for linting, type checking, or unit tests. See
-   [README.md](README.md#model) for the two expected filenames.
+   [README.md](../README.md#model) for the two expected filenames.
 
 4. (Optional) Enable and configure external integrations by copying
-   [.env.example](.env.example) to `.env`. Everything optional degrades cleanly when
+   [.env.example](../.env.example) to `.env`. Everything optional degrades cleanly when
    credentials or libraries are missing.
 
 ## Verification before opening a pull request
@@ -43,12 +43,13 @@ Run the same checks as CI from the repository root:
 
 ```bash
 ruff check .
-mypy --strict main.py source/ tests/
-python -m compileall -q main.py source/ experiments/
+mypy --strict main.py dova/ scripts/ tests/
+python -m compileall -q main.py dova/ scripts/
 pytest -q
+python scripts/clean_check.py   # optional: full repo audit
 ```
 
-- Do **not** launch `main.py` just to verify static changes â€” it opens a GUI window
+- Do **not** launch `main.py` just to verify static changes — it opens a GUI window
   and loads local GGUF models.
 - If you add or change a `.json` / `.jsonl` file, make sure it parses as UTF-8 JSON.
 - If you add or modify HTML/CSS under `website/`, keep relative links consistent and
@@ -58,28 +59,32 @@ pytest -q
 
 The full architectural invariants live in [AGENTS.md](AGENTS.md). The short version:
 
-- **Tk main-thread ownership** â€” worker and integration threads must never call Tk
+- **Tk main-thread ownership** — worker and integration threads must never call Tk
   widget methods. Push updates through `studio.push_*()` / `studio.ui_queue`.
-- **Thread-safe LLM access** â€” hold `llm_engine.code_llm_lock` for `code_llm` calls
+- **Thread-safe LLM access** — hold `llm_engine.code_llm_lock` for `code_llm` calls
   and `llm_engine.get_chat_lock()` for `chat_llm` calls.
-- **Soft reload compatibility** â€” adding, renaming, or removing a module under
-  `source/` requires updating `MODULE_ORDER` in `source/runtime.py` in dependency
-  order. Keep `source.runtime` out of that list.
-- **Centralized paths** â€” define new runtime/asset/model file paths in
-  `source/config.py` relative to `PROJECT_ROOT`; no cwd-relative paths.
-- **Graceful degradation & platform safety** â€” optional bridges/audio/vision must
+- **Soft reload compatibility** — adding, renaming, or removing a module under
+  `dova/` requires updating `MODULE_ORDER` in `dova/runtime.py` in dependency
+  order. Keep `dova.runtime` out of that list.
+- **Centralized paths** — define new runtime/asset/model file paths in
+  `dova/config.py` relative to `PROJECT_ROOT`; no cwd-relative paths.
+- **Graceful degradation & platform safety** — optional bridges/audio/vision must
   stay inactive or log a warning when credentials, devices, or optional libraries are
   missing. Guard OS-specific code (such as Windows `winmm` MCI) with
   `os.name == "nt"`.
-- **No secrets or binaries in git** â€” never commit `vts_token.txt`, API tokens,
-  `.env`, `memory.db`, or `.gguf` model files.
-- **Logging, not `print()`** â€” use `logging.getLogger(__name__)` with
+- **No secrets or binaries in git** — never commit `vts_token.txt`, API tokens,
+  `.env`, `.keysound/`, or `.gguf` model files.
+- **Runtime state lives in `.keysound/`** — logs, the SQLite memory DB, OAuth fallback
+  files, and the simulated `gh` state are gitignored and centralized via
+  `STATE_DIR` in `dova/config.py`.
+- **Logging, not `print()`** — use `logging.getLogger(__name__)` with
   `debug`/`info`/`warning`/`error` as appropriate. `main.py` configures the root
-  logger (stderr + rotating `keysound.log`); `LOG_LEVEL` and `LOG_FILE` control it.
+  logger (stderr + rotating `.keysound/keysound.log`); `LOG_LEVEL` and `LOG_FILE`
+  control it.
 
 ### Code style
 
-- Ruff (`ruff==0.17.8`, rules configured in `[tool.ruff.lint]` in `pyproject.toml`) must pass with zero findings.
+- Ruff (`ruff==0.17.8`, rules configured in `[tool.ruff.lint]` in `pyproject.toml`) must pass with zero findings. See [LINT_TESTING.md](LINT_TESTING.md) for the full linting workflow and fix guidance.
 - Never use bare `# noqa` or disable rules globally; use a rule-specific suppression
   with a brief reason, e.g. `except Exception:  # noqa: BLE001 - bridge must never crash the app`.
 - Do not use `from __future__ import annotations`; use `X | None` unions.
@@ -95,13 +100,13 @@ Follow `docs/.gitmessage.txt`:
 feat | fix | docs | style | refactor | test | chore | update : <message>
 ```
 
-Scopes are optional, e.g. `refactor(source): ...` or `docs: ...`.
+Scopes are optional, e.g. `refactor(dova): ...` or `docs: ...`.
 
 ## Issues and pull requests
 
 - Use the repository issue templates for bug reports and feature requests. For
   setup questions or ideas, start a GitHub Discussion.
-- Report security vulnerabilities privately â€” see [SECURITY.md](SECURITY.md), not
+- Report security vulnerabilities privately — see [SECURITY.md](SECURITY.md), not
   public issues.
 - Keep pull requests focused. Include tests for behavior changes and update docs
   (README, ROADMAP, website, AGENTS if architecture changed) when relevant.
@@ -114,25 +119,25 @@ These are small, self-contained starter tasks that don't require loading a local
 model. Claim one by commenting on or opening an issue with the
 `good first issue` label:
 
-1. **Add CLI logging flags to `main.py`** â€” support optional `--log-level` and
+1. **Add CLI logging flags to `main.py`** — support optional `--log-level` and
    `--no-log-file` arguments that forward to `configure_logging()`, while keeping
    current defaults and env vars working. Add unit tests for argument parsing and
    the resulting logger configuration.
-2. **Test the portable audio callback with stubbed backends** â€” add deterministic
+2. **Test the portable audio callback with stubbed backends** — add deterministic
    unit tests for `SoundDevicePlayer._callback` and `play_loop`/`play_once` in
-   `source/shared/audio_player.py` using fake `sounddevice`/`soundfile` objects. Cover
+   `dova/shared/audio_player.py` using fake `sounddevice`/`soundfile` objects. Cover
    loop wrap-around, one-shot completion, volume clamping, and short buffers without
    touching a real output device.
-3. **Add MCP bridge failure-mode tests** â€” cover `MCPClientBridge.call_tool` in
-   `source/integrations/mcp_bridge.py` with a fake subprocess: handshake timeout,
+3. **Add MCP bridge failure-mode tests** — cover `MCPClientBridge.call_tool` in
+   `dova/integrations/mcp_bridge.py` with a fake subprocess: handshake timeout,
    malformed/non-JSON lines, missing `result`, and spawn errors. Assert it returns
    `""` and logs a warning instead of raising or printing.
-4. **Add cross-platform audio setup notes** â€” document the runtime requirements for
+4. **Add cross-platform audio setup notes** — document the runtime requirements for
    the `sounddevice` backend on Linux (PortAudio package) and macOS in
-   [README.md](README.md) and `website/quickstart.html`, and mention Windows uses
+   [README.md](../README.md) and `website/quickstart.html`, and mention Windows uses
    `winmm` MCI while other platforms use the portable `sounddevice` player.
-5. **Test logging reload idempotency** â€” add a test that reloads
-   `source/logging_setup.py` (or runs `AppRuntime._reload_code`) and verifies
+5. **Test logging reload idempotency** — add a test that reloads
+   `dova/logging_setup.py` (or runs `AppRuntime._reload_code`) and verifies
    `configure_logging()` still leaves exactly one console handler and one file
    handler, including when `LOG_FILE` changes between reloads.
 

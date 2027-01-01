@@ -8,7 +8,7 @@ body:
       value: |
         Thanks for reporting a bug! The details below help us reproduce and fix it quickly.
 
-        > **Security issues:** Do **not** report vulnerabilities in public issues. Use the private [security advisory form](https://github.com/PNMnasa/ForFuture/security/advisories/new) instead — see [SECURITY.md](https://github.com/PNMnasa/ForFuture/blob/main/SECURITY.md).
+        > **Security issues:** Do **not** report vulnerabilities in public issues. Use the private [security advisory form](https://github.com/PNMnasa/ForFuture/security/advisories/new) instead — see [SECURITY.md](https://github.com/PNMnasa/ForFuture/blob/main/docs/SECURITY.md).
 
         Please remove API keys, tokens, and other secrets from logs and screenshots.
 

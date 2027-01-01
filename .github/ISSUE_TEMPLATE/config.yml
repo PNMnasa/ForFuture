@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     url: https://github.com/PNMnasa/ForFuture/security/advisories/new
-    about: Please report security vulnerabilities privately, not as public issues. See SECURITY.md.
+    about: Please report security vulnerabilities privately, not as public issues. See docs/SECURITY.md.
   - name: Questions & discussions
     url: https://github.com/PNMnasa/ForFuture/discussions
     about: Ask setup questions, share ideas, or discuss the project with the community.
