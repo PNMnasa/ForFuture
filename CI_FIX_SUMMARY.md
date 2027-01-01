@@ -105,6 +105,51 @@ on `main`. Newest commits are appended at the bottom of **Changes**.
 - **Remaining ruff findings**: 0.
 - **CI for this commit** (run 53140268604): **all 5 jobs green** (see Status).
 
+### 2027-01-01 — docs: finalize two-endpoint documentation and core-helper tests
+
+- **What**: finished the docs/website/test batch that was sitting uncommitted
+  in the working tree from a previous (interrupted) run, verified it, and
+  committed it. Follow-up to the `427e10a` split, covering the surface that
+  landed after that commit:
+  - Rewrote `README.md`, `docs/AGENTS.md`, `docs/ARCHITECTURE.md`,
+    `docs/CONTRIBUTING.md`, `docs/LINT_TESTING.md`, `docs/ROADMAP.md`,
+    `docs/SECURITY.md` and `docs/spec.md` for the final two-endpoint
+    architecture (Studio client + Dova-Manager, what the manager manages,
+    quick start via the two `python -m` entry points); verified no stale
+    `main.py` / `dova/ui` / account-manager references remain in docs or the
+    site.
+  - Website: added `website/profile.html` (Dova character profile page) and
+    the matching `Profile` nav link on all seven existing pages; extended
+    `website/architecture.html` with the one-package/two-endpoints note and
+    `website/roadmap.html` with the split/UI-seam/strict-typing items.
+  - Added `tests/test_client_core_helpers.py`: `llm_engine` pure helpers
+    (`strip_think_tags`, `extract_json_safe`, chat-lock selection, model-load
+    fallback ladder, `init_models_auto` guard rails) and `StudioMemory`
+    round-trip/recall/context-snippet coverage against a temp SQLite DB. The
+    file skips via `pytest.importorskip("llama_cpp")` where the optional
+    runtime dependency is absent (CI Unit Tests jobs install only
+    `requirements-dev.txt`). Verified locally with the optional deps present:
+    11/11 tests pass; ruff/mypy --strict/compileall clean.
+- **Files**: `README.md`, `docs/AGENTS.md`, `docs/ARCHITECTURE.md`,
+  `docs/CONTRIBUTING.md`, `docs/LINT_TESTING.md`, `docs/ROADMAP.md`,
+  `docs/SECURITY.md`, `docs/spec.md`, `website/profile.html` (new),
+  `website/architecture.html`, `website/features.html`, `website/index.html`,
+  `website/integrations.html`, `website/quickstart.html`, `website/roadmap.html`,
+  `website/sprint.html`, `tests/test_client_core_helpers.py` (new),
+  `CI_FIX_SUMMARY.md`.
+- **Remaining ruff findings**: 0 on the committed tree (`ruff check .` and
+  `ruff format --check .` pass once the untracked WIP file noted under Status
+  is set aside).
+- **Working-tree leftover (not committed, untouched)**:
+  `tests/test_client_editor_stream.py` — a WIP test file for
+  `dova/core/editor_stream.py` left by the interrupted run. It has two
+  syntactically broken lines and its `FakeStudio`/assertions do not match the
+  current `write_file_stream` API (`push_char` takes two arguments; newline
+  characters are never pushed; the fenced-stream expectations differ). It was
+  deliberately NOT committed because it would fail Ruff Lint, Syntax & Data
+  and Unit Tests collection. Next run: either rewrite it against the current
+  implementation and verify, or delete it.
+
 ## Status
 
 As of 2027-01-01 12:47 UTC — CI run 53140268604 for `427e10a`

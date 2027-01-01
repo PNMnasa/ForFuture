@@ -38,6 +38,7 @@
         <a href="features.html">Features</a>
         <a href="sprint.html">Inside a sprint</a>
         <a href="integrations.html">Integrations</a>
+        <a href="profile.html">Profile</a>
         <a href="quickstart.html">Quick start</a>
         <a href="architecture.html" class="active" aria-current="page">Architecture</a>
         <a href="roadmap.html">Roadmap</a>
@@ -94,6 +95,21 @@
               <p><code>code_llm_lock</code> and <code>get_chat_lock()</code> serialize <code>llama_cpp</code> inference; if both roles share one model, they share one lock.</p>
             </article>
           </div>
+        </div>
+
+        <div class="code-card" data-reveal style="margin-top: 2rem;">
+          <div class="code-head">
+            <span class="code-title">One package, two endpoints</span>
+          </div>
+          <p style="padding: 0 18px 16px;">
+            The Studio client launches with <code>python -m dova.client.main</code>
+            (console script <code>keysound</code>). Dova-Manager — account login,
+            platform-client management and API-key storage — launches with
+            <code>python -m dova.manager.main</code> (console script
+            <code>keysound-manager</code>). Both share the same <code>dova/</code>
+            core, and every Tkinter import stays inside <code>dova/*/ui/</code> and
+            the two entry modules, so the UI layer remains replaceable.
+          </p>
         </div>
 
         <p class="section-sub" style="margin-top: 2rem;" data-reveal>

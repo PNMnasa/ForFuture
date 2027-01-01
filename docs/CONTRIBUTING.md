@@ -43,14 +43,15 @@ Run the same checks as CI from the repository root:
 
 ```bash
 ruff check .
-mypy --strict main.py dova/ scripts/ tests/
-python -m compileall -q main.py dova/ scripts/
+mypy --strict dova/ scripts/ tests/
+basedpyright dova/ tests/
+python -m compileall -q dova/ scripts/
 pytest -q
 python scripts/clean_check.py   # optional: full repo audit
 ```
 
-- Do **not** launch `main.py` just to verify static changes — it opens a GUI window
-  and loads local GGUF models.
+- Do **not** launch the endpoints just to verify static changes — they open GUI
+  windows and (for the client) load local GGUF models.
 - If you add or change a `.json` / `.jsonl` file, make sure it parses as UTF-8 JSON.
 - If you add or modify HTML/CSS under `website/`, keep relative links consistent and
   check them locally.
@@ -78,7 +79,7 @@ The full architectural invariants live in [AGENTS.md](AGENTS.md). The short vers
   files, and the simulated `gh` state are gitignored and centralized via
   `STATE_DIR` in `dova/config.py`.
 - **Logging, not `print()`** — use `logging.getLogger(__name__)` with
-  `debug`/`info`/`warning`/`error` as appropriate. `main.py` configures the root
+  `debug`/`info`/`warning`/`error` as appropriate. Both endpoints configure the root
   logger (stderr + rotating `.keysound/keysound.log`); `LOG_LEVEL` and `LOG_FILE`
   control it.
 
@@ -119,7 +120,7 @@ These are small, self-contained starter tasks that don't require loading a local
 model. Claim one by commenting on or opening an issue with the
 `good first issue` label:
 
-1. **Add CLI logging flags to `main.py`** — support optional `--log-level` and
+1. **Add CLI logging flags to `dova/client/main.py`** — support optional `--log-level` and
    `--no-log-file` arguments that forward to `configure_logging()`, while keeping
    current defaults and env vars working. Add unit tests for argument parsing and
    the resulting logger configuration.

@@ -23,7 +23,7 @@ layout:
 
 ```bash
 ruff check .                  # every Python file (app + tests)
-ruff check main.py dova/      # only the application
+ruff check dova/ typings/     # only the application
 ```
 
 A clean run prints `All checks passed!` and exits **0**. Findings exit non-zero,
