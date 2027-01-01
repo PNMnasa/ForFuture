@@ -5,8 +5,8 @@ import json
 import tempfile
 lazy from pathlib import Path
 
-from dova.script_audit.discovery import iter_watched_files
-from dova.script_audit.types import CheckResult
+from .discovery import iter_watched_files
+from .types import CheckResult
 
 _CACHE_VERSION = 1
 

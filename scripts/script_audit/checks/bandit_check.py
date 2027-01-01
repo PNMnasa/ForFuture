@@ -3,8 +3,8 @@
 import json
 lazy from pathlib import Path
 
-from dova.script_audit.commands import resolve_tool, run_cmd
-from dova.script_audit.types import CheckResult
+from script_audit.commands import resolve_tool, run_cmd
+from script_audit.types import CheckResult
 
 
 def check_bandit(repo: Path) -> CheckResult:

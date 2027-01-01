@@ -27,7 +27,7 @@ def run_cmd(
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if extra_env:
         env.update(extra_env)
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S603 - cmd is a validated list from resolve_tool or known tools
         cmd,
         cwd=str(cwd),
         env=env,

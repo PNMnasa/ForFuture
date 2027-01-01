@@ -6,13 +6,13 @@ import logging
 import sys
 lazy from pathlib import Path
 
-from dova.script_audit.cache import (
+from .cache import (
     compute_repo_hash,
     default_cache_path,
     load_cache,
     save_cache,
 )
-from dova.script_audit.checks import (
+from .checks import (
     check_anti_cheese,
     check_bandit,
     check_basedpyright,
@@ -22,7 +22,7 @@ from dova.script_audit.checks import (
     check_repo_invariants,
     check_ruff,
 )
-lazy from dova.script_audit.types import CheckResult
+lazy from .types import CheckResult
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 class AuditConfig:
     """Configuration for the audit run."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913,PLR0917 - config class needs all params
         self,
         repo: Path,
         min_cov: float,
@@ -108,14 +108,14 @@ def print_results(results: list[CheckResult]) -> int:
     """Print audit results and return exit code."""
     width = max(len(r.name) for r in results) + 2
     for r in results:
-        print(f"[{r.status:4s}] {r.name:<{width}} {r.summary}")
+        print(f"[{r.status:4s}] {r.name:<{width}} {r.summary}")  # noqa: T201 - CLI output
         for line in r.details:
-            print(f"       - {line}")
+            print(f"       - {line}")  # noqa: T201 - CLI output
 
     passed = sum(1 for r in results if r.status == "PASS")
     failed = sum(1 for r in results if r.status == "FAIL")
     skipped = sum(1 for r in results if r.status == "SKIP")
-    print(
+    print(  # noqa: T201 - CLI output
         f"\nSummary: {passed} PASS, {failed} FAIL, {skipped} SKIP (total {len(results)})",
     )
     return 1 if failed > 0 else 0

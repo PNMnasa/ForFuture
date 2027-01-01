@@ -5,8 +5,8 @@ import re
 import tempfile
 lazy from pathlib import Path
 
-from dova.script_audit.commands import resolve_tool, run_cmd
-from dova.script_audit.types import CheckResult
+from script_audit.commands import resolve_tool, run_cmd
+from script_audit.types import CheckResult
 
 
 def check_pytest_cov(repo: Path, min_cov: float) -> CheckResult:

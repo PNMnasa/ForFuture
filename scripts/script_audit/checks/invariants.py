@@ -3,8 +3,8 @@
 import re
 lazy from pathlib import Path
 
-from dova.script_audit.discovery import iter_py_files
-from dova.script_audit.types import CheckResult
+from script_audit.discovery import iter_py_files
+from script_audit.types import CheckResult
 
 
 def _check_settings_env_file(repo: Path) -> str | None:
