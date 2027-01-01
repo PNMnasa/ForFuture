@@ -23,6 +23,7 @@ jobs:
           zip -r "forfuture-${{ github.ref_name }}-source.zip" . \
             -x ".git/*" ".git" "*/.git/*" \
                "*/__pycache__/*" "*.pyc" \
+               ".keysound/*" ".keysound" \
                "vts_token.txt" \
                "forfuture-*.zip"
 
@@ -60,7 +61,7 @@ jobs:
           python -m pip install -r requirements.txt pyinstaller
 
       - name: Build with PyInstaller
-        run: pyinstaller keysound.spec --noconfirm
+        run: pyinstaller packaging/keysound.spec --noconfirm
 
       - name: Add assets and models folder
         shell: bash

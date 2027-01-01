@@ -52,7 +52,7 @@ jobs:
           python -m pip install -r requirements-dev.txt
 
       - name: Run mypy
-        run: mypy --strict main.py source/ tests/
+        run: mypy --strict main.py dova/ scripts/ tests/
 
   syntax-and-data:
     name: Syntax & Data Check (Python ${{ matrix.python-version }})
@@ -71,7 +71,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Compile check all Python files
-        run: python -m compileall -q main.py source/ experiments/
+        run: python -m compileall -q main.py dova/ scripts/
 
       - name: Validate JSON and JSONL files
         run: |
