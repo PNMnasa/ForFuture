@@ -76,9 +76,38 @@ on `main`. Newest commits are appended at the bottom of **Changes**.
 - **Remaining ruff findings**: 0.
 - **CI for this commit** (run 53106299182): **all 5 jobs green** (see Status).
 
+### `427e10a` — refactor: split the app into dova.client and dova.manager packages
+
+- **What**: finished the large restructuring that was sitting uncommitted in
+  the working tree from a previous (interrupted) run, then verified and pushed
+  it:
+  - Moved the Tkinter IDE from `dova/ui/` to `dova/client/ui/`; moved account
+    management from `dova/integrations/account_manager.py` to a new
+    `dova/manager/` package (`login.py`, `keys.py`, `clients.py`,
+    `ui/dialog.py`).
+  - Entry points are now `dova/client/main.py` (keysound) and
+    `dova/manager/main.py` (keysound-manager), exposed via
+    `[project.scripts]`; the root `main.py` was removed.
+  - Updated `.github/workflows/ci.yml` (mypy/compileall no longer reference
+    `main.py`), the bug-report template, and `packaging/keysound.spec` (builds
+    two executables now).
+  - Added `typings/` stubs (`sounddevice`, `soundfile`) for basedpyright,
+    coverage-omit rules for the GUI-only modules, and 10 new
+    client/manager test files (210 tests total, up from 78).
+  - Ran `ruff format` over 9 files so `ruff format --check .` passes on the
+    final tree (the hard rule for commits).
+- **CI-safety check**: the CI Unit Tests jobs install only
+  `requirements-dev.txt` (no `llama-cpp-python`/`sounddevice`/`soundfile`/
+  `websockets`), so the new tests were re-run in a clean venv without those
+  optional deps: exit 0 (the 12 `sprint_agents` tests skip via
+  `pytest.importorskip("llama_cpp")`, as designed).
+- **Files**: 77 files changed (+3667 / −625).
+- **Remaining ruff findings**: 0.
+- **CI for this commit** (run 53140268604): **all 5 jobs green** (see Status).
+
 ## Status
 
-As of 2027-01-01 07:22 UTC — CI run 53106299182 for `b32b31d`
+As of 2027-01-01 12:47 UTC — CI run 53140268604 for `427e10a`
 (latest commit on `main`):
 
 | Job                                | Conclusion |
@@ -89,13 +118,15 @@ As of 2027-01-01 07:22 UTC — CI run 53106299182 for `b32b31d`
 | Unit Tests (Linux 3.15)            | success    |
 | Unit Tests (Windows 3.15)          | success    |
 
-Local verification (Python 3.15.3, ruff 0.17.8; re-run 2027-01-01 07:20 UTC):
+Local verification (Python 3.15.3, ruff 0.17.8; 2027-01-01 ~12:40 UTC):
 
-- `ruff check .` — 0 findings (was 786)
-- `ruff format --check .` — passes (93 files)
-- `mypy --strict main.py dova/ scripts/ tests/` — clean (79 files)
-- `pytest -q` — 78 passed
-- `python -m compileall -q main.py dova/ scripts/` — exit 0
+- `ruff check .` — 0 findings
+- `ruff format --check .` — passes (113 files)
+- `mypy --strict dova/ scripts/ tests/` — clean (97 files)
+- `pytest -q` — 210 passed
+- `python -m compileall -q dova/ scripts/ tests/` — exit 0
+- Clean venv without optional runtime deps (CI Unit Tests parity) —
+  `pytest` exit 0, 12 `importorskip` skips for `llama_cpp`
 
 All five CI jobs are green on the latest pushed commit; nothing is left open.
 This docs update itself triggers a follow-up CI run; it changes only this
