@@ -57,14 +57,29 @@ on `main`. Newest commits are appended at the bottom of **Changes**.
 - **Remaining ruff findings**: 0.
 - **CI for this commit** (run 53103516905): **all 5 jobs green** (see Status).
 
-### docs commit — add CI_FIX_SUMMARY.md
+### `54687df` — docs: add CI_FIX_SUMMARY.md tracking the path to green CI
 
-- This file. Docs-only; no code or lint surface changed.
+- **What**: added this running log. Docs-only; no code or lint surface changed.
+- **Files**: `CI_FIX_SUMMARY.md`
+- **Remaining ruff findings**: 0.
+- **CI for this commit** (run 53103761761): **all 5 jobs green**.
+
+### `b32b31d` — chore: drop stale model pin from opencode.json
+
+- **What**: removed the `"model": "viettelai/DeepSeek-V4-Flash"` line from
+  `opencode.json` (OpenCode harness config, not application code). The change
+  was sitting uncommitted in the working tree from a previous run; it was
+  verified complete before committing: the file parses as valid JSON, and
+  neither the CI workflows nor any tracked code references `opencode.json` or
+  the removed model.
+- **Files**: `opencode.json`
+- **Remaining ruff findings**: 0.
+- **CI for this commit** (run 53106299182): **all 5 jobs green** (see Status).
 
 ## Status
 
-As of 2027-01-01 06:57 UTC — CI run 53103516905 for `2c95127`
-(last code commit):
+As of 2027-01-01 07:22 UTC — CI run 53106299182 for `b32b31d`
+(latest commit on `main`):
 
 | Job                                | Conclusion |
 | ---------------------------------- | ---------- |
@@ -74,13 +89,14 @@ As of 2027-01-01 06:57 UTC — CI run 53103516905 for `2c95127`
 | Unit Tests (Linux 3.15)            | success    |
 | Unit Tests (Windows 3.15)          | success    |
 
-Local verification (Python 3.15.3, ruff 0.17.8):
+Local verification (Python 3.15.3, ruff 0.17.8; re-run 2027-01-01 07:20 UTC):
 
 - `ruff check .` — 0 findings (was 786)
-- `ruff format --check .` — passes (92 files)
+- `ruff format --check .` — passes (93 files)
 - `mypy --strict main.py dova/ scripts/ tests/` — clean (79 files)
 - `pytest -q` — 78 passed
 - `python -m compileall -q main.py dova/ scripts/` — exit 0
 
-The docs commit itself triggers a follow-up CI run; it changes only this
+All five CI jobs are green on the latest pushed commit; nothing is left open.
+This docs update itself triggers a follow-up CI run; it changes only this
 Markdown file, so no job outcome is expected to change.
