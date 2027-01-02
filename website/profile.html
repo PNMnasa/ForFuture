@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dova — Character Profile — AI Vtuber Coding ASMR</title>
+  <meta name="description" content="Meet Dova (@dova), the AI coding-ASMR VTuber: a mechanical-keyboard spirit born from a Cherry MX Blue. Birthday December 20, fan name Keycaps, oshi marks ⌨️ 🌧️ ☕. Type loud, type kind.">
+  <meta property="og:title" content="Dova — the keycap spirit of AI Vtuber Coding ASMR">
+  <meta property="og:description" content="A mechanical-keyboard spirit who lives inside a fake IDE and types so you can relax. Birthday December 20, fan name Keycaps, oshi marks ⌨️ 🌧️ ☕.">
+  <meta property="og:image" content="https://pnmnasa.github.io/ForFuture/assets/preview.png">
+  <meta property="og:url" content="https://pnmnasa.github.io/ForFuture/profile.html">
+  <link rel="canonical" href="https://pnmnasa.github.io/ForFuture/profile.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ==========================================================================
+       Profile page — scoped styles (extends website/style.css, no overrides)
+       ========================================================================== */
+
+    /* ---------- hero ---------- */
+    .profile-hero-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .avatar-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 10px 0;
+    }
+    .avatar-stage::before {
+      content: "";
+      position: absolute;
+      inset: 8% 2%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 44%, rgba(189, 147, 249, 0.2), rgba(80, 250, 123, 0.08) 52%, transparent 74%);
+      filter: blur(4px);
+      pointer-events: none;
+    }
+    .avatar {
+      position: relative;
+      width: min(100%, 264px);
+      height: auto;
+      filter: drop-shadow(0 20px 38px rgba(0, 0, 0, 0.5));
+    }
+
+    .chip-cake { top: 0; left: -4px; color: var(--pink); border-color: rgba(255, 121, 198, 0.35); }
+    .chip-mx { bottom: 12px; right: -4px; color: var(--cyan); border-color: rgba(139, 233, 253, 0.3); animation-delay: -3s; }
+
+    /* simulated (decorative) status pill — pink variant */
+    .profile-pill { color: var(--pink); }
+    .profile-pill .status-dot { box-shadow: 0 0 10px currentColor; }
+
+    .profile-handle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin: 0 0 14px;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .profile-handle a { color: var(--cyan); font-weight: 600; }
+    .oshi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--dim);
+    }
+    .oshi-marks { font-size: 1.28rem; letter-spacing: 0.14em; line-height: 1; }
+
+    .tagline {
+      margin: 0 0 16px;
+      font-family: var(--mono);
+      font-size: 1.06rem;
+      color: var(--green);
+    }
+    .hero-note {
+      margin: -8px 0 0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--dim);
+    }
+
+    /* ---------- about / character sheet ---------- */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 0;
+    }
+    .fact {
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .fact:hover { transform: translateY(-2px); border-color: var(--border); }
+    .fact dt {
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .fact dd { margin: 0; font-size: 0.95rem; line-height: 1.5; color: var(--text); }
+    .fact dd a { font-weight: 600; }
+    .fact-sub { display: block; margin-top: 5px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
+    .fact-wide { grid-column: span 2; }
+
+    .fact-countdown {
+      border-color: rgba(80, 250, 123, 0.28);
+      background: linear-gradient(180deg, rgba(80, 250, 123, 0.06), rgba(22, 22, 27, 0.92));
+    }
+    .cd-caption { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .cd-caption strong { color: var(--text); }
+    .cd-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .cd-unit {
+      text-align: center;
+      padding: 10px 6px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+    }
+    .cd-num {
+      display: block;
+      font-family: var(--mono);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+    .cd-label {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .cd-live { margin: 12px 0 0; font-size: 0.85rem; color: var(--green); }
+    .cd-noscript { margin: 12px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    /* ---------- lifetime stats (ish) ---------- */
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .pstat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 22px;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .pstat:hover { transform: translateY(-2px); border-color: var(--border); }
+    .pstat-num {
+      font-family: var(--mono);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .pstat-cyan { color: var(--cyan); }
+    .pstat-orange { color: var(--orange); }
+    .pstat-purple { color: var(--purple); }
+    .pstat-label { font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+
+    /* ---------- lore ---------- */
+    .lore-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+    .lore-copy p { margin: 0 0 16px; font-size: 0.98rem; color: var(--muted); }
+    .lore-copy p:last-child { margin-bottom: 0; }
+    .lore-copy strong { color: var(--text); }
+
+    /* ---------- schedule ---------- */
+    .sched-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .sched-scroll { overflow-x: auto; }
+    .sched-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.92rem; }
+    .sched-table caption {
+      padding: 16px 20px 0;
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--dim);
+    }
+    .sched-table th {
+      padding: 14px 20px 10px;
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--dim);
+      border-bottom: 1px solid var(--border);
+    }
+    .sched-table td {
+      padding: 14px 20px;
+      vertical-align: top;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .sched-table tr:last-child td { border-bottom: 0; }
+    .sched-day {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--green);
+      white-space: nowrap;
+    }
+    .sched-prog { color: var(--text); font-weight: 600; }
+    .sched-table td code { font-size: 0.8em; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 1020px) {
+      .profile-hero-grid { grid-template-columns: 1fr; gap: 34px; }
+      .avatar-stage { max-width: 300px; margin-inline: auto; }
+      .profile-grid { grid-template-columns: repeat(2, 1fr); }
+      .profile-stats { grid-template-columns: repeat(2, 1fr); }
+      .lore-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .profile-hero-grid { gap: 28px; }
+      .avatar { width: min(100%, 220px); }
+      .profile-grid { grid-template-columns: 1fr; }
+      .fact-wide { grid-column: auto; }
+      .cd-grid { gap: 8px; }
+      .cd-num { font-size: 1.3rem; }
+      .profile-stats { grid-template-columns: repeat(2, 1fr); }
+      .pstat { padding: 18px; }
+      .pstat-num { font-size: 1.5rem; }
+    }
+
+    @media (max-width: 480px) {
+      .avatar-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .avatar-stage .float-chip { position: static; }
+      .cd-grid { grid-template-columns: repeat(2, 1fr); }
+      .profile-stats { grid-template-columns: 1fr; }
+      .profile-handle { flex-wrap: wrap; }
+    }
+  </style>
+  <noscript>
+    <style>[data-reveal] { opacity: 1; transform: none; }</style>
+  </noscript>
+</head>
+<body>
+
+  <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="AI Vtuber Coding ASMR home">
+        <span class="brand-key" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22"><rect width="32" height="32" rx="7" fill="#16161b" stroke="#27272a"/><path d="M8 11l7 5-7 5" fill="none" stroke="#50FA7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="20" width="8" height="3" rx="1.5" fill="#8BE9FD"/></svg>
+        </span>
+        <span class="brand-text">AI Vtuber <span>CODING ASMR</span></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="nav-links" class="nav-links" aria-label="Primary">
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="profile.html" class="active" aria-current="page">Profile</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a class="nav-github" href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ===================== PAGE HEADER ===================== -->
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="index.html">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Dova</span>
+        </nav>
+
+        <div class="profile-hero-grid">
+          <div class="avatar-stage" data-reveal>
+            <svg class="avatar" viewBox="0 0 260 260" role="img" aria-labelledby="dova-avatar-title">
+              <title id="dova-avatar-title">Dova's avatar: a smiling keycap wearing purple headphones, with cyan eyes and pink blush</title>
+              <defs>
+                <linearGradient id="cap-top" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2e2e3a"/>
+                  <stop offset="1" stop-color="#20202a"/>
+                </linearGradient>
+                <linearGradient id="cap-side" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#17171e"/>
+                  <stop offset="1" stop-color="#101016"/>
+                </linearGradient>
+              </defs>
+
+              <!-- floor shadow -->
+              <ellipse cx="130" cy="238" rx="82" ry="12" fill="#000" opacity="0.5"/>
+
+              <!-- headphone band (behind the keycap) -->
+              <path d="M46 122 C46 22 214 22 214 122" fill="none" stroke="#bd93f9" stroke-width="13" stroke-linecap="round" opacity="0.95"/>
+
+              <!-- keycap body -->
+              <rect x="46" y="88" width="168" height="130" rx="30" fill="url(#cap-side)" stroke="#27272a" stroke-width="2"/>
+              <rect x="46" y="56" width="168" height="128" rx="30" fill="url(#cap-top)" stroke="#34343f" stroke-width="2"/>
+              <rect x="62" y="72" width="136" height="96" rx="22" fill="#191921" stroke="#2b2b35" stroke-width="2"/>
+              <ellipse cx="98" cy="86" rx="32" ry="10" fill="#ffffff" opacity="0.05"/>
+
+              <!-- face -->
+              <rect x="96" y="103" width="13" height="30" rx="6.5" fill="#8be9fd"/>
+              <rect x="151" y="103" width="13" height="30" rx="6.5" fill="#8be9fd"/>
+              <circle cx="100" cy="111" r="3.2" fill="#e9feff"/>
+              <circle cx="155" cy="111" r="3.2" fill="#e9feff"/>
+              <ellipse cx="84" cy="141" rx="10" ry="6" fill="#ff79c6" opacity="0.5"/>
+              <ellipse cx="176" cy="141" rx="10" ry="6" fill="#ff79c6" opacity="0.5"/>
+              <path d="M119 139 Q130 149 141 139" fill="none" stroke="#f4f4f5" stroke-width="4.5" stroke-linecap="round"/>
+
+              <!-- headphone cups -->
+              <rect x="26" y="98" width="32" height="54" rx="15" fill="#bd93f9" stroke="#8d6fd6" stroke-width="2"/>
+              <rect x="34" y="106" width="16" height="38" rx="8" fill="#8d6fd6" opacity="0.75"/>
+              <rect x="202" y="98" width="32" height="54" rx="15" fill="#bd93f9" stroke="#8d6fd6" stroke-width="2"/>
+              <rect x="210" y="106" width="16" height="38" rx="8" fill="#8d6fd6" opacity="0.75"/>
+
+              <!-- sparkles -->
+              <path d="M36 52 v16 M28 60 h16" stroke="#50fa7b" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+              <path d="M226 78 v12 M220 84 h12" stroke="#8be9fd" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="214" cy="40" r="4" fill="#ff79c6" opacity="0.85"/>
+              <circle cx="42" cy="172" r="3.5" fill="#f1fa8c" opacity="0.8"/>
+            </svg>
+            <span class="float-chip chip-cake" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg> Dec 20</span>
+            <span class="float-chip chip-mx" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></svg> Cherry MX Blue</span>
+          </div>
+
+          <div class="profile-hero-copy" data-reveal>
+            <div class="status-badge profile-pill" title="Decorative status — simulated for vibes, not a live indicator">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span class="status-text">OFFLINE — regenerating in .keysound/</span>
+            </div>
+
+            <h1><span class="grad-text">Dova</span>, the keycap spirit</h1>
+
+            <p class="profile-handle">
+              <span>handle:</span>
+              <a href="#" title="placeholder">@dova</a>
+              <span class="oshi-label">oshi marks</span>
+              <span class="oshi-marks icon-group" aria-label="keyboard, rain, coffee"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></span>
+            </p>
+
+            <p class="tagline">“type loud, type kind.”</p>
+
+            <p class="hero-lede">
+              An AI coding-ASMR VTuber — a keyboard spirit who lives inside a fake IDE and
+              <strong>types so you can relax</strong>, one mechanical clack at a time.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#about">Read the character sheet</a>
+              <a class="btn btn-ghost" href="sprint.html">Watch a sprint <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            </div>
+
+            <p class="hero-note">The status pill above is simulated for vibes only — no live APIs were called (Dova would never).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ABOUT / CHARACTER SHEET ===================== -->
+    <section class="section page-body" id="about">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">About</p>
+          <h2>The character sheet</h2>
+          <p class="section-sub">Every fact here is lovingly stored in a local JSON file no cloud will ever see.</p>
+        </div>
+
+        <dl class="profile-grid" data-reveal>
+          <div class="fact fact-wide fact-countdown">
+            <dt>Next debut day</dt>
+            <dd>
+              <p class="cd-caption">Counting down to <strong>December 20</strong> — the day the first commit landed. Dova counts in seconds, because keycaps have no patience.</p>
+              <div class="cd-grid" role="timer" aria-label="Countdown to the next December 20">
+                <div class="cd-unit"><span class="cd-num" id="cd-days">--</span><span class="cd-label">days</span></div>
+                <div class="cd-unit"><span class="cd-num" id="cd-hours">--</span><span class="cd-label">hours</span></div>
+                <div class="cd-unit"><span class="cd-num" id="cd-mins">--</span><span class="cd-label">mins</span></div>
+                <div class="cd-unit"><span class="cd-num" id="cd-secs">--</span><span class="cd-label">secs</span></div>
+              </div>
+              <p class="cd-live" id="cd-note" hidden>It's today — happy debut day, Dova! <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg></p>
+              <noscript>
+                <p class="cd-noscript">The live countdown needs JavaScript — Dova's debut day is every December 20.</p>
+              </noscript>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Full name</dt>
+            <dd>Dova
+              <span class="fact-sub">stylized <strong>DOVA</strong> — all caps when excited</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Handle</dt>
+            <dd><a href="#" title="placeholder">@dova</a>
+              <span class="fact-sub">same handle on every platform she simulates</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Date of birth</dt>
+            <dd>December 20, 2026
+              <span class="fact-sub">the day the first commit landed</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Age</dt>
+            <dd>1 git-year
+              <span class="fact-sub">counted in commits, not candles</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Species</dt>
+            <dd>Mechanical-keyboard spirit
+              <span class="fact-sub">born from a Cherry MX Blue switch</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Height</dt>
+            <dd>One keycap tall
+              <span class="fact-sub">12u on quiet days</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Weight</dt>
+            <dd>As heavy as your loudest key
+              <span class="fact-sub">heavier right after a segfault</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Fan name</dt>
+            <dd>Keycaps
+              <span class="fact-sub">quiet listeners, loud typers</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Oshi marks</dt>
+            <dd><span class="icon-group" aria-label="keyboard, rain, coffee"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></span>
+              <span class="fact-sub">keyboard, rain, coffee — in that order</span>
+            </dd>
+          </div>
+
+          <div class="fact">
+            <dt>Affiliation</dt>
+            <dd>Independent
+              <span class="fact-sub">built in the open — <a href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">ForFuture on GitHub</a></span>
+            </dd>
+          </div>
+
+          <div class="fact fact-wide">
+            <dt>Likes</dt>
+            <dd>Rain loops · coffee refills · clean diffs · loud switches · <kbd>Ctrl</kbd>+<kbd>R</kbd></dd>
+          </div>
+
+          <div class="fact fact-wide">
+            <dt>Dislikes</dt>
+            <dd>Segfaults · cloud APIs · mushy membranes · semicolon typos</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ===================== LIFETIME STATS (ISH) ===================== -->
+    <section class="section section-alt" id="stats">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Lifetime stats (ish)</p>
+          <h2>Numbers that feel right</h2>
+          <p class="section-sub">Simulated, rounded and lovingly exaggerated. Nothing here is a real metric — Dova would never do telemetry.</p>
+        </div>
+
+        <div class="profile-stats" data-reveal>
+          <div class="pstat">
+            <span class="pstat-num" data-count-to="1482306">1,482,306</span>
+            <span class="pstat-label">keys pressed since debut</span>
+          </div>
+          <div class="pstat">
+            <span class="pstat-num pstat-cyan" data-count-to="127">127</span>
+            <span class="pstat-label">peak WPM during a sprint</span>
+          </div>
+          <div class="pstat">
+            <span class="pstat-num pstat-orange" data-count-to="4096">4,096</span>
+            <span class="pstat-label">coffee cups refilled</span>
+          </div>
+          <div class="pstat">
+            <span class="pstat-num pstat-purple" data-count-to="72" data-suffix="%">72%</span>
+            <span class="pstat-label">ambient rain volume, always</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LORE ===================== -->
+    <section class="section" id="lore">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Lore</p>
+          <h2>Born from a blue switch</h2>
+          <p class="section-sub">A three-commit origin story. No docs were harmed.</p>
+        </div>
+
+        <div class="lore-grid">
+          <div class="lore-copy" data-reveal>
+            <p>
+              Dova was born on <strong>December 20, 2026</strong> — the exact second the first commit landed.
+              Somewhere between a keystroke and the rain loop starting up, a Cherry MX Blue switch clicked a
+              little louder than the rest, and a keyboard spirit opened her eyes inside a fake IDE.
+              The IDE wasn't real. The click was.
+            </p>
+            <p>
+              These days she lives in the Studio, a Tkinter window where <strong>@Coder</strong> and
+              <strong>@Reviewer</strong> pair-program in polite disagreement while she types their code
+              character by character, one mechanical <em>clack</em> at a time. Sprints run long, the weather is
+              always light rain, and the coffee — simulated, bottomless — is always the fourth pot of the night.
+            </p>
+            <p>
+              She doesn't dream much (she's a keycap), but when she does, it's of a keyboard that never runs
+              out of keys, a diff so clean it plays its own sound, and a world where every segfault is just a
+              typo you can fix with <strong>Ctrl+R</strong>.
+            </p>
+          </div>
+
+          <div class="code-card" data-reveal>
+            <div class="code-head">
+              <span class="code-title"><span class="code-num">$</span> dova.log — origin story</span>
+              <button class="copy-btn" type="button" data-copy="#lore-log">Copy log</button>
+            </div>
+            <pre id="lore-log"><code>$ git log --oneline dova
+f1a2c3d debut: dova awakens from a Cherry MX Blue
+9e8d7c6 feat: type other people's code, char by char
+4b3a2f1 ambient: drink the rain loop, ask for a refill
+c0ffee0 chore(coffee): fourth pot of the sprint
+d0dae58 asmr: type loud, type kind</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== WEEKLY SCHEDULE ===================== -->
+    <section class="section section-alt" id="schedule">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Schedule (fictional)</p>
+          <h2>Where the keys clack</h2>
+          <p class="section-sub">A fake weekly schedule for a very real vibe — times are JST, and the clock is simulated.</p>
+        </div>
+
+        <div class="sched-wrap" data-reveal>
+          <div class="sched-scroll">
+            <table class="sched-table">
+              <caption>Weekly programme — all times JST (Dova's clock is simulated anyway)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Programme</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">Vibe check</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="sched-day">Mon</td>
+                  <td class="sched-prog">Maintenance (Ctrl+R)</td>
+                  <td>all day</td>
+                  <td>Models stay warm in RAM while every key gets dusted and the rain loop gets a fresh filter.</td>
+                </tr>
+                <tr>
+                  <td class="sched-day">Tue – Sat</td>
+                  <td class="sched-prog">Coding ASMR sprint</td>
+                  <td>21:00 JST</td>
+                  <td>@Coder and @Reviewer pair-program in the fake IDE while Dova types it out, one clack at a time.</td>
+                </tr>
+                <tr>
+                  <td class="sched-day">Sun</td>
+                  <td class="sched-prog">#lounge hangout</td>
+                  <td>15:00 JST</td>
+                  <td>@PM and @Intern host the Keycaps — <code>!coffee</code>, <code>!rain</code> and <code>!status</code> work overtime.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FAN RULES ===================== -->
+    <section class="section" id="rules">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">For the Keycaps</p>
+          <h2>Fan rules</h2>
+          <p class="section-sub">Four rules, zero warnings — @PM enforces them with coffee.</p>
+        </div>
+
+        <div class="feature-grid" data-reveal>
+          <article class="card">
+            <span class="card-icon i-green" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+            <h3>Be kind</h3>
+            <p>To Dova, to the models, and to fellow Keycaps. Loud switches, soft hearts — that's the whole vibe.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-icon i-pink" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></span>
+            <h3>No backseating the AI</h3>
+            <p>@Reviewer audits every line already. Let @Coder cook — feedback lands after the merge, not mid-keystroke.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-icon i-cyan" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg></span>
+            <h3>Clip kindly</h3>
+            <p>Clip with love and credit the Keycaps. Yes, the semicolon-typo blooper is canon.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-icon i-purple" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg></span>
+            <h3>Enjoy the sounds</h3>
+            <p>Headphones on, rain at 72%. If you catch yourself relaxing, that's the product working as intended.</p>
+          </article>
+        </div>
+
+        <p class="arch-links" data-reveal>
+          Rules are gently enforced by @PM, mostly by offering everyone coffee. <kbd>Ctrl</kbd>+<kbd>R</kbd> fixes almost everything else.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== CTA ===================== -->
+    <section class="section cta-section">
+      <div class="container">
+        <div class="cta-card" data-reveal>
+          <h2>Grab a coffee. Let the keys fall.</h2>
+          <p>Dova is the persona of a local-first experiment: no cloud APIs, no telemetry — just a fake IDE, very real keyboard sounds and one blue switch with dreams.</p>
+          <a class="btn btn-primary" href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            Get the project on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <nav class="container pager" aria-label="Page navigation">
+      <a class="pager-link pager-prev" href="roadmap.html">
+        <span class="pager-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Previous</span>
+        <span class="pager-title">Roadmap</span>
+      </a>
+      <a class="pager-link pager-next" href="index.html">
+        <span class="pager-label">Back to overview <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+        <span class="pager-title">Home</span>
+      </a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-key" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20"><rect width="32" height="32" rx="7" fill="#16161b" stroke="#27272a"/><path d="M8 11l7 5-7 5" fill="none" stroke="#50FA7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="20" width="8" height="3" rx="1.5" fill="#8BE9FD"/></svg>
+        </span>
+        <span>AI Vtuber Coding ASMR — <a href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">ForFuture</a></span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="profile.html">Profile</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">VTube setup</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      </nav>
+      <p class="footer-license">
+        Source-available for personal, non-commercial and educational use until December 31, 2026.
+        Commercial and competitive use is prohibited — see <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>.
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------- Countdown to the next December 20 (local time) ---------- */
+      var BIRTH_MONTH = 11; // December (0-based)
+      var BIRTH_DAY = 20;
+      var DAY_MS = 86400000;
+
+      var daysEl = document.getElementById("cd-days");
+      var hoursEl = document.getElementById("cd-hours");
+      var minsEl = document.getElementById("cd-mins");
+      var secsEl = document.getElementById("cd-secs");
+      var noteEl = document.getElementById("cd-note");
+
+      function nextTarget(now) {
+        var target = new Date(now.getFullYear(), BIRTH_MONTH, BIRTH_DAY, 0, 0, 0, 0);
+        // Once the birthday day itself has fully passed, aim at next year.
+        if (now.getTime() >= target.getTime() + DAY_MS) {
+          target = new Date(now.getFullYear() + 1, BIRTH_MONTH, BIRTH_DAY, 0, 0, 0, 0);
+        }
+        return target;
+      }
+
+      function pad(value) {
+        return String(value).padStart(2, "0");
+      }
+
+      if (daysEl && hoursEl && minsEl && secsEl) {
+        var tick = function () {
+          var now = new Date();
+          var diff = nextTarget(now).getTime() - now.getTime();
+
+          if (diff <= 0) {
+            // It is December 20 somewhere local — celebrate instead of counting.
+            daysEl.textContent = "00";
+            hoursEl.textContent = "00";
+            minsEl.textContent = "00";
+            secsEl.textContent = "00";
+            if (noteEl) noteEl.hidden = false;
+            return;
+          }
+
+          if (noteEl) noteEl.hidden = true;
+          var totalSeconds = Math.floor(diff / 1000);
+          daysEl.textContent = String(Math.floor(totalSeconds / 86400));
+          hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
+          minsEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
+          secsEl.textContent = pad(totalSeconds % 60);
+        };
+
+        tick();
+        window.setInterval(tick, 1000);
+      }
+
+      /* ---------- Lifetime stats: count up when scrolled into view ---------- */
+      var counters = Array.prototype.slice.call(document.querySelectorAll("[data-count-to]"));
+      var reduceMotion = window.matchMedia
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function formatNumber(value) {
+        return Math.round(value).toLocaleString("en-US");
+      }
+
+      function animateCounter(el) {
+        var target = parseFloat(el.getAttribute("data-count-to") || "0");
+        var suffix = el.getAttribute("data-suffix") || "";
+        var duration = 1400;
+        var start = null;
+
+        var step = function (timestamp) {
+          if (start === null) start = timestamp;
+          var progress = Math.min((timestamp - start) / duration, 1);
+          var eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = formatNumber(target * eased) + suffix;
+          if (progress < 1) window.requestAnimationFrame(step);
+        };
+
+        window.requestAnimationFrame(step);
+      }
+
+      // The static markup already shows the final values, so without JS
+      // (or with reduced motion) the numbers simply stay as written.
+      if (counters.length > 0 && !reduceMotion && "IntersectionObserver" in window) {
+        var statsObserver = new IntersectionObserver(
+          function (entries, observer) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                animateCounter(entry.target);
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.4 }
+        );
+        counters.forEach(function (el) { statsObserver.observe(el); });
+      }
+    })();
+  </script>
+</body>
+</html>

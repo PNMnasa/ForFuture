@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Roadmap — AI Vtuber Coding ASMR</title>
+  <meta name="description" content="What ships today, what is next, the open decisions blocking follow-on work, and ideas still being explored for AI Vtuber Coding ASMR.">
+  <meta property="og:title" content="Roadmap — AI Vtuber Coding ASMR">
+  <meta property="og:description" content="What ships today, what is next, the open decisions blocking follow-on work, and ideas still being explored for AI Vtuber Coding ASMR.">
+  <meta property="og:image" content="https://pnmnasa.github.io/ForFuture/assets/preview.png">
+  <meta property="og:url" content="https://pnmnasa.github.io/ForFuture/roadmap.html">
+  <link rel="canonical" href="https://pnmnasa.github.io/ForFuture/roadmap.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <noscript>
+    <style>[data-reveal] { opacity: 1; transform: none; }</style>
+  </noscript>
+</head>
+<body>
+
+  <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="AI Vtuber Coding ASMR home">
+        <span class="brand-key" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22"><rect width="32" height="32" rx="7" fill="#16161b" stroke="#27272a"/><path d="M8 11l7 5-7 5" fill="none" stroke="#50FA7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="20" width="8" height="3" rx="1.5" fill="#8BE9FD"/></svg>
+        </span>
+        <span class="brand-text">AI Vtuber <span>CODING ASMR</span></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="nav-links" class="nav-links" aria-label="Primary">
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="profile.html">Profile</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="roadmap.html" class="active" aria-current="page">Roadmap</a>
+        <a class="nav-github" href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ===================== PAGE HEADER ===================== -->
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="index.html">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Roadmap</span>
+        </nav>
+        <p class="eyebrow">Roadmap</p>
+        <h1>Where the studio is headed</h1>
+        <p class="section-sub">What already ships, what is next, which decisions are still open, and ideas we are exploring. Themes, not dates — items move when they are ready and tested.</p>
+      </div>
+    </section>
+
+    <!-- ===================== ROADMAP ===================== -->
+    <section class="section page-body">
+      <div class="container roadmap-groups">
+
+        <div class="roadmap-group" data-reveal>
+          <div class="roadmap-group-head">
+            <span class="role role-green">Shipped</span>
+            <h2>Available today</h2>
+            <p>The core studio, its integrations and the safety rails around them are in place.</p>
+          </div>
+
+          <div class="roadmap-grid">
+            <article class="roadmap-item">
+              <h3>Local pair-programming loop</h3>
+              <p>@Coder generates a blueprint, scaffolds a repo, looks up docs, streams every file character by character, @Reviewer audits it with an optional revision pass, then the branch is merged and pushed — with static fallbacks for unusable model output.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Mechanical keyboard ASMR &amp; ambience</h3>
+              <p>A 16-voice <code>sounddevice</code> mixer plays per-key WAV slices with Shift stagger, QWERTY-aware typing delays and corrected typos, alongside simulated weather, cross-platform ambient rain and a virtual clock.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Cross-platform audio &amp; structured logging</h3>
+              <p>Ambient rain plays through Windows <code>winmm</code> MCI on Windows and a portable <code>sounddevice</code>/<code>soundfile</code> loop player elsewhere. Root logging writes timestamped <code>INFO</code>/<code>WARNING</code>/<code>ERROR</code> lines to stderr and a rotating <code>.keysound/keysound.log</code> (<code>LOG_LEVEL</code>/<code>LOG_FILE</code>).</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Fake git, terminal &amp; local <code>gh</code></h3>
+              <p>Branches, commits, merges, diff stats, <code>git log --graph</code> output and a stateful simulated <code>gh</code> CLI that persists repos and issues to a local gitignored JSON file and never runs the real binary or GitHub API.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>24/7 <code>#lounge</code> worker</h3>
+              <p>@PM and @Intern banter, live-feed draining and viewer commands: <code>!help</code>, <code>!status</code>, <code>!weather</code>, <code>!rain</code>, <code>!coffee</code>, <code>!stretch</code>.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Optional streaming &amp; desktop bridges</h3>
+              <p>Twitch/YouTube/Kick chat, X, GitHub, Discord, VTube Studio, OBS WebSocket v5, Context7 MCP, strictly local TTS/STT and vision, and read-only browser lookup with headed Firefox tabs. Missing credentials, URLs or libraries degrade cleanly.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>OAuth Account Manager</h3>
+              <p>Sign-in for YouTube, Twitch, X, Kick and GitHub with PKCE/device flows, OS keyring or restricted local session storage, automatic token refresh and environment-key precedence over stored sessions.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Two endpoints: Studio + Dova-Manager</h3>
+              <p>The root <code>main.py</code> is gone. <code>dova/client</code> hosts the Studio (<code>python -m dova.client.main</code>, packaged as <code>keysound.exe</code>) and <code>dova/manager</code> is Dova-Manager (<code>python -m dova.manager.main</code>, packaged as <code>keysound-manager.exe</code>): API-key storage, platform-client registry and account login, also imported by the bridges as a library.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>UI replaceability seam</h3>
+              <p>tkinter imports are confined to <code>dova/*/ui/</code> and the two entry modules; the runtime talks to the window through a <code>UiRoot</code> protocol, and a repo-audit invariant fails the build when the boundary breaks — keeping the UI swappable as tkinter is slated for removal from Python.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Strict typing everywhere</h3>
+              <p>basedpyright strict reports zero errors with local stubs for untyped deps, all untrusted JSON parsing goes through typed helpers in <code>dova/shared/json_utils.py</code>, mypy --strict stays at zero, and lint-suppression debt was cut from ~250 documented comments to ~145.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Runtime resilience &amp; CI</h3>
+              <p>Widgets stay on the Tk main thread through <code>ui_queue</code>, <code>llama_cpp</code> inference is lock-guarded, <kbd>Ctrl</kbd>+<kbd>R</kbd> soft reload keeps the GGUF models in RAM, and CI enforces Ruff, strict mypy, <code>compileall</code> and pytest.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="roadmap-group" data-reveal>
+          <div class="roadmap-group-head">
+            <span class="role role-cyan">Next</span>
+            <h2>On the bench</h2>
+            <p>Near-term work that closes known gaps in the current implementation.</p>
+          </div>
+
+          <div class="roadmap-grid cols-2">
+            <article class="roadmap-item">
+              <h3>Wire local memory recall into prompts</h3>
+              <p><code>StudioMemory</code> already stores sprint facts and chat lines and ships tested recall helpers, but workers only write today. Feed relevant facts and context snippets into @Coder, @Reviewer and <code>#lounge</code> prompts, with tests proving writes become recalled context.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="roadmap-group" data-reveal>
+          <div class="roadmap-group-head">
+            <span class="role role-orange">Decision needed</span>
+            <h2>Open decisions</h2>
+            <p>Documented unresolved issues that block follow-on work until an explicit decision is made and docs and tests are aligned.</p>
+          </div>
+
+          <div class="roadmap-grid cols-2">
+            <article class="roadmap-item">
+              <h3>GitHub posting policy</h3>
+              <p><code>docs/spec.md</code> says the AI workflow never calls the real GitHub API, but <code>dova/core/ai_engine.py</code> posts sprint summary issues through <code>GitHubBridge.create_issue_async()</code> when <code>GITHUB_REPO</code> and a token are configured. Decide whether to keep real posting and update the spec, or route sprint summaries through the local simulated workflow instead.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Memory recall wiring</h3>
+              <p>Decide whether the studio should stay a writes-only log or inject recalled facts into coding, review and lounge prompts. Do not build features that assume memory is already used as prompt context until the recall wiring above lands.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="roadmap-group" data-reveal>
+          <div class="roadmap-group-head">
+            <span class="role role-purple">Exploring</span>
+            <h2>Ideas — not committed</h2>
+            <p>Directions we find interesting but have not scheduled.</p>
+          </div>
+
+          <div class="roadmap-grid">
+            <article class="roadmap-item">
+              <h3>Packaged releases</h3>
+              <p>Standalone builds or installers so running the studio does not require a Python toolchain.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Sound packs &amp; custom hotkeys</h3>
+              <p>User-supplied keyboard/rain WAV packs and editable VTube Studio state-to-hotkey maps.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Sprint archive browser</h3>
+              <p>Browse past simulated repos, diffs and review transcripts from local session history.</p>
+            </article>
+
+            <article class="roadmap-item">
+              <h3>Broader automated UI coverage</h3>
+              <p>More headless regression tests around Tk queue draining, reload recovery and OAuth dialog flows.</p>
+            </article>
+          </div>
+        </div>
+
+        <p class="arch-links" data-reveal>
+          Have an idea or want to pick something up? Open an issue using the repository's issue templates and mention the roadmap item.
+          Read more:
+          <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a>
+          ·
+          <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING.md</a>
+          ·
+          <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+          ·
+          <a href="https://github.com/PNMnasa/ForFuture/issues/new/choose" target="_blank" rel="noopener">Open an issue</a>
+        </p>
+      </div>
+    </section>
+
+    <nav class="container pager" aria-label="Page navigation">
+      <a class="pager-link pager-prev" href="architecture.html">
+        <span class="pager-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Previous</span>
+        <span class="pager-title">Architecture</span>
+      </a>
+      <a class="pager-link pager-next" href="index.html">
+        <span class="pager-label">Back to overview <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+        <span class="pager-title">Home</span>
+      </a>
+    </nav>
+
+    <!-- ===================== CTA ===================== -->
+    <section class="section cta-section">
+      <div class="container">
+        <div class="cta-card" data-reveal>
+          <h2>Grab a coffee. Let the studio type.</h2>
+          <p>Clone the repo, drop in two GGUF models, and watch a fake dev team ship projects all night.</p>
+          <a class="btn btn-primary" href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            Get the project on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-key" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20"><rect width="32" height="32" rx="7" fill="#16161b" stroke="#27272a"/><path d="M8 11l7 5-7 5" fill="none" stroke="#50FA7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="20" width="8" height="3" rx="1.5" fill="#8BE9FD"/></svg>
+        </span>
+        <span>AI Vtuber Coding ASMR — <a href="https://github.com/PNMnasa/ForFuture" target="_blank" rel="noopener">ForFuture</a></span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="sprint.html">Inside a sprint</a>
+        <a href="integrations.html">Integrations</a>
+        <a href="quickstart.html">Quick start</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/docs/vtuber.md" target="_blank" rel="noopener">VTube setup</a>
+        <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      </nav>
+      <p class="footer-license">
+        Source-available for personal, non-commercial and educational use until December 31, 2026.
+        Commercial and competitive use is prohibited — see <a href="https://github.com/PNMnasa/ForFuture/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>.
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
