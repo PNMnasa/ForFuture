@@ -11,7 +11,7 @@ import subprocess
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, patch
 
-import pytest
+lazy import pytest
 
 from dova.integrations.mcp_bridge import MCPClientBridge
 from dova.shared.json_utils import loads_object
@@ -338,9 +338,9 @@ class TestMCPClientBridgeLoadsObject:
     def test_loads_object_valid_json(self) -> None:
         assert loads_object('{"key": "value"}') == {"key": "value"}
 
-    def test_loads_object_invalid_json_raises(self) -> None:
-        with pytest.raises(json.JSONDecodeError):
-            loads_object("not json")
+    def test_loads_object_invalid_json_degrades(self) -> None:
+        # loads_object degrades to {} on invalid JSON (orjson.JSONDecodeError caught internally)
+        assert loads_object("not json") == {}
 
     def test_loads_object_non_object_returns_dict(self) -> None:
         # as_dict is used to convert, so non-objects become empty dict

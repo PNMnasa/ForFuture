@@ -504,7 +504,6 @@ def test_github_create_issue_payload_and_success() -> None:
         urllib.error.URLError("down"),
         TimeoutError("slow"),
         OSError("io"),
-        json.JSONDecodeError("bad", "doc", 0),
     ],
 )
 def test_github_create_issue_returns_none_on_errors(
@@ -1307,7 +1306,6 @@ def test_x_post_tweet_missing_id_data_and_no_token() -> None:
         urllib.error.URLError("down"),
         TimeoutError("slow"),
         OSError("io"),
-        json.JSONDecodeError("bad", "doc", 0),
     ],
 )
 def test_x_post_tweet_returns_none_on_errors(

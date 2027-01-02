@@ -306,8 +306,8 @@ class TestStreamChatModuleHelpers:
             return _FakeHTTPResponse(b"not json")
 
         monkeypatch.setattr(urllib.request, "urlopen", fake_bad_urlopen)
-        with pytest.raises(json.JSONDecodeError):
-            stream_chat._fetch_json("https://example.com/bad")
+        # loads_object degrades to {} on invalid JSON
+        assert stream_chat._fetch_json("https://example.com/bad") == {}
         with pytest.raises(ValueError, match="Unsafe URL scheme: file"):
             stream_chat._fetch_json("file:///tmp/data")
 

@@ -169,13 +169,12 @@ class XBridge:
         try:
             with _safe_urlopen(req, 10.0) as resp:
                 data = loads_object(resp.read().decode("utf-8"))
+            # Degradation: loads_object returns {} on invalid JSON or non-object response
+            if not data:
+                logger.debug("[x_bridge] post_tweet failed: invalid JSON response")
+                return None
             return as_str(as_dict(data.get("data")).get("id", "")) or None
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            json.JSONDecodeError,
-            OSError,
-        ) as e:
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[x_bridge] post_tweet failed: %s", e)
             return None
 
