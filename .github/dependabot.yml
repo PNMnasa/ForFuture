@@ -1,9 +1,10 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
     groups:
       python-deps:
         patterns: ["*"]
@@ -11,6 +12,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
   - package-ecosystem: "gitsubmodule"
     directory: "/"
     schedule:

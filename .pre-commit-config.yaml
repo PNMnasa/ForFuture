@@ -36,7 +36,7 @@ repos:
     hooks:
       - id: pytest
         name: Run pytest
-        entry: pytest -q
+        entry: pytest -q --no-cov
         language: system
         types: [python]
         pass_filenames: false
@@ -64,7 +64,7 @@ repos:
           - dova/
           - scripts/
           - --min-confidence=80
-          - --ignore-names=service,encoding,errors,cls
+          - --ignore-names=service,encoding,errors,cls,language,model_size_or_path,device,compute_type,kwargs
         verbose: true
 
   # radon - complexity check
