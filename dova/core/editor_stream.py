@@ -16,8 +16,8 @@ lazy from .ai_typing_sound import AITypingSound
 logger = logging.getLogger(__name__)
 
 # Tuned simulation thresholds for the streaming editor (not magic constants).
-THINK_OPEN_TOKEN = "thought"  # noqa: S105 - LLM output token marker, not a credential
-THINK_CLOSE_TOKEN = "response"  # noqa: S105 - LLM output token marker, not a credential
+THINK_OPEN_TOKEN = "<think>"  # noqa: S105 - LLM output token marker, not a credential
+THINK_CLOSE_TOKEN = "</think>"  # noqa: S105 - LLM output token marker, not a credential
 MID_FILE_PING_LINE = 12  # written-line count that triggers the mid-file chat ping
 MAX_TYPOS_PER_FILE = 2  # realistic typos typed per streamed file
 TYPO_CHANCE = 0.02  # per-character probability of a typo + backspace fix
@@ -98,8 +98,8 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kep
     ping_done = mid_file_ping is None
 
     prev_char = ""
-    raw_buffer = ""
-    line_buffer = ""
+    raw_buffer: str = ""
+    line_buffer: str = ""
     in_think_block = False
     in_code_block = False
     saw_fence = False
@@ -223,13 +223,12 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kep
             delta = choice.get("delta", {})
             is_done = choice.get("finish_reason") is not None
 
-            resp_piece = str(delta.get("content", ""))
+            resp_piece = str(delta.get("content") or "")
             raw_buffer += resp_piece
 
             while True:
                 if not in_think_block:
-                    line_buffer = ""
-                    if "<think>" not in raw_buffer:
+                    if THINK_OPEN_TOKEN not in raw_buffer:
                         if is_done:
                             line_buffer += raw_buffer
                             raw_buffer = ""
@@ -238,7 +237,7 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kep
                             raw_buffer = raw_buffer[-len(THINK_OPEN_TOKEN) :]
                         break
 
-                    before, after = raw_buffer.split("<think>", 1)
+                    before, _, after = raw_buffer.partition(THINK_OPEN_TOKEN)
                     line_buffer += before
                     raw_buffer = after
                     in_think_block = True
@@ -255,12 +254,12 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kep
                 think_token_count += 1
                 if think_token_count % 25 == 0:
                     studio.push_term_line(".", "out")
-                if "</think>" not in raw_buffer:
+                if THINK_CLOSE_TOKEN not in raw_buffer:
                     if len(raw_buffer) > len(THINK_CLOSE_TOKEN):
                         raw_buffer = raw_buffer[-len(THINK_CLOSE_TOKEN) :]
                     break
 
-                _, after = raw_buffer.split("</think>", 1)
+                _, _, after = raw_buffer.partition(THINK_CLOSE_TOKEN)
                 raw_buffer = after
                 in_think_block = False
                 if think_started_logged:
@@ -273,7 +272,7 @@ def write_file_stream(  # noqa: C901, PLR0912, PLR0913, PLR0915 - complexity kep
                     vtuber.trigger_state("WRITING")
 
             while "\n" in line_buffer:
-                line, line_buffer = line_buffer.split("\n", 1)
+                line, _, line_buffer = line_buffer.partition("\n")
                 fence_check = line.strip()
 
                 if fence_check.startswith("```"):

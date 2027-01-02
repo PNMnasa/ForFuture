@@ -53,11 +53,15 @@ class _FakeSfx:
         self.played.append(ch)
 
 
+def _no_sleep(_seconds: float) -> None:
+    pass
+
+
 @pytest.fixture
 def no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "dova.core.terminal_simulator.time",
-        SimpleNamespace(sleep=lambda _s: None),
+        SimpleNamespace(sleep=_no_sleep),
     )
 
 
