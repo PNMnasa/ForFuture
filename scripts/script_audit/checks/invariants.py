@@ -55,9 +55,9 @@ def _check_ci_yml_deps(repo: Path) -> str | None:
     ci_txt = ci_yml.read_text(encoding="utf-8", errors="ignore")
     mem_txt = mem_py.read_text(encoding="utf-8", errors="ignore")
     has_sqlalchemy = "import sqlalchemy" in mem_txt or "from sqlalchemy" in mem_txt
-    ci_has_deps = "sqlalchemy" in ci_txt.lower() or "requirements.txt" in ci_txt
+    ci_has_deps = "sqlalchemy" in ci_txt.lower() or "--group dev" in ci_txt
     if has_sqlalchemy and not ci_has_deps:
-        return ".github/workflows/ci.yml does not install SQLAlchemy/requirements.txt for tests"
+        return ".github/workflows/ci.yml does not install SQLAlchemy/--group dev for tests"
     return None
 
 

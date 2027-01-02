@@ -5,14 +5,15 @@ mistakes and suspicious patterns **without launching the app or its models**.
 The project uses [Ruff](https://docs.astral.sh/ruff/). Lint rule selection, ignores
 and per-file exceptions live in `[tool.ruff.lint]` in `pyproject.toml` - pin the tool
 version to keep results reproducible across machines and CI (see
-`requirements-dev.txt`).
+`[dependency-groups]` in `pyproject.toml`).
 
 ## 1. Install the linter (once)
 
-Ruff is a dev-only tool, so it is deliberately not in `requirements.txt`:
+Ruff is a dev-only tool, so it is in the PEP 735 `dev` dependency group rather than
+`[project].dependencies`:
 
 ```bash
-python -m pip install -r requirements-dev.txt
+python -m pip install --group dev
 ruff --version   # should report 0.17.8
 ```
 

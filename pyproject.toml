@@ -14,6 +14,7 @@ dependencies = [
     "pydantic-settings",
     "mcp",
     "websockets",
+    "orjson>=3.10",
 ]
 
 [project.scripts]
@@ -21,14 +22,36 @@ keysound = "dova.client.main:main"
 keysound-manager = "dova.manager.main:main"
 
 [project.optional-dependencies]
+# Standalone experiment scripts only (not needed to run the studio).
+# External non-Python deps for chess_gauntlet.py: Ollama server + optional stockfish binary.
+experiments = [
+    "torch",
+    "diffusers",
+    "transformers",
+    "accelerate",
+    "safetensors",
+    "tokenizers",
+    "requests",
+    "python-chess",
+]
+
+[dependency-groups]
+# Development-only tooling + minimal runtime deps needed by tests and type checks
+# (avoids building llama-cpp-python in CI lint/test jobs).
+# Install: python -m pip install --group dev
 dev = [
-    "ruff",
+    "ruff==0.17.8",
     "pytest",
-    "mypy",
     "pytest-cov",
+    "mypy",
+    "basedpyright",
+    "radon>=6.0.1",
+    "pre-commit",
     "bandit>=1.9.4",
     "vulture>=2.17",
-    "radon>=6.0.1",
+    "SQLAlchemy>=2.0,<3.0",
+    "pydantic-settings",
+    "orjson>=3.10",
 ]
 
 [tool.coverage.run]

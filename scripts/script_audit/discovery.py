@@ -22,8 +22,6 @@ def iter_watched_files(repo: Path) -> list[Path]:
     """Files whose content affects audit outcomes."""
     extras = [
         repo / "pyproject.toml",
-        repo / "requirements.txt",
-        repo / "requirements-dev.txt",
         repo / ".github" / "workflows" / "ci.yml",
     ]
     watched = [p for p in extras if p.is_file()]

@@ -22,12 +22,12 @@ jobs:
         with:
           python-version: "3.15"
           cache: "pip"
-          cache-dependency-path: "requirements-dev.txt"
+          cache-dependency-path: "pyproject.toml"
 
-      - name: Install dev dependencies (includes SQLAlchemy from requirements.txt)
+      - name: Install dev dependencies (PEP 735 dev group)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          python -m pip install --group dev
 
       - name: Run Ruff
         run: ruff check . --output-format=github
@@ -44,12 +44,12 @@ jobs:
         with:
           python-version: "3.15"
           cache: "pip"
-          cache-dependency-path: "requirements-dev.txt"
+          cache-dependency-path: "pyproject.toml"
 
-      - name: Install dev dependencies (includes SQLAlchemy from requirements.txt)
+      - name: Install dev dependencies (PEP 735 dev group)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          python -m pip install --group dev
 
       - name: Install runtime deps (optional libs so mypy sees their real types)
         run: python -m pip install llama-cpp-python sounddevice soundfile websockets
@@ -117,7 +117,7 @@ jobs:
         run: |
           if (Test-Path "tests") {
             python -m pip install --upgrade pip pytest
-            python -m pip install -r requirements-dev.txt
+            python -m pip install --group dev
             pytest -q
           } else {
             Write-Host "No tests/ directory found; skipping pytest."
@@ -139,10 +139,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install test dependencies (includes SQLAlchemy from requirements.txt)
+      - name: Install test dependencies (PEP 735 dev group)
         run: |
           python -m pip install --upgrade pip pytest
-          python -m pip install -r requirements-dev.txt
+          python -m pip install --group dev
 
       - name: Run pytest
         run: |

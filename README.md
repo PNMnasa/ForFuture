@@ -36,7 +36,7 @@ Configured in `dova/config.py` (place both files inside `models/`):
 ## Install & run
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install .
 
 # Studio client (loads GGUF models from ./models)
 python -m dova.client.main
@@ -112,7 +112,7 @@ Optional Vtuber Studio:
 │   └── rain/                  # ambient rain/thunder WAVs
 ├── models/                    # GGUF files (gitignored)
 ├── .keysound/                 # gitignored runtime state (logs, memory DB, tokens)
-└── requirements*.txt
+└── pyproject.toml             # project metadata, dependencies, dev group, tool config
 ```
 
 Tkinter is confined to `dova/client/ui/`, `dova/manager/ui/` and the two thin

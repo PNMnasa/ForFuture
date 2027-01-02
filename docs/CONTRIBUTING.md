@@ -25,8 +25,8 @@ tests, and focused features.
 3. Install runtime and development dependencies:
 
    ```bash
-   python -m pip install -r requirements.txt
-   python -m pip install -r requirements-dev.txt
+   python -m pip install .
+   python -m pip install --group dev
    ```
 
    The GGUF models are gitignored and large — you only need them to actually run the
