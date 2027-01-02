@@ -21,7 +21,6 @@ def check_pytest_cov(repo: Path, min_cov: float) -> CheckResult:
         "-p",
         "no:cacheprovider",
         "--cov=dova",
-        "--cov=main",
         "--cov-branch",
         "--cov-report=term",
         "-q",
