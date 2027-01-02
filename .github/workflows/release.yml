@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  source-archive:
+    name: Source archive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build release archive
+        run: |
+          zip -r "forfuture-${{ github.ref_name }}-source.zip" . \
+            -x ".git/*" ".git" "*/.git/*" \
+               "*/__pycache__/*" "*.pyc" \
+               ".keysound/*" ".keysound" \
+               "vts_token.txt" \
+               "forfuture-*.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: forfuture-*-source.zip
+
+  build:
+    name: Standalone build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Python 3.15
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: "pip"
+
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 python3-tk
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . pyinstaller
+
+      - name: Build with PyInstaller
+        run: pyinstaller packaging/keysound.spec --noconfirm
+
+      - name: Add assets and models folder
+        shell: bash
+        run: |
+          cp -r assets dist/keysound/assets
+          rm -rf dist/keysound/assets/.git
+          mkdir -p dist/keysound/models
+          echo "Place your .gguf model files here (see README)." > dist/keysound/models/README.txt
+          cp .env.example LICENSE README.md dist/keysound/
+
+      - name: Archive build
+        shell: bash
+        run: |
+          name="forfuture-${{ github.ref_name }}-${{ runner.os }}"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a "$name.zip" ./dist/keysound/*
+          else
+            (cd dist && zip -r "../$name.zip" keysound)
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ runner.os }}
+          path: forfuture-*-${{ runner.os }}.zip
+
+  publish:
+    name: Publish release
+    needs: [source-archive, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: dist/*.zip

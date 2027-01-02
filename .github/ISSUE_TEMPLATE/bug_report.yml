@@ -1,0 +1,116 @@
+name: Bug report
+description: Report a bug or crash in AI Vtuber Coding ASMR.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! The details below help us reproduce and fix it quickly.
+
+        > **Security issues:** Do **not** report vulnerabilities in public issues. Use the private [security advisory form](https://github.com/PNMnasa/ForFuture/security/advisories/new) instead — see [SECURITY.md](https://github.com/PNMnasa/ForFuture/blob/main/docs/SECURITY.md).
+
+        Please remove API keys, tokens, and other secrets from logs and screenshots.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: When the coding worker starts a sprint, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this behavior?
+      placeholder: |
+        1. Run `python -m dova.client.main`
+        2. Wait for ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, traceback, or screenshots
+      description: Paste any relevant console output or add screenshots. Secrets removed, please.
+      render: shell
+    validations:
+      required: false
+
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Windows 10
+        - Windows 11
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Output of `python --version` (the project targets Python 3.15).
+      placeholder: "3.15.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected-area
+    attributes:
+      label: Affected area
+      description: Select all areas that seem related to this bug.
+      multiple: true
+      options:
+        - Studio UI / Tkinter window
+        - Coding worker / local LLMs
+        - Key sounds / typing audio
+        - Fake environment / rain / weather
+        - Terminal / fake git
+        - "#lounge worker"
+        - Stream chat (Twitch / YouTube / Kick)
+        - X / GitHub / Discord bridges
+        - VTube Studio / OBS
+        - Voice / vision / browser / MCP
+        - Website
+        - Other / not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Optional — the branch or commit hash you are running.
+      placeholder: "main @ e59ab3e"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I am running the latest `main` branch.
+          required: true
+        - label: I searched existing issues and this bug has not been reported yet.
+          required: true
+        - label: I removed API keys, tokens, and other secrets from my logs and screenshots.
+          required: true
