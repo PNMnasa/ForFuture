@@ -1,0 +1,53 @@
+# Local GGUF model files (binary, large)
+models/**
+!models/README.md
+
+# Images (except docs screenshots)
+*.png
+!docs/*.png
+
+# VTube Studio auth token
+vts_token.txt
+
+# Git submodule — assets/ForFuture-assets managed externally
+assets/
+!website/assets/
+!website/assets/*.png
+
+# Python cache
+__pycache__
+*.pyc
+.ruff_cache
+.mypy_cache
+.pytest_cache
+.coverage
+
+# ML model artifacts (PyTorch, etc.)
+*.pt
+*.pth
+
+# Environment & secrets
+.env
+.env.local
+*.token
+*.secret
+
+# Runtime state (logs, SQLite memory, OAuth fallback, simulated gh state)
+.keysound/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Compiled binaries
+*.exe
+
+# Build / dist
+dist/
+build/
+*.egg-info/
