@@ -20,8 +20,10 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Protocol, Self
 
+import httpx
+
+from dova.shared.http import HTTPResponse, safe_request
 from dova.shared.json_utils import as_dict, as_str, loads_list
 
 from .stream_chat import ChatMessage
@@ -29,27 +31,9 @@ from .stream_chat import ChatMessage
 logger = logging.getLogger(__name__)
 
 
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
-    @property
-    def status(self) -> int: ...
-    @property
-    def headers(self) -> object: ...
-
-
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 _DISCORD_API_BASE = "https://discord.com/api/v10"
@@ -187,7 +171,7 @@ class DiscordBridge:
         try:
             with _safe_urlopen(req, 10.0) as resp:
                 return bool(200 <= resp.status < 300)  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[discord_bridge] send_message failed: %s", e)
             return False
 

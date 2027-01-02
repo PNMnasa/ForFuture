@@ -172,17 +172,27 @@ _OPENERS: list[Callable[[urllib.request.Request, float], object]] = [
 def test_safe_urlopen_allows_http_and_https(
     opener: Callable[[urllib.request.Request, float], object],
 ) -> None:
-    expected = _FakeResponse()
+    import httpx
+
     calls: list[tuple[str, float]] = []
 
-    def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeResponse:
-        calls.append((req.full_url, timeout))
-        return expected
+    class _FakeClient:
+        def request(
+            self,
+            method: str,
+            url: str,
+            *,
+            timeout: float = 1.0,
+            **_kwargs: object,
+        ) -> httpx.Response:
+            calls.append((url, timeout))
+            return httpx.Response(200, content=b"{}", request=httpx.Request(method, url))
 
-    with patch("urllib.request.urlopen", new=fake_urlopen):
+    with patch("dova.shared.http._get_client", return_value=_FakeClient()):
         for scheme in ("http", "https"):
             req = urllib.request.Request(f"{scheme}://example.com/path")  # noqa: S310 - test URL scheme validation
-            assert opener(req, 3.5) is expected
+            resp = opener(req, 3.5)
+            assert resp is not None
 
     assert calls == [
         ("http://example.com/path", 3.5),
@@ -204,15 +214,26 @@ def test_safe_urlopen_rejects_unsafe_schemes(
 def test_safe_urlopen_accepts_request_without_full_url(
     opener: Callable[[urllib.request.Request, float], object],
 ) -> None:
-    expected = _FakeResponse()
+    import httpx
 
-    def fake_urlopen(_req: urllib.request.Request, timeout: float) -> _FakeResponse:
-        assert timeout == 2.5
-        return expected
+    seen: list[tuple[str, float]] = []
+
+    class _FakeClient:
+        def request(
+            self,
+            method: str,
+            url: str,
+            *,
+            timeout: float = 1.0,
+            **_kwargs: object,
+        ) -> httpx.Response:
+            seen.append((url, timeout))
+            return httpx.Response(200, content=b"{}", request=httpx.Request(method, url))
 
     legacy = cast("urllib.request.Request", _UrlOnlyRequest("https://example.com"))
-    with patch("urllib.request.urlopen", new=fake_urlopen):
-        assert opener(legacy, 2.5) is expected
+    with patch("dova.shared.http._get_client", return_value=_FakeClient()):
+        assert opener(legacy, 2.5) is not None
+    assert seen == [("https://example.com", 2.5)]
 
 
 # ---------------------------------------------------------------------------

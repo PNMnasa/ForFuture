@@ -26,10 +26,11 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from types import ModuleType  # noqa: TC003 - annotation is evaluated at runtime; lazy import would break it
-from typing import Protocol, Self, cast
+from typing import Protocol, cast
 lazy from collections.abc import Callable
 
 from dova.manager import AccountManager, load_oauth_app_config, resolve_access_token
+from dova.shared.http import HTTPResponse, safe_request
 from dova.shared.json_utils import as_dict, as_list, as_str, loads_object
 
 _websockets_module = (
@@ -44,15 +45,6 @@ except ImportError:
 pytchat: ModuleType | None = _pytchat_module
 
 logger = logging.getLogger(__name__)
-
-
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
 
 
 class _PytchatItem(Protocol):
@@ -91,14 +83,9 @@ def _pytchat_create(module: ModuleType, video_id: str) -> _PytchatChat:
     return cast("_PytchatChat", create(video_id=video_id))
 
 
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 _TWITCH_WS_URL = "wss://irc-ws.chat.twitch.tv:443"

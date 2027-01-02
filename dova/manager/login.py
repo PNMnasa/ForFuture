@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
-from typing import Protocol, Self, override
+from typing import override
 lazy from pathlib import Path
 
 from dova.config import MANAGER_OAUTH_CONFIG_PATH
@@ -36,6 +36,7 @@ from dova.manager.clients import (
     load_oauth_app_config,
 )
 from dova.manager.keys import SessionStore
+from dova.shared.http import HTTPResponse, safe_request
 from dova.shared.json_utils import as_dict, as_list, as_str
 
 logger = logging.getLogger(__name__)
@@ -44,27 +45,9 @@ _USER_AGENT = "AI-Coding-ASMR-Studio/1.0"
 _EXPIRY_LEEWAY_SEC = 60.0
 
 
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
-    @property
-    def status(self) -> int: ...
-    @property
-    def headers(self) -> object: ...
-
-
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 def _post_form_json(

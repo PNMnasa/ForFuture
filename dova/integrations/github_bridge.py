@@ -17,9 +17,11 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Protocol, Self
+
+import httpx
 
 from dova.manager import AccountManager, resolve_access_token
+from dova.shared.http import HTTPResponse, safe_request
 from dova.shared.json_utils import as_dict, as_list, as_str, loads_list, loads_object
 
 from .stream_chat import ChatMessage
@@ -27,27 +29,9 @@ from .stream_chat import ChatMessage
 logger = logging.getLogger(__name__)
 
 
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
-    @property
-    def status(self) -> int: ...
-    @property
-    def headers(self) -> dict[str, str]: ...
-
-
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 _GITHUB_API_BASE = "https://api.github.com"
@@ -225,7 +209,7 @@ class GitHubBridge:
                 logger.debug("[github_bridge] create_issue failed: invalid JSON response")
                 return None
             return as_str(data.get("html_url", "")) or None
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[github_bridge] create_issue failed: %s", e)
             return None
 
@@ -254,7 +238,7 @@ class GitHubBridge:
             with contextlib.suppress(queue.Full):
                 self._queue.put_nowait(msg)
 
-    def _poll_loop(self, stop_event: threading.Event) -> None:
+    def _poll_loop(self, stop_event: threading.Event) -> None:  # noqa: C901 - handles both httpx and urllib HTTP errors during polling
         first_poll = True
         url = f"{_GITHUB_API_BASE}/repos/{self.repo}/events?per_page=15"
         while not stop_event.is_set():
@@ -275,6 +259,9 @@ class GitHubBridge:
                     for msg in messages:
                         self._enqueue(msg)
                 first_poll = False
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 304:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
+                    logger.debug("[github_bridge] event poll HTTP error: %s", e)
             except urllib.error.HTTPError as e:
                 if e.code != 304:  # noqa: PLR2004 - tuned simulation threshold/limit, not a magic constant
                     logger.debug("[github_bridge] event poll HTTP error: %s", e)

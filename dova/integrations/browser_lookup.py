@@ -22,28 +22,18 @@ import urllib.request
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Protocol, Self, override
+from typing import override
+
+import httpx
+
+from dova.shared.http import HTTPResponse, safe_request
 
 logger = logging.getLogger(__name__)
 
 
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
-
-
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 _SEARCH_BASE_URL = "https://html.duckduckgo.com/html/"
@@ -330,7 +320,7 @@ class BrowserLookup:
         try:
             html = self._fetch_html(build_search_url(cleaned))
             return parse_search_results(html, max_results=max_results)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
             logger.debug("[browser_lookup] search failed: %s", e)
             return []
 
@@ -342,7 +332,7 @@ class BrowserLookup:
         try:
             html = self._fetch_html(url)
             return extract_text_from_html(html, max_chars=limit)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
             logger.debug("[browser_lookup] fetch_page failed: %s", e)
             return ""
 

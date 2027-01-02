@@ -299,10 +299,22 @@ class TestSafeUrlopen:
             _safe_urlopen(req, timeout=1.0)
 
     def test_opens_validated_https_urls(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def fake_urlopen(_req: urllib.request.Request, **_kwargs: object) -> _FakeResponse:
-            return _FakeResponse(b"{}")
+        import httpx
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+        class _FakeClient:
+            def request(
+                self,
+                method: str,
+                url: str,
+                *,
+                timeout: float = 1.0,
+                **_kwargs: object,
+            ) -> httpx.Response:
+                assert url == "https://oauth.test/token"
+                assert timeout == 1.0
+                return httpx.Response(200, content=b"{}", request=httpx.Request(method, url))
+
+        monkeypatch.setattr("dova.shared.http._get_client", _FakeClient)
         req = urllib.request.Request("https://oauth.test/token", data=b"grant_type=x")
 
         with _safe_urlopen(req, timeout=1.0) as resp:

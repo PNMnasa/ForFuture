@@ -21,9 +21,11 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Protocol, Self
+
+import httpx
 
 from dova.manager import AccountManager, resolve_access_token
+from dova.shared.http import HTTPResponse, safe_request
 from dova.shared.json_utils import as_dict, as_list, as_str, loads_object
 
 from .stream_chat import ChatMessage
@@ -31,23 +33,9 @@ from .stream_chat import ChatMessage
 logger = logging.getLogger(__name__)
 
 
-class _HTTPResponse(Protocol):
-    """Protocol for http.client.HTTPResponse-like objects."""
-
-    def read(self) -> bytes: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...
-    def __enter__(self) -> Self: ...
-    def __exit__(self, *args: object) -> None: ...
-
-
-def _safe_urlopen(req: urllib.request.Request, timeout: float) -> _HTTPResponse:
-    """Open URL only for http/https schemes (mitigates B310)."""
-    full_url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
-    parsed = urllib.parse.urlparse(full_url)
-    if parsed.scheme not in ("http", "https"):
-        msg = f"Unsafe URL scheme: {parsed.scheme}"
-        raise ValueError(msg)
-    return urllib.request.urlopen(req, timeout=timeout)  # nosec: B310 - validated http/https scheme above  # type: ignore[no-any-return]  # noqa: S310 - URL schemes are validated upstream; only vetted schemes reach the opener
+def _safe_urlopen(req: urllib.request.Request, timeout: float) -> HTTPResponse:
+    """Open URL only for http/https schemes via the shared httpx client."""
+    return safe_request(req, timeout)
 
 
 _X_API_BASE = "https://api.x.com/2"
@@ -174,7 +162,7 @@ class XBridge:
                 logger.debug("[x_bridge] post_tweet failed: invalid JSON response")
                 return None
             return as_str(as_dict(data.get("data")).get("id", "")) or None
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
             logger.debug("[x_bridge] post_tweet failed: %s", e)
             return None
 

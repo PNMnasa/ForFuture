@@ -241,14 +241,23 @@ class TestStreamChatModuleHelpers:
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        calls: list[tuple[object, float]] = []
-        response = _FakeHTTPResponse(b"{}")
+        import httpx
 
-        def fake_urlopen(req: object, timeout: float) -> _FakeHTTPResponse:
-            calls.append((req, timeout))
-            return response
+        calls: list[tuple[str, float]] = []
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+        class _FakeClient:
+            def request(
+                self,
+                method: str,
+                url: str,
+                *,
+                timeout: float = 1.0,
+                **_kwargs: object,
+            ) -> httpx.Response:
+                calls.append((url, timeout))
+                return httpx.Response(200, content=b"{}", request=httpx.Request(method, url))
+
+        monkeypatch.setattr("dova.shared.http._get_client", _FakeClient)
 
         class _LegacyRequest:
             def get_full_url(self) -> str:
@@ -256,56 +265,81 @@ class TestStreamChatModuleHelpers:
 
         https_req = urllib.request.Request("https://example.com/secure")
         legacy_req = cast("urllib.request.Request", _LegacyRequest())
-        assert _safe_urlopen(https_req, 2.5) is response
-        assert _safe_urlopen(legacy_req, 3.0) is response
-        assert calls == [(https_req, 2.5), (legacy_req, 3.0)]
+        with _safe_urlopen(https_req, 2.5) as resp:
+            assert resp.read() == b"{}"
+        with _safe_urlopen(legacy_req, 3.0) as resp:
+            assert resp.read() == b"{}"
+        assert calls == [
+            ("https://example.com/secure", 2.5),
+            ("http://example.com/legacy", 3.0),
+        ]
 
     def test_fetch_json_merges_headers_and_parses_objects(
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        response = _FakeHTTPResponse(b'{"ok": true}')
-        captured: list[urllib.request.Request] = []
+        import httpx
+
+        captured: list[dict[str, str]] = []
         timeouts: list[float] = []
 
-        def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeHTTPResponse:
-            captured.append(req)
-            timeouts.append(timeout)
-            return response
+        class _FakeClient:
+            def request(
+                self,
+                method: str,
+                url: str,
+                *,
+                headers: dict[str, str] | None = None,
+                timeout: float = 1.0,
+                **_kwargs: object,
+            ) -> httpx.Response:
+                captured.append({key.lower(): value for key, value in (headers or {}).items()})
+                timeouts.append(timeout)
+                return httpx.Response(
+                    200,
+                    content=b'{"ok": true}',
+                    request=httpx.Request(method, url),
+                )
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr("dova.shared.http._get_client", _FakeClient)
         data = stream_chat._fetch_json(
             "https://example.com/data",
             timeout=4.5,
             headers={"Authorization": "Bearer t"},
         )
         assert data == {"ok": True}
-        assert response.entered is True
-        assert response.exited is True
         assert timeouts == [4.5]
-        first_headers = {key.lower(): value for key, value in captured[0].header_items()}
-        assert first_headers["user-agent"] == stream_chat._USER_AGENT
-        assert first_headers["authorization"] == "Bearer t"
+        assert captured[0]["user-agent"] == stream_chat._USER_AGENT
+        assert captured[0]["authorization"] == "Bearer t"
 
         other = stream_chat._fetch_json("http://example.com/other")
         assert other == {"ok": True}
         assert timeouts == [4.5, 10.0]
-        second_headers = {key.lower(): value for key, value in captured[1].header_items()}
-        assert second_headers == {"user-agent": stream_chat._USER_AGENT}
+        assert captured[1] == {"user-agent": stream_chat._USER_AGENT}
 
     def test_fetch_json_rejects_bad_json_and_unsafe_url(
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        def fake_bad_urlopen(
-            _req: urllib.request.Request,
-            *,
-            timeout: float,
-        ) -> _FakeHTTPResponse:
-            assert timeout == 10.0
-            return _FakeHTTPResponse(b"not json")
+        import httpx
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_bad_urlopen)
+        class _FakeClient:
+            def request(
+                self,
+                method: str,
+                url: str,
+                *,
+                timeout: float = 1.0,
+                **_kwargs: object,
+            ) -> httpx.Response:
+                assert timeout == 10.0
+                return httpx.Response(
+                    200,
+                    content=b"not json",
+                    request=httpx.Request(method, url),
+                )
+
+        monkeypatch.setattr("dova.shared.http._get_client", _FakeClient)
         # loads_object degrades to {} on invalid JSON
         assert stream_chat._fetch_json("https://example.com/bad") == {}
         with pytest.raises(ValueError, match="Unsafe URL scheme: file"):
