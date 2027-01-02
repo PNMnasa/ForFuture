@@ -5,7 +5,6 @@ Real unit tests: no GUI, no network. The keyring backend is exercised through an
 in-memory protocol double, the file backend through ``tmp_path``.
 """
 
-import base64
 import json
 import logging
 import sys
@@ -13,6 +12,7 @@ import time
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from cryptography.fernet import Fernet
 lazy import pytest
 
 from dova.manager import AccountManager, AccountSession, SessionStore, resolve_access_token
@@ -133,17 +133,23 @@ class TestSessionStoreFileBackend:
 
     def test_malformed_files_degrade_to_an_empty_store(self, tmp_path: Path) -> None:
         store_path = tmp_path / "manager_sessions.json"
-        not_base64 = "!!! not base64 !!!"
-        base64_of_non_json = base64.b64encode(b"{definitely not json").decode("ascii")
-        base64_of_non_object = base64.b64encode(b"[1, 2, 3]").decode("ascii")
-        base64_with_non_dict_entry = base64.b64encode(
-            json.dumps({"twitch": ["not", "a", "dict"]}).encode(),
-        ).decode("ascii")
-        for encoded in (not_base64, base64_of_non_json, base64_of_non_object):
-            store_path.write_text(encoded, encoding="utf-8")
-            assert _file_store(tmp_path).load("twitch") is None
-        store_path.write_text(base64_with_non_dict_entry, encoding="utf-8")
+        key_path = tmp_path / "manager_sessions.key"
+        # Missing key file degrades cleanly
+        store_path.write_text("not-encrypted", encoding="utf-8")
         assert _file_store(tmp_path).load("twitch") is None
+
+        # Invalid token, non-JSON, non-object, and non-dict entry all degrade cleanly
+        key = Fernet.generate_key()
+        key_path.write_bytes(key)
+        fernet = Fernet(key)
+        for bad_bytes in (
+            b"!!! not a fernet token !!!",
+            fernet.encrypt(b"{definitely not json"),
+            fernet.encrypt(b"[1, 2, 3]"),
+            fernet.encrypt(json.dumps({"twitch": ["not", "a", "dict"]}).encode()),
+        ):
+            store_path.write_bytes(bad_bytes)
+            assert _file_store(tmp_path).load("twitch") is None
 
     def test_empty_file_loads_as_empty_store(self, tmp_path: Path) -> None:
         (tmp_path / "manager_sessions.json").write_text("", encoding="utf-8")
