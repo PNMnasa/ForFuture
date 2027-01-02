@@ -17,7 +17,7 @@ repos:
         entry: mypy --strict --config-file=pyproject.toml
         language: system
         types_or: [python, pyi]
-        files: ^(main\.py|dova/|scripts/|tests/)
+        files: ^(dova/|scripts/|tests/)
         require_serial: true
 
   # compileall - verify Python syntax
@@ -26,7 +26,7 @@ repos:
       - id: python-compile
         name: Python compile check
         entry: python -m compileall -q
-        args: [main.py, dova/, scripts/]
+        args: [dova/, scripts/]
         language: system
         types: [python]
         pass_filenames: false
@@ -61,7 +61,6 @@ repos:
     hooks:
       - id: vulture
         args:
-          - main.py
           - dova/
           - scripts/
           - --min-confidence=80
@@ -74,7 +73,7 @@ repos:
       - id: radon-cc
         name: Radon cyclomatic complexity
         entry: radon cc
-        args: [main.py, dova/, scripts/, --min=B, --show-complexity]
+        args: [dova/, scripts/, --min=B, --show-complexity]
         language: system
         types: [python]
         pass_filenames: false
@@ -82,7 +81,7 @@ repos:
       - id: radon-mi
         name: Radon maintainability index
         entry: radon mi
-        args: [main.py, dova/, scripts/, --min=B]
+        args: [dova/, scripts/, --min=B]
         language: system
         types: [python]
         pass_filenames: false
